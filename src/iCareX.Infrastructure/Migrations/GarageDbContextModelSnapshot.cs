@@ -302,8 +302,26 @@ namespace iCareX.Infrastructure.Migrations
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("BaselineDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("BaselineMeaning")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<decimal?>("BaselineOdo")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("CycleKm")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)");
+
+                    b.Property<int?>("CycleMonths")
+                        .HasColumnType("integer");
 
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
@@ -319,6 +337,25 @@ namespace iCareX.Infrastructure.Migrations
                     b.Property<int>("IntervalMonths")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsPaused")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Mode")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("NormalizedTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ThresholdDays")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ThresholdKm")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -331,15 +368,23 @@ namespace iCareX.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<long>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId", "VehicleId");
 
+                    b.HasIndex("VehicleId", "NormalizedTitle")
+                        .IsUnique();
+
                     b.ToTable("maintenance_plans", null, t =>
                         {
                             t.HasCheckConstraint("ck_plan_intervals", "\"DueOdo\" BETWEEN 1 AND 9999999999.99 AND \"IntervalKm\" BETWEEN 1 AND 1000000 AND \"IntervalMonths\" BETWEEN 1 AND 120");
+
+                            t.HasCheckConstraint("ck_plan_mode", "\"Mode\" IS NULL OR (\"Mode\" IN ('Time','Distance','Either') AND \"BaselineMeaning\" IS NOT NULL AND \"BaselineMeaning\" IN ('LastMaintenance','TrackingStart'))");
+
+                            t.HasCheckConstraint("ck_plan_shape", "(\"Mode\" IS NULL AND \"BaselineMeaning\" IS NULL AND \"BaselineDate\" IS NULL AND \"BaselineOdo\" IS NULL AND \"CycleMonths\" IS NULL AND \"CycleKm\" IS NULL AND \"ThresholdDays\" IS NULL AND \"ThresholdKm\" IS NULL)\r\nOR (\"Mode\" IS NOT NULL AND\r\n  ((\"Mode\" = 'Distance' AND \"BaselineDate\" IS NULL AND \"CycleMonths\" IS NULL AND \"ThresholdDays\" IS NULL)\r\n   OR (\"Mode\" IN ('Time','Either') AND \"BaselineDate\" IS NOT NULL AND \"CycleMonths\" IS NOT NULL AND \"CycleMonths\" BETWEEN 1 AND 120 AND \"ThresholdDays\" IS NOT NULL AND \"ThresholdDays\" >= 0))\r\n  AND ((\"Mode\" = 'Time' AND \"BaselineOdo\" IS NULL AND \"CycleKm\" IS NULL AND \"ThresholdKm\" IS NULL)\r\n   OR (\"Mode\" IN ('Distance','Either') AND \"BaselineOdo\" IS NOT NULL AND \"BaselineOdo\" BETWEEN 0 AND 9999999999.99 AND \"CycleKm\" IS NOT NULL AND \"CycleKm\" > 0 AND \"CycleKm\" <= 1000000 AND \"ThresholdKm\" IS NOT NULL AND \"ThresholdKm\" BETWEEN 0 AND \"CycleKm\")))");
                         });
                 });
 

@@ -1,5 +1,13 @@
 # Backend changelog
 
+## 2026-12-03 — kế hoạch bảo dưỡng backend (#66)
+
+- Thêm strict Shared DTO + TypeScript, domain validation Time/Distance/Either,
+  PlanService/API CRUD/pause/resume; Owner/Manager theo membership hiện hành.
+- Unique tên theo xe, khóa xe, version409, audit/rollback, completion guards.
+- Migration expand, backfill title/pause legacy an toàn, không suy đoán baseline
+  hoặc sinh chi phí. [Contract, legacy và kiểm thử](maintenance-plans.md).
+
 ## 2026-12-03 — quyền thao tác chi phí trên UI (#64)
 
 - Mở form và xóa fuel/service theo quyền từng xe/tác giả; tách update/delete.
