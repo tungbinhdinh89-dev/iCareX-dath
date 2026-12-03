@@ -1,0 +1,58 @@
+{
+  "checks": [
+    "Linked Maintenance created through real API",
+    "Edit source preserves planId through form/schema/PUT and reload",
+    "Linked type disabled; explicit item removal remains available",
+    "Exactly one source and one total cost",
+    "Evaluation returns committed completion anchor and next ODO",
+    "1440/768/360 form has no horizontal overflow"
+  ],
+  "payload": {
+    "date": "2026-12-03",
+    "odo": 10100,
+    "note": "Giữ liên kết khi sửa nguồn",
+    "version": 0,
+    "items": [
+      {
+        "type": "Repair",
+        "title": "Sửa lốp",
+        "cost": 100000,
+        "planId": null
+      },
+      {
+        "type": "Maintenance",
+        "title": "Thay dầu liên kết",
+        "cost": 150000,
+        "planId": "218668f1-f1f7-41db-8737-2b0d43aa2ada"
+      }
+    ],
+    "requestId": "871b8569-ea01-4ec2-8941-bdfabb4e3c90"
+  },
+  "evaluation": {
+    "planId": "218668f1-f1f7-41db-8737-2b0d43aa2ada",
+    "status": "NotDue",
+    "timeStatus": "NotDue",
+    "distanceStatus": "NotDue",
+    "reason": "Chưa đến ngưỡng nhắc theo ngày. ODO còn ngoài ngưỡng nhắc.",
+    "reasonCodes": [
+      "TIME_NOTDUE",
+      "ODO_NOTDUE"
+    ],
+    "dueDate": "2027-06-03",
+    "dueOdo": 15100,
+    "odometerUnit": "Kilometres",
+    "remainingDays": 182,
+    "remainingKm": 5000,
+    "anchorDate": "2026-12-03",
+    "anchorOdo": 10100,
+    "completionId": "d5fec5bc-abd2-44cc-af07-fe367857f1a2",
+    "lastOdoDate": "2026-12-03",
+    "lastOdoUpdatedAtUtc": "2026-12-03T07:13:41.145244+00:00",
+    "isOdoStale": false,
+    "isPaused": false,
+    "isArchived": false,
+    "evaluatedAtUtc": "2026-12-03T07:13:42.3486714+00:00",
+    "evaluationDate": "2026-12-03",
+    "staleOdoDays": 30
+  }
+}

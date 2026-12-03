@@ -1,5 +1,9 @@
 # Hướng dẫn backend iCareX
 
+T08/#72: [completion bảo dưỡng trong transaction](maintenance-completion.md)
+cho service item liên kết plan, recompute lịch sử, replay và rollback.
+Không đổi schema/DTO; chưa deploy production.
+
 Fuel/service #32/#33/#42: [API, schema, replay và form](cost-records.md).
 Đã có source trên nhánh feature; PostgreSQL/browser E2E còn bị chặn Docker.
 

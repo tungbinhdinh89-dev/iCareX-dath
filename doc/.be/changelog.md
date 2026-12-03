@@ -1,5 +1,14 @@
 # Backend changelog
 
+## 2026-12-03 — completion trong transaction (#72)
+
+- Maintenance item liên kết plan cùng xe, kiểm baseline/ngày trùng dưới vehicle
+  lock; giữ quyền tác giả, Version và actor-scoped replay.
+- Sửa/xóa/relink tính lại hợp plan cũ/mới từ toàn bộ lịch sử bằng evaluator T06,
+  source/items/reading/projection/audit/replay cùng commit; plan Version tăng.
+- Form dịch vụ giữ liên kết hiện có. Không đổi DTO/schema hoặc worker/inbox.
+  [Contract, expected và kiểm thử](maintenance-completion.md).
+
 ## 2026-12-03 — giao diện kế hoạch dùng API thật (#70)
 
 - Nối frontend với API T05/T06; form theo mode/baseline, quyền theo xe,

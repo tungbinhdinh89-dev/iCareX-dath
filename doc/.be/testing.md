@@ -1,5 +1,22 @@
 # Kiểm thử và kết quả
 
+## Completion — 03/12/2026 (#72)
+
+- Solution build `--no-restore -p:UseAppHost=false -v quiet`: Passed, 0 warning/error.
+- Unit112/112, Host22/22; PostgreSQL/API tập trung20/20, không skip.
+  Bộ lọc completion/plan/evaluator/cost bao gồm8 ca transaction completion mới.
+- `scripts/check.ps1`: model/snapshot khớp, chỉ offline; không apply DB live.
+- Frontend typecheck,31/31tests,build, Shared generator `--check`: Passed;
+  build vẫn cảnh báo bundle>500kB.
+- Browser Chrome/API/PostgreSQL18 riêng: giữ planId khi sửa/reload, đúng một
+  nguồn/tổng tiền, evaluator mốc đã commit; form1440/768/360 Passed.
+- Không chạy toàn bộ integration suite. Lần restore đầu bị sandbox chặn
+  NuGet feed và một lần build bị API test giữ DLL; restore có mạng/dừng đúng
+  API test rồi chạy lại đều Passed. Không test/migrate NAS.
+- [Contract và expected](maintenance-completion.md),
+  [kết quả backend](evidence/completion-72/backend-tests.json),
+  [bằng chứng browser](evidence/completion-72/results.json).
+
 ## Fuel/service — 20/11/2026 (#32, #33, #42)
 
 Trên nhánh feature/32-fuel-service-flows:

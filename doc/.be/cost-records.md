@@ -32,10 +32,11 @@ type Repair/Maintenance, title2–100 ký tự, cost nguyên không âm, planId 
 Server tính tổng items >0 và ≤10 tỷ; không nhận tổng header từ client. UI cộng
 header cost đúng một lần, không cộng thêm item totals.
 
-Plan-link chưa khả dụng: mọi planId khác null trả400. Contract chừa chỗ #36/#37,
-không cấp completion API hoặc tính lại kỳ/inbox. Legacy service có plan link
-đọc được nhưng chặn sửa/xóa đến khi #37 tích hợp, tránh mất liên kết. Form
-không bật lựa chọn plan. Owner/Manager quản lý mọi record; Contributor chỉ
+T08/#72 cho Maintenance item liên kết plan cùng xe, validate baseline/ngày trùng
+và tính lại hợp plan cũ/mới trong transaction; xem [completion](maintenance-completion.md).
+Legacy header được chuyển về typed items khi sửa; xóa/unlink tính lại từ lịch sử
+còn hợp lệ. Form bảo toàn liên kết hiện có, chưa thêm bộ chọn plan. Chưa có worker/inbox.
+Owner/Manager quản lý mọi record; Contributor chỉ
 sửa/xóa own CreatedByUserId; Viewer đọc. Non-member/revoked/cross-vehicle404,
 thiếu quyền/archive403, validation400, version/key conflict409.
 
