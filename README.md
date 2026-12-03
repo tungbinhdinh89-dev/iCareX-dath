@@ -4,7 +4,8 @@ Web quản lý phương tiện cá nhân, ODO, chi phí và kế hoạch bảo d
 
 Backend kế hoạch #66 có source/API CRUD, pause/resume, validation ba mode và
 migration legacy: [contract và cách triển khai](doc/.be/maintenance-plans.md).
-Đây chưa phải xác nhận deploy/migrate live; giao diện/evaluator mới còn ở ticket sau.
+Đây chưa phải xác nhận deploy/migrate live; giao diện kế hoạch còn ở ticket sau.
+Evaluator năm trạng thái #68 có [API và vector tính tay](doc/.be/maintenance-evaluator.md).
 
 Vehicle registration/card đang có [thiết kế schema và contract mới](doc/.be/vehicle-registration-schema.md):
 type enum, brand/model FK ghép, metadata tùy chọn, form prefill và tab membership.

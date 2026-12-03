@@ -1,5 +1,14 @@
 # Backend changelog
 
+## 2026-12-03 — tính hạn và năm trạng thái (#68)
+
+- Evaluator thuần với thời điểm tường minh, tháng lịch và ngày Việt Nam;
+  latest linked Maintenance item/legacy completion, missing dimensions, Either,
+  stale ODO, reason và các cờ paused/archive riêng.
+- GET plan evaluation kiểm plan.read và snapshot RepeatableRead; Shared DTO/
+  TypeScript sinh, không đổi schema hoặc ghi trạng thái xuống DB.
+- [Contract và vector tính tay](maintenance-evaluator.md).
+
 ## 2026-12-03 — kế hoạch bảo dưỡng backend (#66)
 
 - Thêm strict Shared DTO + TypeScript, domain validation Time/Distance/Either,
