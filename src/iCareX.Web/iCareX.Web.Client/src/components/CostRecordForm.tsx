@@ -14,6 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { api } from "@/lib/apis/iCareXApi"
 import { money, odoOf, odometerUnitLabel, today } from "@/lib/models/garage"
+import { moneyPreview, odometerPreview } from "@/lib/models/numberPreview"
 import { recordRequestKey, type RecordCommand } from "@/lib/models/recordRequest"
 import { useGarage, type ModalState } from "@/lib/state/store"
 
@@ -232,7 +233,7 @@ export default function CostRecordForm({
               type="number"
               {...register("odo", { valueAsNumber: true })}
               error={!!errors.odo}
-              helperText={errors.odo?.message}
+              helperText={errors.odo?.message ?? odometerPreview(values.odo, data?.vehicles.find(v => v.id === values.vehicleId)?.odometerUnit)}
             />
             {fuel && (
               <>
@@ -241,7 +242,7 @@ export default function CostRecordForm({
                   type="number"
                   {...register("cost", { valueAsNumber: true })}
                   error={!!errors.cost}
-                  helperText={errors.cost?.message}
+                  helperText={errors.cost?.message ?? moneyPreview(values.cost)}
                 />
                 <TextField
                   label="Lượng nhiên liệu (lít)"
@@ -294,7 +295,7 @@ export default function CostRecordForm({
                         valueAsNumber: true,
                       })}
                       error={!!errors.items?.[index]?.cost}
-                      helperText={errors.items?.[index]?.cost?.message}
+                      helperText={errors.items?.[index]?.cost?.message ?? moneyPreview(values.items[index]?.cost)}
                     />
                     <Button
                       color="error"

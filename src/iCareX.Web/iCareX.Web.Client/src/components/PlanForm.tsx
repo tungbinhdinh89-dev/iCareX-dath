@@ -15,6 +15,7 @@ import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { api, ApiError } from "@/lib/apis/iCareXApi"
 import { odometerUnitLabel } from "@/lib/models/garage"
+import { numberPreview, odometerPreview } from "@/lib/models/numberPreview"
 import {
   planFormDefaults,
   planFormSchema,
@@ -371,7 +372,7 @@ export default function PlanForm({
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.baselineOdo}
-                  helperText={errors.baselineOdo?.message}
+                  helperText={errors.baselineOdo?.message ?? odometerPreview(watch("baselineOdo"), data?.vehicles.find(v => v.id === vehicleId)?.odometerUnit)}
                 />
                 <TextField
                   label="Chu kỳ (km)"
@@ -380,7 +381,7 @@ export default function PlanForm({
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.cycleKm}
-                  helperText={errors.cycleKm?.message}
+                  helperText={errors.cycleKm?.message ?? numberPreview(watch("cycleKm"), "KM")}
                 />
                 <TextField
                   label="Ngưỡng nhắc (km)"
@@ -389,7 +390,7 @@ export default function PlanForm({
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.thresholdKm}
-                  helperText={errors.thresholdKm?.message}
+                  helperText={errors.thresholdKm?.message ?? numberPreview(watch("thresholdKm"), "KM")}
                 />
               </>
             )}
