@@ -39,6 +39,8 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
 
     private void NormalizeCatalogNames()
     {
+        foreach (var entry in ChangeTracker.Entries<MaintenancePlan>().Where(x => x.State is EntityState.Added or EntityState.Modified))
+            entry.Entity.NormalizedTitle = iCareX.Domain.Common.VehicleRegistrationRules.NormalizeName(entry.Entity.Title);
         foreach (var entry in ChangeTracker.Entries<VehicleBrand>().Where(x => x.State is EntityState.Added or EntityState.Modified))
         {
             entry.Entity.Name = entry.Entity.Name.Trim();
@@ -76,11 +78,27 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
         b.ApplyConfiguration(new Configurations.VehicleModelConfiguration());
         b.Entity<MaintenancePlan>(e =>
         {
-            e.ToTable("maintenance_plans", t => t.HasCheckConstraint("ck_plan_intervals",
-                "\"DueOdo\" BETWEEN 1 AND 9999999999.99 AND \"IntervalKm\" BETWEEN 1 AND 1000000 AND \"IntervalMonths\" BETWEEN 1 AND 120"));
+            e.ToTable("maintenance_plans", t =>
+            {
+                t.HasCheckConstraint("ck_plan_intervals", "\"DueOdo\" BETWEEN 1 AND 9999999999.99 AND \"IntervalKm\" BETWEEN 1 AND 1000000 AND \"IntervalMonths\" BETWEEN 1 AND 120");
+                t.HasCheckConstraint("ck_plan_mode", "\"Mode\" IS NULL OR (\"Mode\" IN ('Time','Distance','Either') AND \"BaselineMeaning\" IS NOT NULL AND \"BaselineMeaning\" IN ('LastMaintenance','TrackingStart'))");
+                t.HasCheckConstraint("ck_plan_shape", """
+                    ("Mode" IS NULL AND "BaselineMeaning" IS NULL AND "BaselineDate" IS NULL AND "BaselineOdo" IS NULL AND "CycleMonths" IS NULL AND "CycleKm" IS NULL AND "ThresholdDays" IS NULL AND "ThresholdKm" IS NULL)
+                    OR ("Mode" IS NOT NULL AND
+                      (("Mode" = 'Distance' AND "BaselineDate" IS NULL AND "CycleMonths" IS NULL AND "ThresholdDays" IS NULL)
+                       OR ("Mode" IN ('Time','Either') AND "BaselineDate" IS NOT NULL AND "CycleMonths" IS NOT NULL AND "CycleMonths" BETWEEN 1 AND 120 AND "ThresholdDays" IS NOT NULL AND "ThresholdDays" >= 0))
+                      AND (("Mode" = 'Time' AND "BaselineOdo" IS NULL AND "CycleKm" IS NULL AND "ThresholdKm" IS NULL)
+                       OR ("Mode" IN ('Distance','Either') AND "BaselineOdo" IS NOT NULL AND "BaselineOdo" BETWEEN 0 AND 9999999999.99 AND "CycleKm" IS NOT NULL AND "CycleKm" > 0 AND "CycleKm" <= 1000000 AND "ThresholdKm" IS NOT NULL AND "ThresholdKm" BETWEEN 0 AND "CycleKm")))
+                    """);
+            });
             e.HasKey(x => x.Id);
             e.HasAlternateKey(x => new { x.AccountId, x.VehicleId, x.Id });
             e.Property(x => x.Title).HasMaxLength(100);
+            e.Property(x => x.NormalizedTitle).HasMaxLength(100);
+            e.Property(x => x.Mode).HasMaxLength(16);
+            e.Property(x => x.BaselineMeaning).HasMaxLength(24);
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => new { x.VehicleId, x.NormalizedTitle }).IsUnique();
             e.HasIndex(x => new { x.AccountId, x.VehicleId });
             e.HasOne<Vehicle>().WithMany().HasForeignKey(x => new { x.AccountId, x.VehicleId })
                 .HasPrincipalKey(x => new { x.AccountId, x.Id }).OnDelete(DeleteBehavior.Cascade);

@@ -2,6 +2,10 @@
 
 Web quản lý phương tiện cá nhân, ODO, chi phí và kế hoạch bảo dưỡng. Backend ASP.NET Core 10; frontend React 19/TypeScript/Vite; PostgreSQL qua EF Core.
 
+Backend kế hoạch #66 có source/API CRUD, pause/resume, validation ba mode và
+migration legacy: [contract và cách triển khai](doc/.be/maintenance-plans.md).
+Đây chưa phải xác nhận deploy/migrate live; giao diện/evaluator mới còn ở ticket sau.
+
 Vehicle registration/card đang có [thiết kế schema và contract mới](doc/.be/vehicle-registration-schema.md):
 type enum, brand/model FK ghép, metadata tùy chọn, form prefill và tab membership.
 Ngày 09/11/2026 đã xác nhận database hiện tại có migration `20261109090758`
