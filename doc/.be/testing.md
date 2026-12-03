@@ -1,5 +1,17 @@
 # Kiểm thử và kết quả
 
+## Avatar hồ sơ — 03/12/2026 (#76)
+
+- Unit112/112; Host/PostgreSQL cookie API26/26 không skip, gồm3 ca avatar mới.
+- Debug/Release build0 warning/error, model/snapshot khớp qua scripts/check.ps1.
+- Frontend typecheck,32/32tests,build; generator --check Passed (bundle>500kB warning).
+- Browser API/PostgreSQL riêng: upload/reload/login/topbar, account switch,
+  replace/delete, invalid MIME/server corrupt image/network retry,1440/768/360 Passed.
+- Không chạy toàn bộ integration suite; không migrate DB live.
+- [Contract/expected/handoff](profile-avatar.md),
+  [backend results](evidence/avatar-76/backend-tests.json),
+  [browser results](evidence/avatar-76/results.json).
+
 ## Completion — 03/12/2026 (#72)
 
 - Solution build `--no-restore -p:UseAppHost=false -v quiet`: Passed, 0 warning/error.

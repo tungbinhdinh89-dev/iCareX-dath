@@ -58,6 +58,7 @@ def generate(feature: str) -> str:
             names.add(name)
             fields = []
             for parameter in parameters(signature):
+                parameter = parameter.split("=", 1)[0].strip()
                 field = re.fullmatch(r"(.+?)\s+(\w+)", parameter)
                 if not field:
                     raise ValueError(f"Unsupported positional parameter: {parameter}")

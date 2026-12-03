@@ -6,4 +6,5 @@ public sealed class Account : AuditedEntity
     public string Name { get; set; } = "";
     public string Phone { get; set; } = "";
     public long GarageRevision { get; set; }
+    public Guid? AvatarRevision { get; set; }
 }

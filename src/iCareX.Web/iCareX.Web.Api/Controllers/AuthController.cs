@@ -16,6 +16,7 @@ namespace iCareX.Web.Api.Controllers;
 [Route("api/v1/auth")]
 public sealed class AuthController(
     IAuthService auth,
+    IAccountAvatarService avatars,
     IDataProtectionProvider protectionProvider) : ControllerBase
 {
     private const string CsrfCookie = "icarex-csrf";
@@ -131,6 +132,47 @@ public sealed class AuthController(
             return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
             { ["profile"] = exception.Errors.ToArray() }));
         }
+    }
+
+    [Authorize]
+    [HttpGet("me/avatar")]
+    public async Task<IActionResult> Avatar(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actor)) return Unauthorized();
+        var data = await avatars.ReadAsync(actor, cancellationToken);
+        return data is null ? NotFound() : File(data, "image/jpeg");
+    }
+
+    [Authorize]
+    [HttpPost("me/avatar")]
+    [RequestSizeLimit(IAccountAvatarService.MaximumUploadBytes + 65536)]
+    [RequestFormLimits(MultipartBodyLengthLimit = IAccountAvatarService.MaximumUploadBytes + 65536)]
+    public async Task<IActionResult> UploadAvatar([FromForm] IFormFile file, CancellationToken cancellationToken)
+    {
+        if (!IsCsrfValid()) return BadRequest(new ProblemDetails { Title = "CSRF token không hợp lệ." });
+        if (Request.Form.Count != 0 || Request.Form.Files.Count != 1) return BadRequest(new ProblemDetails { Title = "Chỉ gửi một ảnh trong trường file." });
+        if (file.Length > IAccountAvatarService.MaximumUploadBytes) return StatusCode(413, new ProblemDetails { Title = "Ảnh không được vượt 2 MB.", Status = 413 });
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actor) || !Guid.TryParse(User.FindFirstValue("sid"), out var sessionId)) return Unauthorized();
+        try
+        {
+            using var data = new MemoryStream();
+            await file.CopyToAsync(data, cancellationToken);
+            var result = await avatars.ReplaceAsync(actor, sessionId, data.ToArray(), file.ContentType, cancellationToken);
+            return result is null ? Unauthorized() : Ok(result);
+        }
+        catch (AuthValidationException ex) { return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]> { ["avatar"] = ex.Errors.ToArray() })); }
+    }
+
+    [Authorize]
+    [HttpDelete("me/avatar")]
+    public async Task<IActionResult> DeleteAvatar(CancellationToken cancellationToken)
+    {
+        if (!IsCsrfValid()) return BadRequest(new ProblemDetails { Title = "CSRF token không hợp lệ." });
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actor) || !Guid.TryParse(User.FindFirstValue("sid"), out var sessionId)) return Unauthorized();
+        var result = await avatars.ReplaceAsync(actor, sessionId, null, null, cancellationToken);
+        return result is null ? Unauthorized() : Ok(result);
     }
 
     [Authorize]

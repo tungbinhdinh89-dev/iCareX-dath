@@ -1,5 +1,8 @@
 # Hướng dẫn backend iCareX
 
+Avatar hồ sơ #76: [upload/read/delete và migration](profile-avatar.md),
+ảnh normalize JPEG trong DB, cookie/CSRF và session/account scope; chưa deploy live.
+
 T08/#72: [completion bảo dưỡng trong transaction](maintenance-completion.md)
 cho service item liên kết plan, recompute lịch sử, replay và rollback.
 Không đổi schema/DTO; chưa deploy production.

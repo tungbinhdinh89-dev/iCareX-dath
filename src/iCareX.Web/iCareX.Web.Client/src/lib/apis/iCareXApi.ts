@@ -8,6 +8,7 @@ import type {
   ResetPasswordRequest,
   ChangePasswordRequest,
   UpdateProfileRequest,
+  AvatarResponse,
 } from "@shared/auth-contracts"
 import type { PlanResponse, PlanWriteRequest, PlanEvaluationResponse } from "@shared/maintenance-contracts"
 import { canPermission } from "../models/access.ts"
@@ -145,7 +146,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(mutation ? { "X-CSRF-TOKEN": csrfToken } : {}),
       ...(init?.headers ?? {}),
     },
@@ -392,6 +393,11 @@ export const api = {
   },
   async me() {
     return authRequest<Account>("/me")
+  },
+  async changeAvatar(file: File | null) {
+    const body = file ? new FormData() : undefined
+    if (file) body!.append("file", file)
+    return apiRequest<AvatarResponse>("/auth/me/avatar", { method: file ? "POST" : "DELETE", body })
   },
   async updateProfile(request: UpdateProfileRequest) {
     await apiRequest<Account>("/auth/me", {

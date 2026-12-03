@@ -315,7 +315,7 @@ export default function Layout() {
               aria-expanded={!!accountAnchor}
               onClick={(e) => setAccountAnchor(e.currentTarget)}
             >
-              <Avatar className="topbar-avatar">{initials}</Avatar>
+              <Avatar className="topbar-avatar" src={session?.avatarUrl ?? undefined}>{initials}</Avatar>
               <Typography className="topbar-user-name" variant="body2">
                 {session.name}
               </Typography>

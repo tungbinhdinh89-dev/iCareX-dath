@@ -16,6 +16,8 @@ schema/backend/frontend cùng phiên bản, restart API sau khi migrate.
 Authentication/Vehicle authorization hiện có: [runtime contract và cấu hình SMTP](doc/.be/access-control.md).
 Hồ sơ cá nhân lưu bằng `PUT /api/v1/auth/me` (name/phone, cookie + CSRF),
 form đã tích hợp API thật; [contract](doc/.be/api-contracts.md).
+Avatar hồ sơ có upload/thay/xóa, preview và đồng bộ topbar; cần migration
+`AddAccountAvatar` trước khi triển khai [tính năng #76](doc/.be/profile-avatar.md).
 Account mới phải xác thực email trước khi vào ứng dụng; setup `AccountEmail:*`
 bằng User Secrets/environment để gửi thư thật. Có permissions API, membership,
 invitation, verify/reset/change password. Nhánh #32/#33/#42 bổ sung Fuel/Service

@@ -1,5 +1,8 @@
 # Entity và database
 
+Avatar #76: accounts.AvatarRevision nullable và account_avatars PK/FK AccountId,
+blob JPEG riêng; migration/backup và quyền xem [profile-avatar](profile-avatar.md).
+
 Fuel/service #32/#33/#42: [schema và migration](cost-records.md) thêm ServiceItem,
 hai source FK nullable unique/cascade trên OdometerReading và backfill legacy.
 GET manual readings tách source; CurrentOdo vẫn tính toàn bộ. Migration chưa apply live.
