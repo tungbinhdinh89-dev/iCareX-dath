@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "Upload and profile/topbar sync through real API",
+    "Reload/login persistence",
+    "Account switch removes previous avatar",
+    "Profile text update preserves avatar",
+    "Client SVG and server corrupt image rejected, old avatar intact",
+    "Network failure preserves selection and retry succeeds",
+    "Replace and delete persist",
+    "1440/768/360 layouts without horizontal overflow"
+  ]
+}

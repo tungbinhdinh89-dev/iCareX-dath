@@ -28,6 +28,10 @@ token/hash không trả cho UI. DTO Shared/TS mới phải triển khai cùng ba
 
 ## Cập nhật hồ sơ current user
 
+Upload/read/delete avatar current user và AvatarUrl nullable trong AccountResponse
+được mô tả tại [avatar hồ sơ #76](profile-avatar.md). PUT profile JSON vẫn chỉ
+nhận name/phone; file đi multipart endpoint riêng, cookie/CSRF như contract.
+
 `PUT /api/v1/auth/me` nhận `UpdateProfileRequest`, trả `200 AccountResponse`
 giống GET `/auth/me`. Yêu cầu cookie phiên hợp lệ và `X-CSRF-TOKEN` từ
 GET `/auth/csrf` (giữ cookie CSRF cùng phiên). Request JSON:

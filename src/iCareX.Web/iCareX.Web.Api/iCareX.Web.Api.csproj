@@ -3,6 +3,7 @@
     <UserSecretsId>VehicleCare.Api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <ProjectReference Include="../../iCareX.Application/iCareX.Application.csproj" />
     <ProjectReference Include="../../iCareX.Infrastructure/iCareX.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

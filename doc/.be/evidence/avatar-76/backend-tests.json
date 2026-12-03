@@ -1,0 +1,127 @@
+{
+  "environment": ".NET10 / PostgreSQL18 Testcontainers, separate from live DB",
+  "counters": {
+    "total": "26",
+    "executed": "26",
+    "passed": "26",
+    "failed": "0",
+    "error": "0",
+    "timeout": "0",
+    "aborted": "0",
+    "inconclusive": "0",
+    "passedButRunAborted": "0",
+    "notRunnable": "0",
+    "notExecuted": "0",
+    "disconnected": "0",
+    "warning": "0",
+    "completed": "0",
+    "inProgress": "0",
+    "pending": "0"
+  },
+  "tests": [
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.VehicleEditAndOdoCreateUseSeparatePolicies(role: null, createStatus: 404, editStatus: 404)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.MembershipListUsesCurrentVehicleRole(role: Contributor, expected: 403)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.DatabaseTests.AvatarUploadReplaceReloadDeleteAreOwnAtomicAndPreserveProfile",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.DatabaseTests.AvatarConcurrentReplacementsAndRollbackKeepOneImageAndRevision",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.ProfileHostTests.ProfileRequiresAuthenticationCsrfAndStrictDtoAndUsesAuthenticatedActor",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.MembershipListUsesCurrentVehicleRole(role: null, expected: 404)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.DatabaseTests.AvatarRejectsBadImageMimeDimensionsSizeCsrfAndInjectedAccountWithoutChangingOldImage",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.MembershipListUsesCurrentVehicleRole(role: Manager, expected: 200)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.HostTests.ProductionDoesNotExposeDevelopmentDocumentation",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.VehicleEditAndOdoCreateUseSeparatePolicies(role: Manager, createStatus: 201, editStatus: 200)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.ResendInvitationRequiresOwnerCsrfAndVersionOnlyDto",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.VehicleEditAndOdoCreateUseSeparatePolicies(role: Viewer, createStatus: 403, editStatus: 403)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.EmailConfigurationTests.DeliveryDeadlineMustBeBounded(seconds: 61)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.CostMutationsRequireCsrfAndRejectForgedCreatorFields",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.MembershipListUsesCurrentVehicleRole(role: Viewer, expected: 403)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.VehicleEditAndOdoCreateUseSeparatePolicies(role: Owner, createStatus: 201, editStatus: 200)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.OnlyOwnerCanChangeRolesAndCsrfAndStrictDtoAreRequired",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.EmailConfigurationTests.MissingConfigurationReturnsSafeReasonWithoutCredentials",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.HostTests.UnconfiguredMailFailsSafelyAndRecoveryIsRateLimited",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.DatabaseTests.ProfileUpdatePersistsOnlyOwnNameAndPhoneAndKeepsIdentityAndSession",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.HostTests.AuthenticationEndpointsRequireCsrfAndAuthentication",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.HostTests.LivenessAndDocumentationWorkWithoutDatabaseAndReadinessFailsSafely",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.EmailConfigurationTests.DeliveryDeadlineMustBeBounded(seconds: 0)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.MembershipListUsesCurrentVehicleRole(role: Owner, expected: 200)",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleSchemaModelTests.RelationalModelHasUnambiguousCatalogCompositeKeysAndOptionalFields",
+      "outcome": "Passed"
+    },
+    {
+      "name": "iCareX.IntegrationTests.VehicleAuthorizationHostTests.VehicleEditAndOdoCreateUseSeparatePolicies(role: Contributor, createStatus: 201, editStatus: 403)",
+      "outcome": "Passed"
+    }
+  ]
+}

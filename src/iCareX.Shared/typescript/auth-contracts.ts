@@ -25,6 +25,11 @@ export type AccountResponse = {
   roles: Array<string>
   accountStatus: string
   emailVerified: boolean
+  avatarUrl?: string | null
+}
+
+export type AvatarResponse = {
+  avatarUrl?: string | null
 }
 
 export type CsrfResponse = {

@@ -3,6 +3,7 @@
     <UserSecretsId>VehicleCare.Api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
     <ProjectReference Include="../iCareX.Shared/iCareX.Shared.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../iCareX.Application/iCareX.Application.csproj" />

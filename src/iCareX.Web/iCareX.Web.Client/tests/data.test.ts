@@ -11,6 +11,31 @@ function samplePlan(override: Partial<Plan> = {}): Plan {
 }
 import assert from "node:assert/strict"
 import test from "node:test"
+test('avatar upload uses only a multipart file and cookie CSRF; delete is current-account scoped', async () => {
+  const original = globalThis.fetch
+  const calls: {url:string, init?:RequestInit}[] = []
+  resetSessionRequests()
+  globalThis.fetch = (async (url, init) => {
+    if (String(url).endsWith('/auth/csrf')) return Response.json({token:'avatar-csrf'})
+    calls.push({url:String(url),init})
+    return Response.json({avatarUrl:init?.method === 'DELETE' ? null : '/api/v1/auth/me/avatar?v=revision'})
+  }) as typeof fetch
+  try {
+    const file = new File(['image'], 'avatar.png', {type:'image/png'})
+    await api.changeAvatar(file)
+    assert.equal(calls[0].url, '/api/v1/auth/me/avatar')
+    assert.equal(calls[0].init?.method,'POST')
+    const body = calls[0].init?.body as FormData
+    assert.deepEqual([...body.keys()], ['file'])
+    assert.equal((body.get('file') as File).name, 'avatar.png')
+    assert.equal((calls[0].init?.headers as Record<string,string>)['Content-Type'], undefined)
+    assert.equal((calls[0].init?.headers as Record<string,string>)['X-CSRF-TOKEN'], 'avatar-csrf')
+    await api.changeAvatar(null)
+    assert.equal(calls[1].init?.method,'DELETE')
+    assert.equal(calls[1].init?.body,undefined)
+    assert.ok(calls.every(c=>c.init?.credentials==='include'))
+  } finally {globalThis.fetch=original;resetSessionRequests()}
+})
 import { recordRequestKey } from '../src/lib/models/recordRequest.ts'
 
 test('cost command keeps its key for lost-response retry and changes it after editing', () => {

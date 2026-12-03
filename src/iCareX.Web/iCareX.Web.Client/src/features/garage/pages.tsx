@@ -1,10 +1,10 @@
+import ProfileAvatar from "@/components/ProfileAvatar"
 import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
 import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
 import { useEffect, useState, type ReactNode } from "react"
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   Chip,
@@ -1265,21 +1265,8 @@ export function Profile() {
       />
       <Box className="settings-layout">
         <Box className="settings-aside">
-          <Box className="panel account-identity">
-            <Avatar
-              sx={{
-                width: 64,
-                height: 64,
-                bgcolor: "var(--brand-secondary)",
-                color: "primary.main",
-              }}
-            >
-              {data?.profile.name
-                .split(" ")
-                .slice(-2)
-                .map((n) => n[0])
-                .join("")}
-            </Avatar>
+          <Box className="panel" sx={{ display: "grid", gap: 2 }}>
+            <ProfileAvatar />
             <Box>
               <Typography variant="h6">{data?.profile.name}</Typography>
               <Chip
