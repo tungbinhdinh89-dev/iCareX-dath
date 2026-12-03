@@ -403,7 +403,13 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     let allowed = true
     if (m?.type === "entry")
       allowed =
-        m.kind === "odo" && (m.entry ? canManageOdo(m.entry.vehicleId) : canCreateOdo(m.vehicleId))
+        m.kind === "odo"
+          ? (m.entry ? canManageOdo(m.entry.vehicleId) : canCreateOdo(m.vehicleId))
+          : can(
+              `${m.kind === "fuel" ? "fuel" : "maintenance"}.${m.entry ? "update" : "create"}`,
+              m.entry?.vehicleId ?? m.vehicleId,
+              m.entry,
+            )
     if (m?.type === "vehicle" && m.vehicle)
       allowed = can("vehicle.update", m.vehicle.id)
     if (m?.type === "plan") allowed = false // No Plan mutation API exists in this slice.
@@ -412,7 +418,9 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
       else if (m.entity === "entry") {
         const entry = data?.entries.find((item) => item.id === m.id)
         allowed =
-          !!entry && entry.kind === "odo" && canManageOdo(entry.vehicleId)
+          !!entry && (entry.kind === "odo"
+            ? canManageOdo(entry.vehicleId)
+            : can(`${entry.kind === "fuel" ? "fuel" : "maintenance"}.delete`, entry.vehicleId, entry))
       } else allowed = false
     }
     if (!allowed) {

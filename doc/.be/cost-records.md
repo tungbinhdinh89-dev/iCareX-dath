@@ -1,8 +1,9 @@
 # Fuel và dịch vụ nhiều hạng mục — #32, #33, #42
 
-Source trên nhánh `feature/32-fuel-service-flows`; chưa nghiệm thu PostgreSQL
-hoặc browser E2E do môi trường thiếu Docker. Không coi source là bằng chứng
-đã deploy/migrate; không áp migration hoặc test phá dữ liệu lên NAS.
+Fuel/service đã tích hợp main qua PR #61. T02/#64 sửa quyền mở form/xóa
+trên frontend; [bằng chứng và cách tái lập](records-permissions-64.md).
+Không coi test trên container riêng là bằng chứng deploy/migrate database live;
+không áp migration hoặc test phá dữ liệu lên NAS.
 
 ## API và DTO
 
