@@ -56,6 +56,8 @@ export type ModalState = { type: "login" } | {
   entity: "entry" | "vehicle" | "plan"
   id: string
   title: string
+  version?: number
+  vehicleId?: string
 } | { type: "help" } | null
 type ContextValue = {
   authUser: AuthUser | null
@@ -138,6 +140,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     client.removeQueries({ queryKey: ["vehicle-invitations"] })
     client.removeQueries({ queryKey: ["invitations"] })
     client.removeQueries({ queryKey: ["garage"] })
+    client.removeQueries({ queryKey: ["maintenance-plan"] })
     client.getMutationCache().clear()
   }, [client])
   const retrySession = useCallback(() => {
@@ -196,7 +199,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     queryKey: ["garage", session?.id ?? "anonymous"],
     queryFn: async ({ signal }) => {
       const actor = session?.id
-      const result = await api.get(session, signal)
+      const result = await api.get(session, signal, permissions)
       if (!actor || currentAccount.current !== actor)
         throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
       const current = client.getQueryData<CurrentUserPermissionsResponse>([
@@ -214,6 +217,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
       failureCount < 1,
     staleTime: 15_000,
     refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
   })
   const data = useMemo(
     () =>
@@ -412,7 +416,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
             )
     if (m?.type === "vehicle" && m.vehicle)
       allowed = can("vehicle.update", m.vehicle.id)
-    if (m?.type === "plan") allowed = false // No Plan mutation API exists in this slice.
+    if (m?.type === "plan") allowed = can(m.plan ? "maintenance_plan.update" : "maintenance_plan.create", m.plan?.vehicleId ?? m.vehicleId)
     if (m?.type === "delete") {
       if (m.entity === "vehicle") allowed = can("vehicle.archive", m.id)
       else if (m.entity === "entry") {
@@ -421,7 +425,10 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
           !!entry && (entry.kind === "odo"
             ? canManageOdo(entry.vehicleId)
             : can(`${entry.kind === "fuel" ? "fuel" : "maintenance"}.delete`, entry.vehicleId, entry))
-      } else allowed = false
+      } else {
+        const plan = data?.plans.find(p => p.id === m.id)
+        allowed = !!plan && can("maintenance_plan.delete", plan.vehicleId) && !plan.evaluation.completionId
+      }
     }
     if (!allowed) {
       notify("Thao tác không khả dụng với quyền hiện tại.", "info")
@@ -496,6 +503,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
           client.removeQueries({ queryKey: ["vehicle-invitations"] })
           client.removeQueries({ queryKey: ["invitations"] })
           client.removeQueries({ queryKey: ["garage"] })
+          client.removeQueries({ queryKey: ["maintenance-plan"] })
           client.getMutationCache().clear()
           setSession(account)
           setSessionStatus("authenticated")
@@ -526,9 +534,12 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
           )
         },
         refetch: async () => {
+          const actor = currentAccount.current
           await refreshPermissions()
+          if (!actor || currentAccount.current !== actor) throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
           if (currentAccount.current) {
             const result = await query.refetch()
+            if (currentAccount.current !== actor) throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
             if (result.error) throw result.error
           }
         },

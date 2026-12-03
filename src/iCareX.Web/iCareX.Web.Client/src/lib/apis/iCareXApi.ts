@@ -9,6 +9,8 @@ import type {
   ChangePasswordRequest,
   UpdateProfileRequest,
 } from "@shared/auth-contracts"
+import type { PlanResponse, PlanWriteRequest, PlanEvaluationResponse } from "@shared/maintenance-contracts"
+import { canPermission } from "../models/access.ts"
 import type {
   CreateVehicleRequest,
   UpdateVehicleRequest,
@@ -229,6 +231,28 @@ const mapReading = (reading: ReadingResponse): Entry => ({
   version: reading.version,
 })
 export const api = {
+  plans(vehicleId: string, signal?: AbortSignal) {
+    return apiRequest<PlanResponse[]>(`/vehicles/${vehicleId}/maintenance-plans`, { signal })
+  },
+  plan(vehicleId: string, id: string, signal?: AbortSignal) {
+    return apiRequest<PlanResponse>(`/vehicles/${vehicleId}/maintenance-plans/${id}`, { signal })
+  },
+  planEvaluation(vehicleId: string, id: string, signal?: AbortSignal) {
+    return apiRequest<PlanEvaluationResponse>(`/vehicles/${vehicleId}/maintenance-plans/${id}/evaluation`, { signal })
+  },
+  savePlan(vehicleId: string, id: string | undefined, request: PlanWriteRequest) {
+    return apiRequest<PlanResponse>(`/vehicles/${vehicleId}/maintenance-plans${id ? `/${id}` : ''}`, {
+      method: id ? 'PUT' : 'POST', body: JSON.stringify(request),
+    })
+  },
+  pausePlan(vehicleId: string, id: string, paused: boolean, version: number) {
+    return apiRequest<PlanResponse>(`/vehicles/${vehicleId}/maintenance-plans/${id}/${paused ? 'pause' : 'resume'}`, {
+      method: 'POST', body: JSON.stringify({ version }),
+    })
+  },
+  deletePlan(vehicleId: string, id: string, version: number) {
+    return apiRequest<void>(`/vehicles/${vehicleId}/maintenance-plans/${id}?version=${version}`, { method: 'DELETE' })
+  },
   requestVerification(email: string) {
     return authMutation<unknown>("/verification-email", {
       email,
@@ -393,7 +417,7 @@ export const api = {
     if (entry.kind === 'odo') throw new Error('Loại bản ghi không hợp lệ.')
     await apiRequest<void>(`/vehicles/${entry.vehicleId}/${entry.kind === 'fuel' ? 'fuel' : 'service'}-records/${entry.id}?version=${entry.version ?? 0}`, { method: 'DELETE' })
   },
-  async get(account: Account | null, signal?: AbortSignal): Promise<Garage> {
+  async get(account: Account | null, signal?: AbortSignal, permissions?: CurrentUserPermissionsResponse): Promise<Garage> {
     if (!account)
       return {
         vehicles: [],
@@ -407,6 +431,13 @@ export const api = {
       { signal },
     )
     const vehicles = response.vehicles.map(mapVehicle)
+    const access = permissions ?? await api.currentPermissions(signal)
+    if (access.userId !== account.id) throw new ApiError("Quyền truy cập không thuộc phiên hiện tại.", 403)
+    const maintenanceVehicleIds = vehicles.filter(v => canPermission(access, account.id, "maintenance_plan.read", v.id)).map(v => v.id)
+    const plans = (await Promise.all(maintenanceVehicleIds.map(async vehicleId => {
+      const list = await api.plans(vehicleId, signal)
+      return Promise.all(list.map(async plan => ({ ...plan, evaluation: await api.planEvaluation(vehicleId, plan.id, signal) })))
+    }))).flat()
     const readings = (
       await Promise.all(
         vehicles.map((vehicle) =>
@@ -432,7 +463,9 @@ export const api = {
     return {
       vehicles,
       entries: [...readings, ...costs],
-      plans: [],
+      plans,
+      maintenanceAvailable: true,
+      maintenanceVehicleIds,
       profile: {
         name: account.name,
         email: account.email,

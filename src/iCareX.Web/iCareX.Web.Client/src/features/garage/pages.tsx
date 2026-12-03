@@ -1,3 +1,5 @@
+import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
+import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
 import { useEffect, useState, type ReactNode } from "react"
 import {
@@ -27,7 +29,6 @@ import BuildOutlined from "@mui/icons-material/BuildOutlined"
 import SpeedOutlined from "@mui/icons-material/SpeedOutlined"
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined"
 import NotificationsNoneOutlined from "@mui/icons-material/NotificationsNoneOutlined"
-import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined"
 import EditOutlined from "@mui/icons-material/EditOutlined"
 import DeleteOutline from "@mui/icons-material/DeleteOutline"
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined"
@@ -52,7 +53,7 @@ import {
   odoOf,
   odometerUnitLabel,
   distanceInKilometres,
-  planState,
+  planNeedsAttention,
   today,
   type Entry,
   type Garage,
@@ -658,7 +659,7 @@ export function VehicleDetail() {
           value={number(plans.length)}
           icon={<BuildOutlined />}
           tone="amber"
-          foot={`${plans.filter((p) => planState(p, data).status !== "good").length} hạng mục cần chú ý`}
+          foot={`${plans.filter(planNeedsAttention).length} hạng mục cần chú ý`}
         />
       </Box>
       <Box className="panel">
@@ -729,13 +730,10 @@ export function VehicleDetail() {
           {tab === 0 && (
             <HistoryTable entries={entries} editable={!vehicle.isArchived} />
           )}
-          {tab === 1 &&
-            can("maintenance_plan.read", vehicle.id) &&
-            (plans.length ? (
-              plans.map((p) => <Reminder key={p.id} plan={p} data={data} />)
-            ) : (
-              <Empty description="Chưa có kế hoạch cho phương tiện này." />
-            ))}
+          {tab === 1 && can("maintenance_plan.read", vehicle.id) && <Box>
+            {can("maintenance_plan.create", vehicle.id) && <Button variant="contained" sx={{ mb: 2 }} onClick={() => open({ type: "plan", vehicleId: vehicle.id })}>Tạo kế hoạch</Button>}
+            {plans.length ? <Box className="vehicles-grid">{plans.map(p => <PlanCard key={p.id} plan={p} />)}</Box> : <Empty description="Chưa có kế hoạch cho phương tiện này." />}
+          </Box>}
           {tab === 2 && (
             <Box sx={{ py: 2 }}>
               {[
@@ -977,195 +975,7 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
 }
 
 export function Plans({ reminders = false }: { reminders?: boolean }) {
-  const { data, open, selectedVehicle, save, pending } = useGarage()
-  const [status, setStatus] = useState(reminders ? "attention" : "all")
-  const [search, setSearch] = useState("")
-  useEffect(() => setStatus(reminders ? "attention" : "all"), [reminders])
-  if (!data) return null
-  const plans = data.plans
-    .filter(
-      (p) =>
-        (selectedVehicle === "all" || p.vehicleId === selectedVehicle) &&
-        p.title.toLowerCase().includes(search.toLowerCase()) &&
-        (status === "all" ||
-          (status === "attention"
-            ? planState(p, data).status !== "good"
-            : planState(p, data).status === status)),
-    )
-    .sort((a, b) => planState(a, data).days - planState(b, data).days)
-  return (
-    <Box className="route-fade">
-      <Heading
-        title={reminders ? "Nhắc bảo dưỡng" : "Kế hoạch bảo dưỡng"}
-        subtitle={
-          reminders
-            ? "Một chút quan tâm hôm nay, an tâm cho chặng đường dài."
-            : "Lên lịch theo thời gian và số km. Không bỏ lỡ kỳ chăm sóc nào."
-        }
-      ></Heading>
-      <Alert severity="info" sx={{ mb: 3 }}>
-        Kế hoạch và nhắc bảo dưỡng đang được hoàn thiện. Bạn sẽ có thể lên lịch
-        chăm sóc xe trong phiên bản tiếp theo.
-      </Alert>
-      <Box className="plan-summary" aria-label="Lọc kế hoạch theo trạng thái">
-        {[
-          {
-            value: "all",
-            label: "Tất cả kế hoạch",
-            tone: "",
-            icon: <CalendarMonthOutlined />,
-          },
-          {
-            value: "overdue",
-            label: "Đã quá hạn",
-            tone: "red",
-            icon: <NotificationsNoneOutlined />,
-          },
-          {
-            value: "soon",
-            label: "Sắp đến hạn",
-            tone: "amber",
-            icon: <BuildOutlined />,
-          },
-          {
-            value: "good",
-            label: "Chưa đến hạn",
-            tone: "green",
-            icon: <CheckCircleOutline />,
-          },
-        ].map((item) => {
-          const count = data.plans.filter(
-            (p) =>
-              (selectedVehicle === "all" || p.vehicleId === selectedVehicle) &&
-              (item.value === "all" ||
-                planState(p, data).status === item.value),
-          ).length
-          return (
-            <Button
-              key={item.value}
-              className={`plan-summary-item ${
-                status === item.value ? "active" : ""
-              }`}
-              onClick={() => setStatus(item.value)}
-              aria-pressed={status === item.value}
-            >
-              <Box className={`icon-box ${item.tone}`}>{item.icon}</Box>
-              <Box sx={{ textAlign: "left" }}>
-                <Typography variant="caption" color="text.secondary">
-                  {item.label}
-                </Typography>
-                <Typography variant="h5">{count}</Typography>
-              </Box>
-            </Button>
-          )
-        })}
-      </Box>
-      {reminders && (
-        <Alert
-          severity={data.settings.reminders ? "info" : "warning"}
-          sx={{ mb: 3 }}
-        >
-          {data.settings.reminders
-            ? `Nhắc trước ${data.settings.thresholdDays} ngày hoặc ${number(data.settings.thresholdKm)} km. Chỉ hiển thị khi ứng dụng đang mở.`
-            : "Thông báo trong ứng dụng đang tắt. Bạn vẫn có thể theo dõi các hạng mục tại đây."}
-        </Alert>
-      )}
-      <Box className="filters filter-panel">
-        <VehicleFilter />
-        <TextField
-          select
-          label="Trạng thái"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <MenuItem value="all">Tất cả trạng thái</MenuItem>
-          <MenuItem value="attention">Cần chú ý</MenuItem>
-          <MenuItem value="overdue">Quá hạn</MenuItem>
-          <MenuItem value="soon">Sắp đến hạn</MenuItem>
-          <MenuItem value="good">Chưa đến hạn</MenuItem>
-        </TextField>
-        <TextField
-          label="Tìm hạng mục"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <Typography
-          className="results-count"
-          variant="caption"
-          color="text.secondary"
-        >
-          {plans.length} kế hoạch
-        </Typography>
-      </Box>
-      {plans.length ? (
-        <Box className="vehicles-grid">
-          {plans.map((p) => {
-            const state = planState(p, data)
-            return (
-              <Box className="panel plan-card" key={p.id}>
-                <Box
-                  className="plan-card-top"
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Box className="icon-box amber">
-                    <BuildOutlined fontSize="small" />
-                  </Box>
-                  <Box></Box>
-                </Box>
-                <Reminder plan={p} data={data} />
-                <Divider sx={{ my: 2 }} />
-                <Typography variant="caption" color="text.secondary">
-                  Chu kỳ: {number(p.intervalKm)} km hoặc {p.intervalMonths}{" "}
-                  tháng
-                </Typography>
-                {state.service && (
-                  <Box
-                    sx={{
-                      bgcolor: "var(--success-soft)",
-                      p: 1.5,
-                      borderRadius: "var(--corner-md)",
-                      mt: 1.5,
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "var(--success)" }}
-                    >
-                      Đã thực hiện: {dateLabel(state.service.date)} ·{" "}
-                      {money(state.service.cost)}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: "block" }}
-                    >
-                      Kỳ tiếp theo đã được tính lại từ dịch vụ gần nhất.
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
-            )
-          })}
-        </Box>
-      ) : (
-        <Box className="panel">
-          <Empty
-            title={
-              status === "attention"
-                ? "Không có nhắc nhở cần xử lý"
-                : "Chưa có kế hoạch phù hợp"
-            }
-            description="Tạo kế hoạch hoặc thay đổi bộ lọc để xem hạng mục khác."
-            action={undefined}
-          />
-        </Box>
-      )}
-    </Box>
-  )
+  return <MaintenancePlansPage reminders={reminders} />
 }
 
 export function Reports() {

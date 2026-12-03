@@ -1,5 +1,12 @@
 # Backend changelog
 
+## 2026-12-03 — giao diện kế hoạch dùng API thật (#70)
+
+- Nối frontend với API T05/T06; form theo mode/baseline, quyền theo xe,
+  năm trạng thái backend, pause/resume và xóa có điều kiện.
+- Giữ draft khi validation/conflict, tải version tường minh, refetch và cache
+  theo tài khoản. Không đổi backend/schema. [Handoff](maintenance-ui.md).
+
 ## 2026-12-03 — tính hạn và năm trạng thái (#68)
 
 - Evaluator thuần với thời điểm tường minh, tháng lịch và ngày Việt Nam;

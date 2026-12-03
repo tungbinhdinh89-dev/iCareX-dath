@@ -1,4 +1,4 @@
-import { odoOf, today, type Garage, type Vehicle } from './garage.ts'
+import { type Garage, type Vehicle } from './garage.ts'
 
 export type VehicleTab = 'all' | 'owned' | 'shared' | 'archived'
 export const vehicleRoleLabels: Record<string, string> = {
@@ -16,7 +16,7 @@ export function matchesVehicleTab(vehicle: Pick<Vehicle, 'isArchived'>, role: st
 }
 
 export type MaintenanceSummary = {
-  status: 'AllUpToDate' | 'Upcoming' | 'Due' | 'Overdue' | 'NoSchedule'
+  status: 'AllUpToDate' | 'Upcoming' | 'Due' | 'Overdue' | 'Unknown' | 'Paused' | 'NoSchedule'
   label: string
   title?: string
   remaining?: number
@@ -24,22 +24,17 @@ export type MaintenanceSummary = {
 
 // Availability must come from an actual integrated data source, never from a Vehicle flag/status.
 export function vehicleMaintenanceSummary(data: Garage, vehicle: Vehicle): MaintenanceSummary | null {
-  if (!data.maintenanceAvailable || vehicle.isArchived) return null
-  const plans = data.plans.filter((plan) => plan.vehicleId === vehicle.id)
+  if (!data.maintenanceAvailable || !data.maintenanceVehicleIds?.includes(vehicle.id) || vehicle.isArchived) return null
+  const plans = data.plans.filter(p => p.vehicleId === vehicle.id)
   if (!plans.length) return { status: 'NoSchedule', label: 'Chưa thiết lập lịch bảo dưỡng' }
-  const current = odoOf(vehicle, data.entries)
-  const schedules = plans.map((plan) => {
-    const remaining = plan.dueOdo - current
-    const days = Math.round((Date.parse(`${plan.dueDate}T00:00:00+07:00`) - Date.parse(`${today()}T00:00:00+07:00`)) / 86400000)
-    const threshold = vehicle.odometerUnit === 'Miles' ? data.settings.thresholdKm / 1.609344 : vehicle.odometerUnit === 'Hours' ? 0 : data.settings.thresholdKm
-    const status = remaining < 0 || days < 0 ? 'Overdue' : remaining === 0 || days === 0 ? 'Due'
-      : remaining <= threshold || days <= data.settings.thresholdDays ? 'Upcoming' : 'AllUpToDate'
-    return { status, title: plan.title, remaining, days } as const
-  })
-  const rank = { Overdue: 0, Due: 1, Upcoming: 2, AllUpToDate: 3 }
-  const next = schedules.sort((a, b) => rank[a.status] - rank[b.status] || a.remaining - b.remaining)[0]
-  const labels = { AllUpToDate: 'Chưa đến hạn', Upcoming: 'Sắp đến lịch', Due: 'Đến hạn', Overdue: 'Quá hạn' }
-  return { status: next.status, label: labels[next.status], title: next.title, remaining: next.remaining }
+  const active = plans.filter(p => !p.isPaused)
+  if (!active.length) return { status: 'Paused', label: 'Kế hoạch đang tạm dừng' }
+  const rank: Record<string, number> = { Overdue: 0, Due: 1, Soon: 2, Unknown: 3, NotDue: 4 }
+  const next = [...active].sort((a, b) => (rank[a.evaluation.status] ?? 3) - (rank[b.evaluation.status] ?? 3))[0]
+  const statuses = { Overdue: 'Overdue', Due: 'Due', Soon: 'Upcoming', Unknown: 'Unknown', NotDue: 'AllUpToDate' } as const
+  const labels = { Overdue: 'Quá hạn', Due: 'Đến hạn', Soon: 'Sắp đến hạn', Unknown: 'Không đủ dữ liệu', NotDue: 'Chưa đến hạn' }
+  const status = next.evaluation.status as keyof typeof statuses
+  return { status: statuses[status] ?? 'Unknown', label: labels[status] ?? 'Không đủ dữ liệu', title: next.title, remaining: next.evaluation.remainingKm ?? undefined }
 }
 
 export function vehicleFormDefaults(vehicle?: Vehicle) {

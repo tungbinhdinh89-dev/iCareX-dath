@@ -1,3 +1,4 @@
+import PlanSummary from "@/components/PlanSummary"
 import MoreVertRounded from "@mui/icons-material/MoreVertRounded"
 import DirectionsCarOutlined from "@mui/icons-material/DirectionsCarOutlined"
 import { fuelTypeLabels, vehicleRoleLabels, vehicleMaintenanceSummary } from "@/lib/models/vehiclePresentation"
@@ -47,7 +48,6 @@ import {
   number,
   odoOf,
   odometerUnitLabel,
-  planState,
   today,
   type Entry,
   type Garage,
@@ -55,7 +55,6 @@ import {
   type Vehicle,
 } from "@/lib/models/garage"
 import { useGarage } from "@/lib/state/store"
-import MaintenanceStatusChip from "@/components/MaintenanceStatusChip"
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -120,6 +119,7 @@ export function VehicleFilter() {
   const { data, selectedVehicle, setSelectedVehicle } = useGarage()
   return (
     <TextField
+      id="vehicle-filter"
       select
       label="Phương tiện"
       value={selectedVehicle}
@@ -219,62 +219,8 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   )
 }
 
-export function Reminder({
-  plan,
-  data,
-  compact = false,
-}: {
-  plan: Plan
-  data: Garage
-  compact?: boolean
-}) {
-  const state = planState(plan, data)
-  const vehicle = data.vehicles.find((v) => v.id === plan.vehicleId)
-  return (
-    <Box className="reminder">
-      <Box className="reminder-title">
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-            {plan.title}
-          </Typography>
-          <Typography
-            sx={{ fontSize: "var(--text-meta-size)", color: "text.secondary" }}
-          >
-            {vehicle?.name} · {vehicle?.plate}
-          </Typography>
-        </Box>
-        <MaintenanceStatusChip
-          status={
-            state.status === "overdue"
-              ? "overdue"
-              : state.status === "soon"
-                ? "soon"
-                : "notDue"
-          }
-        />
-      </Box>
-      <Box
-        sx={{ display: "flex", justifyContent: "space-between", mt: 1, gap: 1 }}
-      >
-        <Typography
-          sx={{ fontSize: "var(--text-meta-size)", color: "text.secondary" }}
-        >
-          {state.days < 0
-            ? `Quá ${Math.abs(state.days)} ngày`
-            : `Còn ${state.days} ngày`}{" "}
-          ·{" "}
-          {state.km < 0
-            ? `Vượt ${number(-state.km)} km`
-            : `Còn ${number(state.km)} km`}
-        </Typography>
-      </Box>
-      {!compact && (
-        <Typography variant="caption" color="text.secondary">
-          Hạn: {dateLabel(state.dueDate)} hoặc {number(state.dueOdo)} km
-        </Typography>
-      )}
-    </Box>
-  )
+export function Reminder({ plan, data, compact = false }: { plan: Plan, data: Garage, compact?: boolean }) {
+  return <PlanSummary plan={plan} data={data} compact={compact} />
 }
 
 export function HistoryTable({
