@@ -281,7 +281,7 @@ public sealed class VehicleService(
     private static Entry ToEntry(OdometerReading reading) => new()
     {
         Id = reading.Id, AccountId = reading.AccountId, VehicleId = reading.VehicleId,
-        Kind = EntryKind.Odo, Date = reading.Date, Odo = reading.Odo, Note = reading.Note,
+        Kind = EntryKind.Odo, Title = "Cập nhật ODO", Date = reading.Date, Odo = reading.Odo, Note = reading.Note,
         CreatedAtUtc = reading.CreatedAtUtc, UpdatedAtUtc = reading.UpdatedAtUtc, Version = reading.Version
     };
 }

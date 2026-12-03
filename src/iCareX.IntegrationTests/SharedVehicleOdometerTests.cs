@@ -75,6 +75,19 @@ public sealed partial class DatabaseTests
                 Assert.Equal(HttpStatusCode.Forbidden, (await contributor.DeleteAsync(readingUrl + $"/{row.Id}?version={row.Version}")).StatusCode);
             }
             var permissions = (await manager.GetFromJsonAsync<CurrentUserPermissionsResponse>("/api/v1/me/permissions"))!;
+            var manual = (await owner.GetFromJsonAsync<OdometerReadingResponse[]>(readingUrl))!.Single(r => r.Odo == 300);
+            var itemUrl = readingUrl + $"/{manual.Id}";
+            var editBody = new { date, odo = 350, note = "Updated manual ODO", version = manual.Version };
+            Assert.Equal(HttpStatusCode.Forbidden, (await manager.PutAsJsonAsync(itemUrl, editBody)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await contributor.PutAsJsonAsync(itemUrl, editBody)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(itemUrl, new { date, odo = -1, note = "Invalid", version = manual.Version })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(readingUrl, new { date = date.AddDays(3), odo = 400, note = "Future" })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync(itemUrl, editBody)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(itemUrl, editBody)).StatusCode);
+            var reloaded = (await owner.GetFromJsonAsync<OdometerReadingResponse[]>(readingUrl))!.Single(r => r.Id == manual.Id);
+            Assert.Equal(350, reloaded.Odo);
+            Assert.Equal("Updated manual ODO", reloaded.Note);
+            Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(itemUrl + $"?version={reloaded.Version}")).StatusCode);
             var grant = permissions.Vehicles.Single(v => v.VehicleId == vehicle.Id);
             Assert.Contains(grant.Permissions, p => p.Code == "odometer.create");
             Assert.Contains(grant.Permissions, p => p.Code == "vehicle.update");

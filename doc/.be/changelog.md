@@ -1,5 +1,10 @@
 # Backend changelog
 
+## 2026-12-03 — #62
+- Supply the internal title when mapping manual readings for domain validation.
+- Extend authenticated PostgreSQL regression coverage for updates and reload.
+- No migration or DTO change. See manual-odo.md for validation/handoff.
+
 ## 2026-11-20 — Fuel/service persistence và form (#32, #33, #42)
 
 - Thêm Shared DTO/API CRUD, server membership/own-record/version validation,
