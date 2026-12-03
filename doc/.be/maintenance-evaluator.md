@@ -79,7 +79,8 @@ permissions/revoke/archive và cookie HTTP thật với clock cố định.
 
 Không đổi schema hoặc tạo migration. `GarageRules.CalculatePlan` và helper UI
 ba trạng thái cũ chỉ giữ tương thích; không dùng làm nguồn cho endpoint mới.
-T07 nối UI vào contract mới; T08 viết completion; worker/inbox ở ticket khác.
+T07 đã nối UI vào contract mới; T08/#72 ghi và [tính lại completion](maintenance-completion.md)
+trong transaction, dùng chung truy vấn lịch sử với GET evaluator. Worker/inbox ở ticket khác.
 
 ## Kết quả ngày 03/12/2026
 

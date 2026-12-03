@@ -32,17 +32,7 @@ public sealed class PlanService(GarageDbContext db, IVehicleMembershipResolver m
         var last = readings.FirstOrDefault();
         // Vehicle baseline has no measurement date. Do not use edit/create timestamps to freshen it.
         var odo = new MaintenanceOdometer(current, last?.Date, vehicle.OdometerUnit, last?.UpdatedAtUtc);
-        var records = await db.MaintenanceRecords.AsNoTracking().Include(r => r.Items).Where(r => r.VehicleId == vehicleId && r.Date <= today &&
-            ((r.PlanId == id && (!r.Items.Any() || r.Items.Any(i => i.Type == "Maintenance"))) ||
-             r.Items.Any(i => i.PlanId == id && i.Type == "Maintenance"))).ToListAsync(ct);
-        var completions = records.SelectMany(r =>
-        {
-            var linked = r.Items.Where(i => i.PlanId == id && i.Type == "Maintenance").ToArray();
-            // Item identity is the typed completion key. Do not count its legacy header twice.
-            return linked.Length > 0
-                ? linked.Select(i => new MaintenanceCompletion(i.Id, id, vehicleId, r.Date, r.Odo))
-                : [new MaintenanceCompletion(r.Id, id, vehicleId, r.Date, r.Odo)];
-        });
+        var completions = await MaintenanceHistory.LoadAsync(db, vehicleId, id, today, ct);
         // Persistent staleOdoDays settings are a separate feature; do not reuse reminder ThresholdDays.
         const int staleOdoDays = 30;
         var result = MaintenanceEvaluator.Evaluate(plan, completions, odo, evaluatedAt, staleOdoDays, member.IsArchived);
@@ -90,9 +80,7 @@ public sealed class PlanService(GarageDbContext db, IVehicleMembershipResolver m
         if (await completions.AnyAsync(r => plan.BaselineDate != null && r.Date < plan.BaselineDate ||
             plan.BaselineOdo != null && r.Odo < plan.BaselineOdo, ct))
             throw new VehicleConflictException("Baseline không được vượt lịch sử completion.");
-        // Compatibility projection for older readers; never create a source record.
-        plan.DueDate = plan.BaselineDate?.AddMonths(plan.CycleMonths ?? 0) ?? DateOnly.MinValue;
-        plan.DueOdo = plan.BaselineOdo + plan.CycleKm ?? 1;
+        await MaintenanceHistory.ProjectAsync(db, plan, clock.UtcNow, ct);
         plan.IntervalMonths = plan.CycleMonths ?? 1; plan.IntervalKm = plan.CycleKm ?? 1;
         plan.UpdatedAtUtc = clock.UtcNow;
         if (id is null) db.Plans.Add(plan); else plan.Version++;

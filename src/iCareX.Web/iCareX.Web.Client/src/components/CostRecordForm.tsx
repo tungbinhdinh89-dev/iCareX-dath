@@ -18,6 +18,7 @@ import { recordRequestKey, type RecordCommand } from "@/lib/models/recordRequest
 import { useGarage, type ModalState } from "@/lib/state/store"
 
 const itemSchema = z.object({
+  planId: z.string().uuid().nullable().optional(),
   type: z.enum(["Repair", "Maintenance"]),
   title: z
     .string()
@@ -103,6 +104,7 @@ export default function CostRecordForm({
         type: x.type as "Repair" | "Maintenance",
         title: x.title,
         cost: x.cost,
+        planId: x.planId ?? null,
       })) ?? [{ type: "Maintenance", title: "Bảo dưỡng", cost: 0 }],
     },
   })
@@ -140,7 +142,7 @@ export default function CostRecordForm({
             type: x.type,
             title: x.title,
             cost: x.cost,
-            planId: null,
+            planId: x.planId ?? null,
           })),
         }
     command.current = recordRequestKey(command.current, {
@@ -258,6 +260,12 @@ export default function CostRecordForm({
                 </Typography>
                 {fields.map((item, index) => (
                   <Box key={item.id} sx={{ display: "grid", gap: 2, mb: 3 }}>
+                    {item.planId && (
+                      <Alert severity="info">
+                        Hạng mục đang liên kết kế hoạch bảo dưỡng. Sửa ngày hoặc ODO
+                        sẽ tính lại kỳ; xóa hạng mục sẽ gỡ liên kết này.
+                      </Alert>
+                    )}
                     <Controller
                       name={`items.${index}.type`}
                       control={control}
@@ -266,6 +274,7 @@ export default function CostRecordForm({
                           {...field}
                           select
                           label={`Loại hạng mục ${index + 1}`}
+                          disabled={!!item.planId || isSubmitting}
                         >
                           <MenuItem value="Repair">Sửa chữa</MenuItem>
                           <MenuItem value="Maintenance">Bảo dưỡng</MenuItem>

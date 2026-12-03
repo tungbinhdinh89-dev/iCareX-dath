@@ -72,8 +72,8 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
         if (replay is not null) return replay;
         Version(record, request.Version);
         ValidateItems(request.Items);
-        if (record?.PlanId is not null || record?.Items.Any(x => x.PlanId is not null) == true)
-            Invalid("Dịch vụ cũ có liên kết kế hoạch; chờ tích hợp completion ở ticket #37 trước khi sửa.");
+        var affected = LinkedPlans(record).Concat(request.Items.Where(i => i.PlanId != null).Select(i => i.PlanId!.Value)).Distinct().ToArray();
+        await ValidateLinks(vehicleId, id, request, ct);
         record ??= new MaintenanceRecord { AccountId = member.OwnerAccountId, VehicleId = vehicleId, CreatedByUserId = actor };
         var reading = await SourceReading(record.Id, false, ct);
         await ValidateReading(vehicleId, member.OwnerAccountId, reading?.Id, request.Date, request.Odo, request.Note, ct);
@@ -94,6 +94,11 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
         AddReplay(actor, request.RequestId, hash, result, id is null);
         Audit(actor, vehicleId, record.Id, id is null ? "service.created" : "service.updated");
         await db.SaveChangesAsync(ct);
+        if (affected.Length > 0)
+        {
+            await MaintenanceHistory.RecalculateAsync(db, vehicleId, affected, clock.UtcNow, ct);
+            await db.SaveChangesAsync(ct);
+        }
         await tx.CommitAsync(ct);
         return result;
     }
@@ -104,6 +109,7 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
         // Resolve membership before exposing resource existence.
         await Require(actor, vehicleId, fuel ? VehiclePermissions.FuelRead : VehiclePermissions.MaintenanceRead, null, ct);
         AuditedEntity record;
+        Guid[] affected = [];
         Guid creator;
         if (fuel)
         {
@@ -112,17 +118,20 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
         }
         else
         {
-            var value = await db.MaintenanceRecords.SingleOrDefaultAsync(x => x.Id == id && x.VehicleId == vehicleId, ct) ?? throw new VehicleNotFoundException();
+            var value = await db.MaintenanceRecords.Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id && x.VehicleId == vehicleId, ct) ?? throw new VehicleNotFoundException();
             record = value; creator = value.CreatedByUserId;
+            affected = LinkedPlans(value).ToArray();
         }
         await Require(actor, vehicleId, fuel ? VehiclePermissions.FuelDelete : VehiclePermissions.MaintenanceDelete, creator, ct);
-        if (!fuel && (record is MaintenanceRecord { PlanId: not null }
-            || await db.ServiceItems.AnyAsync(x => x.MaintenanceRecordId == id && x.PlanId != null, ct)))
-            Invalid("Dịch vụ có liên kết kế hoạch; chờ tích hợp completion ở ticket #37 trước khi xóa.");
         Version(record, version);
         db.Remove(record); // FK cascade removes its source reading/items in the same transaction.
         Audit(actor, vehicleId, id, fuel ? "fuel.deleted" : "service.deleted");
         await db.SaveChangesAsync(ct);
+        if (affected.Length > 0)
+        {
+            await MaintenanceHistory.RecalculateAsync(db, vehicleId, affected, clock.UtcNow, ct);
+            await db.SaveChangesAsync(ct);
+        }
         await tx.CommitAsync(ct);
     }
 
@@ -202,10 +211,32 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
         foreach (var item in items!)
         {
             if (item is null) Invalid("Hạng mục không hợp lệ.");
-            if (item.PlanId is not null) Invalid("Liên kết kế hoạch chưa khả dụng; chờ ticket #36/#37.");
         }
         try { CostRecordRules.Service(items!.Select(x => new ServiceItem { Type = x.Type, Title = x.Title, Cost = x.Cost, PlanId = x.PlanId }).ToArray()); }
         catch (RuleViolation e) { Invalid(e.Message); }
+    }
+
+    private static IEnumerable<Guid> LinkedPlans(MaintenanceRecord? record) => record is null ? [] :
+        record.Items.Where(i => i.PlanId != null).Select(i => i.PlanId!.Value)
+            .Concat(record.PlanId is { } legacy ? [legacy] : []).Distinct();
+
+    private async Task ValidateLinks(Guid vehicleId, Guid? recordId, ServiceWriteRequest request, CancellationToken ct)
+    {
+        var links = request.Items.Where(i => i.PlanId != null).Select(i => i.PlanId!.Value).ToArray();
+        if (links.Distinct().Count() != links.Length)
+            Invalid("Mỗi kế hoạch chỉ được liên kết một hạng mục completion trong dịch vụ cùng ngày.");
+        foreach (var planId in links)
+        {
+            // Generic validation avoids leaking a different vehicle's plan existence/configuration.
+            var plan = await db.Plans.AsNoTracking().SingleOrDefaultAsync(p => p.Id == planId && p.VehicleId == vehicleId, ct);
+            if (plan is null) Invalid("Kế hoạch liên kết không hợp lệ trong phương tiện này.");
+            try { MaintenanceCompletionRules.Validate(plan, vehicleId, request.Date, request.Odo); }
+            catch (RuleViolation ex) { Invalid(ex.Message); }
+            if (await db.MaintenanceRecords.AnyAsync(r => r.VehicleId == vehicleId && r.Id != recordId && r.Date == request.Date &&
+                ((r.PlanId == planId && (!r.Items.Any() || r.Items.Any(i => i.Type == "Maintenance"))) ||
+                 r.Items.Any(i => i.Type == "Maintenance" && i.PlanId == planId)), ct))
+                throw new VehicleConflictException("Kế hoạch đã có completion trong ngày này. Hãy sửa bản ghi hiện có.");
+        }
     }
     [System.Diagnostics.CodeAnalysis.DoesNotReturn]
     private static void Invalid(string message) => throw new VehicleValidationException([message]);

@@ -5,6 +5,7 @@ using iCareX.Domain.Entities;
 using iCareX.Infrastructure.Persistence;
 using iCareX.Infrastructure.Services.Implementations;
 using iCareX.Shared.Contracts.Records;
+using iCareX.Shared.Contracts.Maintenance;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Net;
@@ -176,8 +177,18 @@ public sealed partial class DatabaseTests
         var fuelResult = (await fuel.Content.ReadFromJsonAsync<FuelResponse>())!;
         var replay = await client.PostAsJsonAsync(url + "/fuel-records", fuelRequest);
         Assert.Equal(fuelResult.Id, (await replay.Content.ReadFromJsonAsync<FuelResponse>())!.Id);
-        var serviceRequest = new ServiceWriteRequest(Guid.NewGuid(), new(2026, 11, 3), 10_200, "", [new("Repair", "Sửa xe", 100_000, null), new("Maintenance", "Thay dầu", 150_000, null)], null);
-        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync(url + "/service-records", serviceRequest)).StatusCode);
+        var planHttp = await client.PostAsJsonAsync(url + "/maintenance-plans", PlanRequest());
+        Assert.Equal(HttpStatusCode.Created, planHttp.StatusCode);
+        var plan = (await planHttp.Content.ReadFromJsonAsync<PlanResponse>())!;
+        var serviceRequest = new ServiceWriteRequest(Guid.NewGuid(), new(2026, 11, 3), 10_200, "", [new("Repair", "Sửa xe", 100_000, null), new("Maintenance", "Thay dầu", 150_000, plan.Id)], null);
+        var serviceHttp = await client.PostAsJsonAsync(url + "/service-records", serviceRequest);
+        Assert.Equal(HttpStatusCode.Created, serviceHttp.StatusCode);
+        var service = (await serviceHttp.Content.ReadFromJsonAsync<ServiceResponse>())!;
+        Assert.Equal(service.Id, (await (await client.PostAsJsonAsync(url + "/service-records", serviceRequest)).Content.ReadFromJsonAsync<ServiceResponse>())!.Id);
+        var evaluationUrl = url + $"/maintenance-plans/{plan.Id}/evaluation";
+        Assert.Equal(new DateOnly(2027, 5, 3), (await client.GetFromJsonAsync<PlanEvaluationResponse>(evaluationUrl))!.DueDate);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url + "/service-records", serviceRequest with { RequestId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync(url + $"/maintenance-plans/{plan.Id}?version=1")).StatusCode);
         Assert.Equal(200_000, (await client.GetFromJsonAsync<FuelResponse[]>(url + "/fuel-records"))!.Single().Cost);
         Assert.Equal(250_000, (await client.GetFromJsonAsync<ServiceResponse[]>(url + "/service-records"))!.Single().Cost);
         Assert.Equal(10_200, (await client.GetFromJsonAsync<VehicleResponse>(url))!.CurrentOdo);
@@ -186,5 +197,13 @@ public sealed partial class DatabaseTests
         await using (var db = Context()) sourceId = (await db.OdometerReadings.SingleAsync(x => x.FuelEntryId == fuelResult.Id)).Id;
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(url + $"/odometer-readings/{sourceId}", new { date = "2026-11-02", odo = 10101, note = "", version = 0 })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync(url + $"/odometer-readings/{sourceId}?version=0")).StatusCode);
+        var unlink = serviceRequest with { RequestId = Guid.NewGuid(), Version = service.Version,
+            Items = [new("Maintenance", "Không liên kết", 250000, null)] };
+        var unlinkHttp = await client.PutAsJsonAsync(url + $"/service-records/{service.Id}", unlink);
+        Assert.Equal(HttpStatusCode.OK, unlinkHttp.StatusCode);
+        Assert.Equal(new DateOnly(2027, 5, 1), (await client.GetFromJsonAsync<PlanEvaluationResponse>(evaluationUrl))!.DueDate);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(url + $"/service-records/{service.Id}", unlink with { RequestId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(url + $"/service-records/{service.Id}?version=1")).StatusCode);
+        Assert.Equal(10100, (await client.GetFromJsonAsync<VehicleResponse>(url))!.CurrentOdo);
     }
 }
