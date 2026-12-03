@@ -285,14 +285,14 @@ export function HistoryTable({
   editable?: boolean
 }) {
   const { data, open, canManageOdo, can } = useGarage()
-  const canChange = (entry: Entry) => entry.kind === 'odo' ? canManageOdo(entry.vehicleId)
-    : can(`${entry.kind === 'fuel' ? 'fuel' : 'maintenance'}.update`, entry.vehicleId, entry)
+  const canChange = (entry: Entry, action: "update" | "delete" = "update") => entry.kind === 'odo' ? canManageOdo(entry.vehicleId)
+    : can(`${entry.kind === 'fuel' ? 'fuel' : 'maintenance'}.${action}`, entry.vehicleId, entry)
   if (!data) return null
   if (!entries.length) return <Empty />
   const hasActions =
     editable &&
     entries.some(
-      (entry) => canChange(entry),
+      (entry) => canChange(entry) || canChange(entry, "delete"),
     )
   return (
     <Box className="activity-views">
@@ -370,12 +370,12 @@ export function HistoryTable({
                   </TableCell>
                   {hasActions && (
                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                      {canChange(entry) && (
+                      {(canChange(entry) || canChange(entry, "delete")) && (
                           <>
                             <Tooltip title="Chỉnh sửa">
                               <IconButton
                                 size="small"
-                                aria-label={`Sửa ${entry.title}`}
+                                disabled={!canChange(entry)} aria-label={`Sửa ${entry.title}`}
                                 onClick={() =>
                                   open({
                                     type: "entry",
@@ -390,7 +390,7 @@ export function HistoryTable({
                             <Tooltip title="Xóa bản ghi">
                               <IconButton
                                 size="small"
-                                aria-label={`Xóa ${entry.title}`}
+                                disabled={!canChange(entry, "delete")} aria-label={`Xóa ${entry.title}`}
                                 onClick={() =>
                                   open({
                                     type: "delete",
@@ -446,7 +446,7 @@ export function HistoryTable({
                 </Typography>
               </Box>
               {editable &&
-                canChange(entry) && (
+                (canChange(entry) || canChange(entry, "delete")) && (
                   <Box className="activity-card-actions">
                     <Button
                       size="small"
@@ -454,7 +454,7 @@ export function HistoryTable({
                       onClick={() =>
                         open({ type: "entry", kind: entry.kind, entry })
                       }
-                      aria-label={`Sửa ${entry.title}`}
+                      disabled={!canChange(entry)} aria-label={`Sửa ${entry.title}`}
                     >
                       Sửa
                     </Button>
@@ -470,7 +470,7 @@ export function HistoryTable({
                           title: entry.title,
                         })
                       }
-                      aria-label={`Xóa ${entry.title}`}
+                      disabled={!canChange(entry, "delete")} aria-label={`Xóa ${entry.title}`}
                     >
                       Xóa
                     </Button>

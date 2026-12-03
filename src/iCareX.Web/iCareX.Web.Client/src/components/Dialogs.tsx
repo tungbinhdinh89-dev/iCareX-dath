@@ -772,7 +772,7 @@ function PlanForm({ modal }: { modal: Extract<ModalState, { type: "plan" }> }) {
 }
 
 export default function Dialogs() {
-  const { modal, setModal, data, save, pending: serverPending, notify, refetch } = useGarage()
+  const { modal, setModal, data, save, pending: serverPending, notify, refetch, can } = useGarage()
   const [localPending, setLocalPending] = useState(false)
   const pending = serverPending || localPending
   if (!modal) return null
@@ -888,7 +888,7 @@ export default function Dialogs() {
             </Alert>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 3 }}>
-            <Button color="inherit" onClick={() => setModal(null)}>
+            <Button color="inherit" disabled={pending} onClick={() => setModal(null)}>
               Giữ lại
             </Button>
             <Button
@@ -921,6 +921,10 @@ export default function Dialogs() {
                     ? data?.entries.find((item) => item.id === modal.id)
                     : undefined
                 if (entry && entry.kind !== "odo") {
+                  if (!can(`${entry.kind === "fuel" ? "fuel" : "maintenance"}.delete`, entry.vehicleId, entry)) {
+                    notify("Quyền thao tác đã thay đổi.", "error")
+                    return
+                  }
                   setLocalPending(true)
                   try {
                     await api.deleteCostRecord(entry)

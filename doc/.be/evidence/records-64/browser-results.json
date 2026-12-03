@@ -1,0 +1,13 @@
+{
+  "results": [
+    "Owner fuel create: lost response then retry preserves form and creates exactly one DB record",
+    "Owner service multi-item Repair/Maintenance committed: cost 250000 and current ODO 10200 survive reload",
+    "768px and 360px vehicle/history layouts have no page overflow",
+    "Manager browser permission checks passed",
+    "Contributor browser permission checks passed",
+    "Viewer browser permission checks passed",
+    "Owner browser fuel + service create/update/delete and backend validation form retention passed",
+    "Manager browser fuel + service create/update/delete and backend validation form retention passed",
+    "Contributor browser fuel + service create/update/delete and backend validation form retention passed"
+  ]
+}

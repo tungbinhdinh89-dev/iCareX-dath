@@ -830,7 +830,7 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
       </Heading>
       {kind && can(`${kind === 'fuel' ? 'fuel' : 'maintenance'}.create`) && (
         <Button variant="contained" sx={{ mb: 3 }} onClick={() => open({ type: 'entry', kind, vehicleId: selectedVehicle === 'all' ? undefined : selectedVehicle })}>
-          {kind === 'fuel' ? 'Th?m nhi?n li?u' : 'Th?m d?ch v?'}
+          {kind === 'fuel' ? 'Thêm nhiên liệu' : 'Thêm dịch vụ'}
         </Button>
       )}
       {kind && (

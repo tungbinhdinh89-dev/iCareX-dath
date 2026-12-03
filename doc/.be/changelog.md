@@ -1,5 +1,12 @@
 # Backend changelog
 
+## 2026-12-03 — quyền thao tác chi phí trên UI (#64)
+
+- Mở form và xóa fuel/service theo quyền từng xe/tác giả; tách update/delete.
+- Sửa nhãn tiếng Việt, recheck delete và giữ dialog khi pending.
+- Backend/schema/DTO không đổi. Bổ sung browser acceptance với API/PostgreSQL
+  thật và mất phản hồi sau commit; xem records-permissions-64.md.
+
 ## 2026-12-03 — #62
 - Supply the internal title when mapping manual readings for domain validation.
 - Extend authenticated PostgreSQL regression coverage for updates and reload.
