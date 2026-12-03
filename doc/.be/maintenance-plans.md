@@ -1,8 +1,9 @@
 # Kế hoạch bảo dưỡng — T05 / #66
 
 Đây là source/API backend, không phải xác nhận đã deploy hoặc áp migration live.
-Frontend quản lý kế hoạch, evaluator năm trạng thái, completion writer và worker
-nhắc vẫn thuộc các ticket tiếp theo. Cookie/session, VerifiedAccount và CSRF giữ nguyên.
+Evaluator năm trạng thái có source tại [T06/#68](maintenance-evaluator.md).
+Frontend quản lý kế hoạch, completion writer và worker nhắc vẫn thuộc các ticket
+tiếp theo. Cookie/session, VerifiedAccount và CSRF giữ nguyên.
 
 ## Contract
 

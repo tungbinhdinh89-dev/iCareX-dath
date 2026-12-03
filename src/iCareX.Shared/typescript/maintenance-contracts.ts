@@ -35,3 +35,28 @@ export type PlanResponse = {
   legacyDueOdo?: number | null
   version: number
 }
+
+export type PlanEvaluationResponse = {
+  planId: string
+  status: string
+  timeStatus?: string | null
+  distanceStatus?: string | null
+  reason: string
+  reasonCodes: Array<string>
+  dueDate?: string | null
+  dueOdo?: number | null
+  odometerUnit: string
+  remainingDays?: number | null
+  remainingKm?: number | null
+  anchorDate?: string | null
+  anchorOdo?: number | null
+  completionId?: string | null
+  lastOdoDate?: string | null
+  lastOdoUpdatedAtUtc?: string | null
+  isOdoStale: boolean
+  isPaused: boolean
+  isArchived: boolean
+  evaluatedAtUtc: string
+  evaluationDate: string
+  staleOdoDays: number
+}

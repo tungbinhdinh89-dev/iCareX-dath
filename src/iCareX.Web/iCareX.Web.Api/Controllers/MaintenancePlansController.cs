@@ -19,6 +19,8 @@ public sealed class MaintenancePlansController(IPlanService plans) : ControllerB
     public async Task<ActionResult<IReadOnlyList<PlanResponse>>> List(Guid vehicleId, CancellationToken ct) => Ok(await plans.ListAsync(Actor, vehicleId, ct));
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PlanResponse>> Get(Guid vehicleId, Guid id, CancellationToken ct) => Ok(await plans.GetAsync(Actor, vehicleId, id, ct));
+    [HttpGet("{id:guid}/evaluation")]
+    public async Task<ActionResult<PlanEvaluationResponse>> Evaluation(Guid vehicleId, Guid id, CancellationToken ct) => Ok(await plans.EvaluateAsync(Actor, vehicleId, id, ct));
     [HttpPost]
     public async Task<ActionResult<PlanResponse>> Create(Guid vehicleId, PlanWriteRequest request, CancellationToken ct)
     {

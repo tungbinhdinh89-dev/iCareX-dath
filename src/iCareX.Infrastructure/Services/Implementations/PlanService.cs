@@ -10,11 +10,50 @@ using iCareX.Infrastructure.Persistence;
 using iCareX.Shared.Contracts.Maintenance;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using iCareX.Domain.Models;
 
 namespace iCareX.Infrastructure.Services.Implementations;
 
 public sealed class PlanService(GarageDbContext db, IVehicleMembershipResolver memberships, IBusinessClock clock) : IPlanService
 {
+    public async Task<PlanEvaluationResponse> EvaluateAsync(Guid actor, Guid vehicleId, Guid id, CancellationToken ct)
+    {
+        // One read snapshot: do not mix a plan revision with readings/completions from another commit.
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        var member = await Require(actor, vehicleId, VehiclePermissions.PlanRead, ct);
+        var plan = await db.Plans.AsNoTracking().SingleOrDefaultAsync(p => p.VehicleId == vehicleId && p.Id == id, ct)
+            ?? throw new VehicleNotFoundException();
+        var evaluatedAt = clock.UtcNow;
+        var today = MaintenanceEvaluator.VietnamDate(evaluatedAt);
+        var vehicle = await db.Vehicles.AsNoTracking().SingleAsync(v => v.Id == vehicleId, ct);
+        var readings = await db.OdometerReadings.AsNoTracking().Where(r => r.VehicleId == vehicleId && r.Date <= today)
+            .OrderByDescending(r => r.Date).ThenByDescending(r => r.Odo).ThenBy(r => r.Id).ToListAsync(ct);
+        var current = readings.Select(r => r.Odo).Append(vehicle.Odometer).Max();
+        var last = readings.FirstOrDefault();
+        // Vehicle baseline has no measurement date. Do not use edit/create timestamps to freshen it.
+        var odo = new MaintenanceOdometer(current, last?.Date, vehicle.OdometerUnit, last?.UpdatedAtUtc);
+        var records = await db.MaintenanceRecords.AsNoTracking().Include(r => r.Items).Where(r => r.VehicleId == vehicleId && r.Date <= today &&
+            ((r.PlanId == id && (!r.Items.Any() || r.Items.Any(i => i.Type == "Maintenance"))) ||
+             r.Items.Any(i => i.PlanId == id && i.Type == "Maintenance"))).ToListAsync(ct);
+        var completions = records.SelectMany(r =>
+        {
+            var linked = r.Items.Where(i => i.PlanId == id && i.Type == "Maintenance").ToArray();
+            // Item identity is the typed completion key. Do not count its legacy header twice.
+            return linked.Length > 0
+                ? linked.Select(i => new MaintenanceCompletion(i.Id, id, vehicleId, r.Date, r.Odo))
+                : [new MaintenanceCompletion(r.Id, id, vehicleId, r.Date, r.Odo)];
+        });
+        // Persistent staleOdoDays settings are a separate feature; do not reuse reminder ThresholdDays.
+        const int staleOdoDays = 30;
+        var result = MaintenanceEvaluator.Evaluate(plan, completions, odo, evaluatedAt, staleOdoDays, member.IsArchived);
+        await tx.CommitAsync(ct);
+        return new(plan.Id, result.Status.ToString(), result.TimeStatus?.ToString(), result.DistanceStatus?.ToString(),
+            result.Reason, result.ReasonCodes, result.DueDate, result.DueOdo, vehicle.OdometerUnit.ToString(),
+            result.RemainingDays, result.RemainingKm, result.AnchorDate, result.AnchorOdo, result.CompletionId,
+            result.LastOdoDate, result.LastOdoUpdatedAtUtc, result.IsOdoStale, result.IsPaused, result.IsArchived,
+            result.EvaluatedAtUtc, result.EvaluationDate, staleOdoDays);
+    }
+
     public async Task<IReadOnlyList<PlanResponse>> ListAsync(Guid actor, Guid vehicleId, CancellationToken ct)
     {
         await Require(actor, vehicleId, VehiclePermissions.PlanRead, ct);

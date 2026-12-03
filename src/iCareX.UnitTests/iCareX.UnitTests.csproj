@@ -7,4 +7,7 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="TestData/maintenance-evaluation.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
