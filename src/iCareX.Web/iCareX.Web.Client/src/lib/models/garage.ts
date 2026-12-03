@@ -1,4 +1,5 @@
 import type { AccountResponse } from "@shared/auth-contracts"
+import type { PlanResponse, PlanEvaluationResponse } from "@shared/maintenance-contracts"
 
 export type Vehicle = {
   id: string
@@ -43,17 +44,10 @@ export type Entry = {
   planId?: string
   version?: number
 }
-export type Plan = {
-  id: string
-  vehicleId: string
-  title: string
-  dueDate: string
-  dueOdo: number
-  intervalKm: number
-  intervalMonths: number
-}
+export type Plan = PlanResponse & { evaluation: PlanEvaluationResponse }
 export type Garage = {
   maintenanceAvailable?: boolean
+  maintenanceVehicleIds?: string[]
   vehicles: Vehicle[]
   entries: Entry[]
   plans: Plan[]
@@ -98,16 +92,13 @@ export function validateEntry(data: Garage, entry: Entry) {
   if (!Number.isFinite(entry.cost) || !Number.isFinite(entry.liters)) throw new Error("Chi phí và số lít phải là số hợp lệ.")
   if (entry.date > today()) throw new Error("Ngày ghi nhận không được ở tương lai.")
 }
-export function planState(plan: Plan, data: Garage) {
-  const vehicle = data.vehicles.find((v) => v.id === plan.vehicleId)
-  const km = plan.dueOdo - (vehicle ? odoOf(vehicle, data.entries) : 0)
-  const days = new Date(`${plan.dueDate}T00:00:00+07:00`).getTime() -
-    new Date(`${today()}T00:00:00+07:00`).getTime()
-  const dayCount = Math.round(days / 86400000)
-  const status = dayCount < 0 || km < 0 ? "overdue" :
-    dayCount <= data.settings.thresholdDays || km <= data.settings.thresholdKm ? "soon" : "good"
-  return { dueDate: plan.dueDate, dueOdo: plan.dueOdo, km, days: dayCount, status, service: undefined as Entry | undefined }
+export function planState(plan: Plan, _data?: Garage) {
+  const e = plan.evaluation
+  const states = { Unknown: "unknown", NotDue: "notDue", Soon: "soon", Due: "due", Overdue: "overdue" } as const
+  return { dueDate: e.dueDate ?? null, dueOdo: e.dueOdo ?? null, km: e.remainingKm ?? null,
+    days: e.remainingDays ?? null, status: states[e.status as keyof typeof states] ?? "unknown" }
 }
+export const planNeedsAttention = (plan: Plan) => !plan.isPaused && !plan.evaluation.isArchived && plan.evaluation.status !== "NotDue"
 
 export const odometerUnitLabel = (v?: Pick<Vehicle, "odometerUnit">) =>
   v?.odometerUnit === "Miles" ? "mi" : v?.odometerUnit === "Hours" ? "giờ" : "km"

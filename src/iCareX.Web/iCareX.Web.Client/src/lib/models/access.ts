@@ -81,6 +81,7 @@ export function accessibleGarage(
     entries: data.entries.filter((item) => readable.has(item.vehicleId) && canPermission(snapshot, userId,
       item.kind === "fuel" ? "fuel.read" : item.kind === "service" ? "maintenance.read" : "vehicle.read", item.vehicleId)),
     plans: data.plans.filter((item) => readable.has(item.vehicleId) && canPermission(snapshot, userId, "maintenance_plan.read", item.vehicleId)),
+    maintenanceVehicleIds: data.maintenanceVehicleIds?.filter(id => readable.has(id) && canPermission(snapshot, userId, "maintenance_plan.read", id)),
   }
 }
 

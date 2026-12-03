@@ -1,3 +1,14 @@
+import type { Plan } from "../src/lib/models/garage.ts"
+import { planFormDefaults, planFormSchema, planWriteRequest } from "../src/lib/models/maintenance.ts"
+function samplePlan(override: Partial<Plan> = {}): Plan {
+  return { id: 'schedule', vehicleId: 'vehicle-1', title: 'Thay dầu', mode: 'Either', baselineMeaning: 'TrackingStart',
+    baselineDate: '2026-01-01', baselineOdo: 29000, cycleKm: 1000, cycleMonths: 1, thresholdKm: 100, thresholdDays: 5,
+    isPaused: false, legacyNeedsConfiguration: false, version: 0,
+    evaluation: { planId: override.id ?? 'schedule', status: 'Due', timeStatus: 'NotDue', distanceStatus: 'Due',
+      reason: 'ODO bằng hạn bảo dưỡng.', reasonCodes: ['ODO_DUE'], dueDate: '2026-02-01', dueOdo: 30000,
+      odometerUnit: 'Kilometres', remainingDays: 20, remainingKm: 0, lastOdoDate: '2026-01-12',
+      isOdoStale: false, isPaused: false, isArchived: false, evaluatedAtUtc: '2026-01-11T17:00:00Z', evaluationDate: '2026-01-12', staleOdoDays: 30 }, ...override }
+}
 import assert from "node:assert/strict"
 import test from "node:test"
 import { recordRequestKey } from '../src/lib/models/recordRequest.ts'
@@ -226,12 +237,15 @@ test("editing prefills optional metadata and VND prices while blank new fields s
   assert.equal('hasTwoTanks' in values, false)
 })
 
-test("maintenance status is derived only when a real schedule source is available", () => {
-  const schedule = { id: 'schedule', vehicleId: vehicle.id, title: 'Thay dầu', dueDate: today(), dueOdo: 30000, intervalKm: 1000, intervalMonths: 1 }
+test("maintenance summary uses backend evaluation and only vehicles with plan.read", () => {
+  const schedule = samplePlan({ vehicleId: vehicle.id })
   assert.equal(vehicleMaintenanceSummary({ ...garage, plans: [schedule] }, vehicle), null)
-  assert.equal(vehicleMaintenanceSummary({ ...garage, maintenanceAvailable: true }, vehicle)?.status, 'NoSchedule')
-  assert.equal(vehicleMaintenanceSummary({ ...garage, maintenanceAvailable: true, plans: [schedule] }, vehicle)?.status, 'Due')
-  assert.equal(vehicleMaintenanceSummary({ ...garage, maintenanceAvailable: true, plans: [{ ...schedule, dueOdo: 29999 }] }, vehicle)?.status, 'Overdue')
+  const ready = { ...garage, maintenanceAvailable: true, maintenanceVehicleIds: [vehicle.id] }
+  assert.equal(vehicleMaintenanceSummary(ready, vehicle)?.status, 'NoSchedule')
+  assert.equal(vehicleMaintenanceSummary({ ...ready, plans: [schedule] }, vehicle)?.status, 'Due')
+  assert.equal(vehicleMaintenanceSummary({ ...ready, plans: [{ ...schedule, evaluation: { ...schedule.evaluation, status: 'Unknown', isOdoStale: true } }] }, vehicle)?.status, 'Unknown')
+  assert.equal(vehicleMaintenanceSummary({ ...ready, plans: [{ ...schedule, evaluation: { ...schedule.evaluation, status: 'Overdue' } }] }, vehicle)?.status, 'Overdue')
+  assert.equal(vehicleMaintenanceSummary({ ...ready, maintenanceVehicleIds: [], plans: [] }, vehicle), null)
 })
 
 test("guest garage contains no seeded mock data", async () => {
@@ -239,6 +253,78 @@ test("guest garage contains no seeded mock data", async () => {
   assert.deepEqual(data.vehicles, [])
   assert.deepEqual(data.entries, [])
   assert.deepEqual(data.plans, [])
+})
+
+test("plan transport clears hidden dimensions and strips identity fields", () => {
+  const fields = { ...planFormDefaults(undefined, 'car', 10000), title: '  Thay dầu  ', actorId: 'forged', role: 'Owner' }
+  assert.equal(planFormSchema.safeParse(fields).success, true)
+  const time = planWriteRequest({ ...fields, mode: 'Time' }, 3)
+  assert.deepEqual([time.baselineOdo, time.cycleKm, time.thresholdKm], [null, null, null])
+  assert.equal(time.title, 'Thay dầu'); assert.equal(time.version, 3)
+  assert.equal('actorId' in time, false); assert.equal('vehicleId' in time, false)
+  const distance = planWriteRequest({ ...fields, mode: 'Distance' }, null)
+  assert.deepEqual([distance.baselineDate, distance.cycleMonths, distance.thresholdDays], [null, null, null])
+  assert.equal(planFormSchema.safeParse({ ...fields, cycleKm: 0 }).success, false)
+  assert.equal(planFormSchema.safeParse({ ...fields, thresholdKm: 5001 }).success, false)
+  assert.equal(planFormSchema.safeParse({ ...fields, baselineDate: '2999-01-01' }).success, false)
+  assert.equal(planFormSchema.safeParse({ ...fields, mode: 'Time', baselineOdo: null, cycleKm: null, thresholdKm: null }).success, true)
+})
+
+test("plan HTTP mutations use cookie CSRF and explicit resource versions", async () => {
+  const original = globalThis.fetch; resetSessionRequests()
+  const calls: { path: string, init?: RequestInit }[] = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const path = String(input); if (path.endsWith('/csrf')) return Response.json({ token: 'plan-csrf' })
+      calls.push({ path, init })
+      return init?.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(samplePlan())
+    }
+    const values = { ...planFormDefaults(undefined, 'car', 10000), title: 'Plan' }
+    await api.savePlan('car', undefined, planWriteRequest(values, null))
+    await api.savePlan('car', 'plan', planWriteRequest(values, 4))
+    await api.pausePlan('car', 'plan', true, 5); await api.pausePlan('car', 'plan', false, 6)
+    await api.deletePlan('car', 'plan', 7)
+    assert.deepEqual(calls.map(x => x.init?.method), ['POST', 'PUT', 'POST', 'POST', 'DELETE'])
+    assert.match(calls[2].path, /maintenance-plans\/plan\/pause$/)
+    assert.equal(JSON.parse(String(calls[3].init?.body)).version, 6)
+    assert.match(calls[4].path, /\?version=7$/)
+    for (const call of calls) {
+      assert.equal(call.init?.credentials, 'include')
+      assert.equal((call.init?.headers as Record<string, string>)['X-CSRF-TOKEN'], 'plan-csrf')
+    }
+  } finally { globalThis.fetch = original; resetSessionRequests() }
+})
+
+test("authenticated garage loads server plans/evaluation only for plan.read vehicles; load error never becomes empty plans", async () => {
+  const original = globalThis.fetch; resetSessionRequests()
+  const seen: string[] = []; let fail = false
+  const permissions: CurrentUserPermissionsResponse = { userId: 'actor', globalRoles: [], vehicles: [
+    { vehicleId: 'owned', role: 'Owner', accessType: 'Owned', isArchived: false, permissions: ['vehicle.read','maintenance_plan.read'].map(code => ({ code, scope: 'all' })) },
+    { vehicleId: 'viewed', role: 'Viewer', accessType: 'Shared', isArchived: false, permissions: [{ code: 'vehicle.read', scope: 'all' }] },
+  ] }
+  const actor = { id: 'actor', name: 'Actor', email: 'actor@example.test', phone: '', roles: [], accountStatus: 'Active', emailVerified: true }
+  try {
+    globalThis.fetch = async input => {
+      const path = String(input); seen.push(path)
+      if (path.includes('/vehicles?')) return Response.json({ vehicles: ['owned','viewed'].map(id => ({ id, odometer: 10000, currentOdo: 10000, vehicleType: 'Car', odometerUnit: 'Kilometres', fuelType: 'Gasoline' })) })
+      if (path.endsWith('/evaluation')) return fail ? Response.json({ title: 'Evaluation unavailable' }, { status: 503 }) : Response.json(samplePlan().evaluation)
+      if (path.endsWith('/maintenance-plans')) { const { evaluation, ...plan } = samplePlan({ vehicleId: 'owned' }); return Response.json([plan]) }
+      return Response.json([])
+    }
+    const loaded = await api.get(actor, undefined, permissions)
+    assert.equal(loaded.plans.length, 1); assert.equal(loaded.plans[0].evaluation.status, 'Due')
+    assert.deepEqual(loaded.maintenanceVehicleIds, ['owned'])
+    assert.equal(seen.some(path => path.includes('/viewed/maintenance-plans')), false)
+    fail = true
+    await assert.rejects(api.get(actor, undefined, permissions), error => error instanceof ApiError && error.status === 503)
+  } finally { globalThis.fetch = original; resetSessionRequests() }
+})
+
+test("permission demotion removes vehicle maintenance summaries as well as plan records", () => {
+  const populated: Garage = { ...garage, maintenanceAvailable: true, maintenanceVehicleIds: ['vehicle-1'], plans: [samplePlan()] }
+  const reduced = accessibleGarage(populated, grants, 'user-1')!
+  assert.deepEqual(reduced.maintenanceVehicleIds, [])
+  assert.equal(reduced.plans.length, 0)
 })
 
 test("ODO validation rejects future dates and invalid values", () => {
@@ -488,17 +574,7 @@ test("revocation removes vehicle, entries and plans without carrying another acc
         note: "",
       },
     ],
-    plans: [
-      {
-        id: "p",
-        vehicleId: "vehicle-1",
-        title: "Plan",
-        dueDate: "2026-01-01",
-        dueOdo: 10,
-        intervalKm: 100,
-        intervalMonths: 1,
-      },
-    ],
+    plans: [samplePlan({ id: "p", vehicleId: "vehicle-1", title: "Plan" })],
   }
   const revoked = accessibleGarage(
     populated,
@@ -519,7 +595,7 @@ test("role demotion also purges cached resource data whose read grant was remove
   const populated: Garage = {
     ...garage,
     entries: [{ id: "fuel", vehicleId: "vehicle-1", kind: "fuel", title: "Fuel", date: "2026-01-01", odo: 10, cost: 100, liters: 2, note: "" }],
-    plans: [{ id: "plan", vehicleId: "vehicle-1", title: "Plan", dueDate: "2026-01-01", dueOdo: 10, intervalKm: 100, intervalMonths: 1 }],
+    plans: [samplePlan({ id: "plan", vehicleId: "vehicle-1", title: "Plan" })],
   }
   const reduced = accessibleGarage(populated, grants, "user-1")!
   assert.equal(reduced.vehicles.length, 1)

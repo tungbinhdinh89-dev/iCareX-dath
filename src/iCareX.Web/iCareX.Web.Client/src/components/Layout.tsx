@@ -40,7 +40,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router"
-import { planState } from "@/lib/models/garage"
+import { planNeedsAttention } from "@/lib/models/garage"
 import { useGarage } from "@/lib/state/store"
 import Dialogs from "@/components/Dialogs"
 const items: {
@@ -96,7 +96,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation()
   const navigate = useNavigate()
   const count = data?.settings.reminders
-    ? data.plans.filter((p) => planState(p, data).status !== "good").length
+    ? data.plans.filter(planNeedsAttention).length
     : 0
   const active = (to: string) =>
     to === "/" ? location.pathname === "/" : location.pathname.startsWith(to)
@@ -229,7 +229,7 @@ export default function Layout() {
         ? "Cài đặt"
         : "iCareX")
   const count = data?.settings.reminders
-    ? data.plans.filter((p) => planState(p, data).status !== "good").length
+    ? data.plans.filter(planNeedsAttention).length
     : 0
   useEffect(() => {
     document.title = `${current} | iCareX`
@@ -276,6 +276,7 @@ export default function Layout() {
             />
             <Breadcrumbs
               className="topbar-breadcrumb"
+              sx={{ display: { xs: "none", sm: "flex" } }}
               aria-label="Điều hướng vị trí"
               separator="/"
             >

@@ -1,6 +1,7 @@
 import { vehicleFormDefaults } from "@/lib/models/vehiclePresentation"
 import LoginForm from "@/components/AuthForm"
 import CostRecordForm from "@/components/CostRecordForm"
+import PlanForm from "@/components/PlanForm"
 export { default as LoginForm } from "@/components/AuthForm"
 import { useEffect, useState } from "react"
 import {
@@ -37,7 +38,6 @@ import {
   today,
   validateEntry,
   type Entry,
-  type Plan,
   type Vehicle,
 } from "@/lib/models/garage"
 import { api } from "@/lib/apis/iCareXApi"
@@ -625,155 +625,12 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     </Box>
   )
 }
-const planSchema = z.object({
-  vehicleId: z.string().min(1, "Chọn phương tiện."),
-  title: z
-    .string()
-    .trim()
-    .min(2, "Nhập tên hạng mục.")
-    .max(100, "Tối đa 100 ký tự."),
-  dueDate: entrySchema.shape.date,
-  dueOdo: z
-    .number({ error: "Nhập ODO đến hạn." })
-    .min(1, "ODO phải lớn hơn 0.")
-    .max(9999999, "ODO tối đa 9.999.999 km."),
-  intervalKm: z
-    .number({ error: "Nhập chu kỳ km." })
-    .min(1, "Chu kỳ phải lớn hơn 0.")
-    .max(1000000, "Chu kỳ tối đa 1.000.000 km."),
-  intervalMonths: z
-    .number({ error: "Nhập chu kỳ tháng." })
-    .int("Số tháng phải là số nguyên.")
-    .min(1, "Tối thiểu 1 tháng.")
-    .max(120, "Tối đa 120 tháng."),
-})
-type PlanFields = z.infer<typeof planSchema>
-function PlanForm({ modal }: { modal: Extract<ModalState, { type: "plan" }> }) {
-  const { data, save, pending, setModal } = useGarage()
-  const {
-    register,
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<PlanFields>({
-    resolver: zodResolver(planSchema),
-    defaultValues: modal.plan
-      ? { ...modal.plan, dueDate: dateLabel(modal.plan.dueDate) }
-      : {
-          vehicleId: modal.vehicleId ?? data?.vehicles[0]?.id ?? "",
-          title: "",
-          dueDate: dateLabel(today()),
-          dueOdo: 50000,
-          intervalKm: 5000,
-          intervalMonths: 6,
-        },
-  })
-  return (
-    <Box
-      component="form"
-      noValidate
-      onSubmit={handleSubmit(async (values) => {
-        const plan: Plan = {
-          ...values,
-          dueDate: values.dueDate.split("/").reverse().join("-"),
-          id: modal.plan?.id ?? crypto.randomUUID(),
-        }
-        if (
-          await save((d) => {
-            const i = d.plans.findIndex((p) => p.id === plan.id)
-            if (i >= 0) d.plans[i] = plan
-            else d.plans.push(plan)
-          }, "Đã lưu kế hoạch bảo dưỡng.")
-        )
-          setModal(null)
-      })}
-    >
-      <DialogContent>
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Đến hạn theo ngày hoặc số km, tùy điều kiện nào đến trước. Kỳ tiếp
-          theo tính từ dịch vụ gần nhất.
-        </Alert>
-        <Box className="form-grid">
-          <FormSection
-            title="Thiết lập lịch chăm xe"
-            description="Chọn hạng mục và mốc đầu tiên, sau đó đặt chu kỳ lặp lại."
-          />
-          <Controller
-            name="vehicleId"
-            control={control}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                select
-                label="Phương tiện *"
-                className="full"
-                disabled={!!modal.plan}
-                error={!!errors.vehicleId}
-                helperText={errors.vehicleId?.message}
-              >
-                {data?.vehicles.map((v) => (
-                  <MenuItem key={v.id} value={v.id}>
-                    {v.name} · {v.plate}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-          />
-          <TextField
-            className="full"
-            label="Hạng mục bảo dưỡng *"
-            {...register("title")}
-            error={!!errors.title}
-            helperText={errors.title?.message}
-          />
-          <TextField
-            label="Ngày đến hạn đầu tiên *"
-            {...register("dueDate")}
-            error={!!errors.dueDate}
-            helperText={errors.dueDate?.message ?? "dd/MM/yyyy"}
-          />
-          <TextField
-            label="ODO đến hạn đầu tiên (km) *"
-            type="number"
-            {...register("dueOdo", { valueAsNumber: true })}
-            error={!!errors.dueOdo}
-            helperText={errors.dueOdo?.message}
-          />
-          <TextField
-            label="Lặp lại mỗi (km) *"
-            type="number"
-            {...register("intervalKm", { valueAsNumber: true })}
-            error={!!errors.intervalKm}
-            helperText={errors.intervalKm?.message}
-          />
-          <TextField
-            label="Lặp lại mỗi (tháng) *"
-            type="number"
-            {...register("intervalMonths", { valueAsNumber: true })}
-            error={!!errors.intervalMonths}
-            helperText={errors.intervalMonths?.message}
-          />
-        </Box>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 3 }}>
-        <Button color="inherit" onClick={() => setModal(null)}>
-          Hủy
-        </Button>
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={pending || !data?.vehicles.length}
-        >
-          {pending ? "Đang lưu..." : "Lưu kế hoạch"}
-        </Button>
-      </DialogActions>
-    </Box>
-  )
-}
-
 export default function Dialogs() {
-  const { modal, setModal, data, save, pending: serverPending, notify, refetch, can } = useGarage()
+  const { modal, setModal, data, pending: serverPending, notify, refetch, can } = useGarage()
   const [localPending, setLocalPending] = useState(false)
+  const [deleteError, setDeleteError] = useState("")
+  const [deleteCommitted, setDeleteCommitted] = useState(false)
+  useEffect(() => { setDeleteError(""); setDeleteCommitted(false) }, [modal])
   const pending = serverPending || localPending
   if (!modal) return null
   const title =
@@ -869,7 +726,7 @@ export default function Dialogs() {
       {modal.type === "login" && <LoginForm />}
       {modal.type === "entry" && (modal.kind === "odo" ? <EntryForm modal={modal} /> : <CostRecordForm modal={modal} onPendingChange={setLocalPending} />)}
       {modal.type === "vehicle" && <VehicleForm vehicle={modal.vehicle} />}
-      {modal.type === "plan" && <PlanForm modal={modal} />}
+      {modal.type === "plan" && <PlanForm key={modal.plan?.id ?? "create-plan"} modal={modal} onPendingChange={setLocalPending} />}
       {modal.type === "delete" && (
         <>
           <DialogContent>
@@ -884,8 +741,9 @@ export default function Dialogs() {
                 ? "Phương tiện sẽ được lưu trữ. Lịch sử đã ghi nhận được giữ lại."
                 : modal.entity === "entry"
                   ? "Bản ghi sẽ bị xóa. ODO nguồn và tổng chi phí liên quan được cập nhật cùng lúc."
-                  : "Kế hoạch sẽ bị xóa, các dịch vụ đã ghi nhận vẫn được giữ trong lịch sử."}
+                  : "Chỉ xóa kế hoạch chưa có lịch sử hoàn thành liên kết. Máy chủ sẽ kiểm tra lại trước khi xóa."}
             </Alert>
+            {deleteError && <Alert severity="error" sx={{ mt: 2 }}>{deleteError}</Alert>}
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 3 }}>
             <Button color="inherit" disabled={pending} onClick={() => setModal(null)}>
@@ -894,8 +752,22 @@ export default function Dialogs() {
             <Button
               variant="contained"
               color="error"
-              disabled={pending}
+              disabled={pending || deleteCommitted}
               onClick={async () => {
+                if (modal.entity === "plan") {
+                  const plan = data?.plans.find(p => p.id === modal.id)
+                  if (!plan || !can("maintenance_plan.delete", plan.vehicleId) || modal.version == null) {
+                    setDeleteError("Quyền hoặc phiên bản kế hoạch đã thay đổi. Đóng hộp thoại và tải lại danh sách.")
+                    return
+                  }
+                  setLocalPending(true); setDeleteError(""); let committed = false
+                  try {
+                    await api.deletePlan(plan.vehicleId, plan.id, modal.version); committed = true; setDeleteCommitted(true)
+                    await refetch(); notify("Đã xóa kế hoạch."); setModal(null)
+                  } catch (e) { setDeleteError(committed ? "Máy chủ đã xóa kế hoạch; hãy tải lại danh sách để cập nhật." : `${e instanceof Error ? e.message : "Không thể xóa kế hoạch."} Đóng hộp thoại và tải lại để kiểm tra.`) }
+                  finally { setLocalPending(false) }
+                  return
+                }
                 if (modal.entity === "vehicle") {
                   try {
                     await api.archiveVehicle(
@@ -955,19 +827,7 @@ export default function Dialogs() {
                   }
                   return
                 }
-                if (
-                  await save((d) => {
-                    if (modal.entity === "entry")
-                      d.entries = d.entries.filter((e) => e.id !== modal.id)
-                    if (modal.entity === "plan") {
-                      d.plans = d.plans.filter((p) => p.id !== modal.id)
-                      d.entries.forEach((e) => {
-                        if (e.planId === modal.id) delete e.planId
-                      })
-                    }
-                  }, "Đã xóa và cập nhật dữ liệu liên quan.")
-                )
-                  setModal(null)
+                notify("Bản ghi đã thay đổi hoặc không còn tồn tại. Vui lòng tải lại.", "error")
               }}
             >
               {pending
@@ -976,6 +836,11 @@ export default function Dialogs() {
                   ? "Lưu trữ xe"
                   : "Xác nhận xóa"}
             </Button>
+            {modal.entity === "plan" && deleteError && <Button disabled={pending} onClick={async () => {
+              setLocalPending(true)
+              try { await refetch(); setModal(null) } catch { setDeleteError("Chưa tải lại được danh sách. Vui lòng thử lại.") }
+              finally { setLocalPending(false) }
+            }}>Tải lại danh sách</Button>}
           </DialogActions>
         </>
       )}
