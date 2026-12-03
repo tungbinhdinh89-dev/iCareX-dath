@@ -8,6 +8,7 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
     : IdentityDbContext<ApplicationUser, Microsoft.AspNetCore.Identity.IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<AccountAvatar> AccountAvatars => Set<AccountAvatar>();
     public DbSet<UserSettings> Settings => Set<UserSettings>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<VehicleBrand> VehicleBrands => Set<VehicleBrand>();
@@ -56,6 +57,12 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
+        b.Entity<AccountAvatar>(e =>
+        {
+            e.ToTable("account_avatars", t => t.HasCheckConstraint("ck_avatar_size", "octet_length(\"ImageData\") BETWEEN 1 AND 1048576"));
+            e.HasKey(x => x.AccountId);
+            e.HasOne<Account>().WithOne().HasForeignKey<AccountAvatar>(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<Account>(e =>
         {
             e.ToTable("accounts", t => t.HasCheckConstraint("ck_account_revision", "\"GarageRevision\" >= 0"));

@@ -157,6 +157,9 @@ namespace iCareX.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AvatarRevision")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -185,6 +188,23 @@ namespace iCareX.Infrastructure.Migrations
                     b.ToTable("accounts", null, t =>
                         {
                             t.HasCheckConstraint("ck_account_revision", "\"GarageRevision\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.AccountAvatar", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("ImageData")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("account_avatars", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_avatar_size", "octet_length(\"ImageData\") BETWEEN 1 AND 1048576");
                         });
                 });
 
@@ -1263,6 +1283,15 @@ namespace iCareX.Infrastructure.Migrations
                     b.HasOne("iCareX.Infrastructure.Persistence.ApplicationUser", null)
                         .WithOne()
                         .HasForeignKey("iCareX.Domain.Entities.Account", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.AccountAvatar", b =>
+                {
+                    b.HasOne("iCareX.Domain.Entities.Account", null)
+                        .WithOne()
+                        .HasForeignKey("iCareX.Domain.Entities.AccountAvatar", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

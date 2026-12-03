@@ -1,5 +1,13 @@
 # Backend changelog
 
+## 2026-12-03 — avatar hồ sơ (#76)
+
+- Current-user upload/read/delete với cookie/CSRF, bounded image decode/MIME,
+  normalize JPEG512px; actor/session recheck trong transaction user/account lock.
+- Avatar blob/revision trong PostgreSQL, Shared AvatarUrl/TS, profile/topbar sync,
+  preview/pending/error/retry và cache account scope. [Contract/migration/tests](profile-avatar.md).
+- Migration nullable+table mới, chưa apply live. Không upload ảnh phương tiện.
+
 ## 2026-12-03 — completion trong transaction (#72)
 
 - Maintenance item liên kết plan cùng xe, kiểm baseline/ngày trùng dưới vehicle

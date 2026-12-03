@@ -188,7 +188,7 @@ public sealed class AuthService(
     private AccountResponse ToResponse(Account account, ApplicationUser user, IEnumerable<string> roles) =>
         new(account.Id, account.Name, user.Email ?? "", account.Phone, roles.ToArray(),
             user.LockoutEnabled && user.LockoutEnd > clock.UtcNow ? "Locked" : user.EmailConfirmed ? "Active" : "PendingVerification",
-            user.EmailConfirmed);
+            user.EmailConfirmed, account.AvatarRevision is { } revision ? $"/api/v1/auth/me/avatar?v={revision:N}" : null);
 
     private static string MaskEmail(string email)
     {

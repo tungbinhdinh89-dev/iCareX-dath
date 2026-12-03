@@ -15,6 +15,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAccountAvatarService, AccountAvatarService>();
         services.AddOptions<AccountEmailOptions>().BindConfiguration("AccountEmail");
         services.AddScoped<IAccountEmailSender, AccountEmailSender>();
         services.AddScoped<IAccountSecurityService, AccountSecurityService>();

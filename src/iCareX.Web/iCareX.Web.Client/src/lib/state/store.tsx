@@ -90,6 +90,7 @@ type ContextValue = {
   logout: () => Promise<void>
   save: (action: (d: Garage) => void, message?: string) => Promise<boolean>
   updateProfile: (request: UpdateProfileRequest) => Promise<boolean>
+  changeAvatar: (file: File | null) => Promise<void>
   pending: boolean
   notify: (text: string, severity?: "success" | "error" | "info") => void
   refetch: () => Promise<void>
@@ -374,7 +375,11 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
   const notify = useCallback<ContextValue["notify"]>((text, severity = "success") =>
     setToast({ id: crypto.randomUUID(), text, severity }), [])
   const profileMutation = useMutation({
-    mutationFn: (request: UpdateProfileRequest) => api.updateProfile(request),
+    scope: { id: `profile:${session?.id}` },
+    mutationFn: ({ actor, request }: { actor: string; request: UpdateProfileRequest }) => {
+      if (currentAccount.current !== actor) throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
+      return api.updateProfile(request)
+    },
     onSuccess: async (account) => {
       if (currentAccount.current !== account.id) return
       await client.cancelQueries({ queryKey: ["garage", account.id] })
@@ -386,11 +391,24 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
       await client.invalidateQueries({ queryKey: ["garage", account.id], refetchType: "none" })
     },
   })
+  const avatarMutation = useMutation({
+    scope: { id: `profile:${session?.id}` },
+    mutationFn: async ({ actor, file }: { actor: string; file: File | null }) => {
+      if (currentAccount.current !== actor) throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
+      const result = await api.changeAvatar(file)
+      if (!actor || currentAccount.current !== actor) throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
+      return { actor, ...result }
+    },
+    onSuccess: ({ actor, avatarUrl }) => {
+      if (currentAccount.current !== actor) return
+      setSession(current => current?.id === actor ? { ...current, avatarUrl } : current)
+    },
+  })
   const updateProfile: ContextValue["updateProfile"] = async (request) => {
     if (!session) return false
     const actor = session.id
     try {
-      await profileMutation.mutateAsync(request)
+      await profileMutation.mutateAsync({ actor, request })
       if (currentAccount.current !== actor) return false
       notify("Đã cập nhật hồ sơ cá nhân.")
       return true
@@ -490,7 +508,11 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
         modal,
         setModal,
         open,
-        pending: mutation.isPending || profileMutation.isPending,
+        pending: mutation.isPending || profileMutation.isPending || avatarMutation.isPending,
+        changeAvatar: async file => {
+          if (!session) throw new ApiError("Cần đăng nhập để đổi ảnh đại diện.", 401)
+          await avatarMutation.mutateAsync({ actor: session.id, file })
+        },
         updateProfile,
         save,
         notify,

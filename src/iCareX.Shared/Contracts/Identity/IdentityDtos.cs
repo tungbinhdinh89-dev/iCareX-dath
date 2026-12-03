@@ -18,7 +18,10 @@ public sealed record AccountResponse(
     string Phone,
     IReadOnlyCollection<string> Roles,
     string AccountStatus,
-    bool EmailVerified);
+    bool EmailVerified,
+    string? AvatarUrl = null);
+
+public sealed record AvatarResponse(string? AvatarUrl);
 
 public sealed record CsrfResponse(string Token);
 
