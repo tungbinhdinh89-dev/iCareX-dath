@@ -2,6 +2,7 @@ import { vehicleFormDefaults } from "@/lib/models/vehiclePresentation"
 import LoginForm from "@/components/AuthForm"
 import CostRecordForm from "@/components/CostRecordForm"
 import PlanForm from "@/components/PlanForm"
+import { moneyPreview, odometerPreview } from "@/lib/models/numberPreview"
 export { default as LoginForm } from "@/components/AuthForm"
 import { useEffect, useState } from "react"
 import {
@@ -269,12 +270,12 @@ function EntryForm({
             {...register("odo", { valueAsNumber: true })}
             error={!!errors.odo}
             helperText={
-              errors.odo?.message ?? "Phải nhất quán với lịch sử trước và sau"
+              errors.odo?.message ?? odometerPreview(watch("odo"), data.vehicles.find(v => v.id === watch("vehicleId"))?.odometerUnit) ?? "Phải nhất quán với lịch sử trước và sau"
             }
             slotProps={{
               input: {
                 endAdornment: (
-                  <InputAdornment position="end">km</InputAdornment>
+                  <InputAdornment position="end">{odometerUnitLabel(data.vehicles.find(v => v.id === watch("vehicleId")))}</InputAdornment>
                 ),
               },
             }}
@@ -592,7 +593,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             {...register("baseOdo", { valueAsNumber: true })}
             error={!!errors.baseOdo}
             helperText={
-              errors.baseOdo?.message ?? "ODO lúc bắt đầu theo dõi xe"
+              errors.baseOdo?.message ?? odometerPreview(watch("baseOdo"), watch("odometerUnit")) ?? "ODO lúc bắt đầu theo dõi xe"
             }
           />
           <Controller name="fuelType" control={control} render={({ field }) => (
@@ -606,7 +607,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             </TextField>
           )} />
           {([['fuelCapacity', 'Dung tích nhiên liệu (US gallon)'], ['purchasePrice', 'Giá mua (VNĐ)'], ['salePrice', 'Giá bán (VNĐ)']] as const).map(([key, label]) => (
-            <TextField key={key} label={label} type="number" {...register(key, { setValueAs: (v) => v === "" ? null : Number(v) })} error={!!errors[key]} helperText={errors[key]?.message} />
+            <TextField key={key} label={label} type="number" {...register(key, { setValueAs: (v) => v === "" ? null : Number(v) })} error={!!errors[key]} helperText={errors[key]?.message ?? (key === "fuelCapacity" ? undefined : moneyPreview(watch(key)))} />
           ))}
           <TextField label="VIN (tùy chọn)" {...register("vin")} error={!!errors.vin} helperText={errors.vin?.message} />
           <TextField label="Số đăng ký (tùy chọn)" {...register("registrationId")} error={!!errors.registrationId} helperText={errors.registrationId?.message} />

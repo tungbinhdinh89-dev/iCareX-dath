@@ -1,4 +1,5 @@
 import type { Plan } from "../src/lib/models/garage.ts"
+import { moneyPreview, numberPreview, odometerPreview } from "../src/lib/models/numberPreview.ts"
 import { planFormDefaults, planFormSchema, planWriteRequest } from "../src/lib/models/maintenance.ts"
 function samplePlan(override: Partial<Plan> = {}): Plan {
   return { id: 'schedule', vehicleId: 'vehicle-1', title: 'Thay dầu', mode: 'Either', baselineMeaning: 'TrackingStart',
@@ -11,6 +12,17 @@ function samplePlan(override: Partial<Plan> = {}): Plan {
 }
 import assert from "node:assert/strict"
 import test from "node:test"
+test('numeric previews group thousands and respect currency, odometer units and empty inputs', () => {
+  assert.equal(moneyPreview(50000), '50.000 đ')
+  assert.equal(moneyPreview(50000, 'USD'), '50.000 $')
+  assert.equal(moneyPreview(1234.5, 'USD'), '1.234,5 $')
+  assert.equal(odometerPreview(50000, 'Kilometres'), '50.000 KM')
+  assert.equal(odometerPreview(12345.67, 'Miles'), '12.345,67 mi')
+  assert.equal(odometerPreview(50000, 'Hours'), '50.000 giờ')
+  assert.equal(numberPreview(50000, 'KM'), '50.000 KM')
+  assert.equal(moneyPreview(0), '0 đ')
+  for (const value of [null, undefined, NaN, Infinity, -Infinity]) assert.equal(moneyPreview(value), undefined)
+})
 import { recordRequestKey } from '../src/lib/models/recordRequest.ts'
 
 test('cost command keeps its key for lost-response retry and changes it after editing', () => {
