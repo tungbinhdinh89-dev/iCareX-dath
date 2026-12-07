@@ -38,3 +38,10 @@ logs/
 **/__pycache__/
 /Design
 /latex-local-studio
+
+# Keep agent configuration and document sources local.
+/.agents/skills/
+/.codex/agents/
+/.config/
+/presentation/
+/report/
