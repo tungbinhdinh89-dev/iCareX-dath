@@ -1,19 +1,30 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-entity/.style={draw=ink,fill=pale,align=flush left,text width=4.3cm,inner sep=7pt},
-edge/.style={draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[entity] (vehicle) at (0,0) {\textbf{vehicles}\\PK id; FK account, model\\UK account+id; owner+plate\\archived\_at; version};
-\node[entity] (reading) at (0,-3.2) {\textbf{odometer\_readings}\\PK id; FK owner+vehicle\\date; odo\_km; source\_kind\\UK owner+vehicle+id+kind};
-\node[entity] (fuel) at (6,-1.5) {\textbf{fuel\_records}\\PK id; UK reading\_id\\typed FK owner+vehicle+reading\\kind=FUEL; liters; amount};
-\node[entity] (service) at (6,-4.8) {\textbf{service\_records}\\PK id; UK reading\_id\\typed FK owner+vehicle+reading\\kind=SERVICE; title/note};
-\node[entity] (plan) at (0,-7.2) {\textbf{maintenance\_plans}\\PK id; FK owner+vehicle\\mode; baseline; interval/threshold\\paused; baseline revision};
-\node[entity] (items) at (6,-8.8) {\textbf{service\_items}\\PK id; FK service+owner+vehicle\\REPAIR / MAINTENANCE\\amount; optional plan FK};
-\node[entity] (notice) at (0,-10.7) {\textbf{notifications}\\FK owner+vehicle+plan\\UK plan+cycle+level\\read\_at; superseded\_at};
-\draw[edge] (vehicle) -- node[lbl] {1 : 0..*} (reading);
-\draw[edge] (reading.east) -- node[lbl] {1 : 0..1\\FUEL} (fuel.west);
-\draw[edge] (reading.east) -- node[lbl] {1 : 0..1\\SERVICE} (service.west);
-\draw[edge] (service) -- node[lbl] {1 : 1..*\\tại commit} (items);
-\draw[edge] (vehicle.west) -- (-3,0) -- node[lbl] {1 : 0..*} (-3,-7.2) -- (plan.west);
-\draw[edge] (plan) -- node[lbl] {0..1 : 0..*} (items);
-\draw[edge] (plan) -- node[lbl] {1 : 0..*} (notice);
-\node[align=left,text width=11cm,font=\scriptsize] at (3,-13) {Ngày/ODO chỉ lưu tại reading. FK typed + unique + kiểm tra deferred bảo đảm mỗi nguồn có đúng reading loại tương ứng; BASELINE/MANUAL không có nguồn. Các bảng catalog/Identity được lược khỏi hình phân hệ này.};
+\begin{tikzpicture}[diagbase]
+  % Lược đồ thiết kế mở rộng cho Maintenance Plan Engine & Notification Deduplication
+  \erdtable[ICDarkGreen]{veh}{0,0}{3.9cm}{vehicles}
+    {\textbf{PK} Id: uuid (\textbf{AK} AccountId+Id)\\Odometer (12,2), OdometerUnit\\ArchivedAtUtc?, Version}
+
+  \erdtable[DiagTealLine]{odo}{0,-4.4}{3.9cm}{odometer\_readings}
+    {\textbf{PK} Id, \textbf{FK} AccountId+VehicleId\\ \textbf{UK} FuelEntryId?, MaintRecordId?\\Date, Odo (CurrentOdo suy ra)}
+
+  \erdtable[DiagAmberLine]{mrec}{5.7,-4.4}{4.0cm}{maintenance\_records}
+    {\textbf{PK} Id, \textbf{FK} AccountId+VehicleId\\ \textbf{FK} CreatedByUserId\\Date, Odo, Cost (tổng items)}
+
+  \erdtable[DiagAmberLine]{sitem}{11.5,-4.4}{3.9cm}{service\_items}
+    {\textbf{PK} Id, \textbf{FK} MaintenanceRecordId\\Type (Repair / Maintenance)\\Cost, \textbf{FK} PlanId? (chỉ Maint)}
+
+  \erdtable[DiagPurpleLine]{plan}{5.7,0}{4.0cm}{maintenance\_plans [Mở rộng]}
+    {\textbf{PK} Id, \textbf{FK} AccountId+VehicleId\\TitleNormalized (\textbf{UK} theo xe)\\Mode (TIME / DISTANCE / EITHER)\\BaselineMeaning, BaselineDate?, Odo?\\IntervalMonths?, Km?, Threshold?\\IsPaused, BaselineRevision\\FirstCompletedAtUtc?}
+
+  \erdtable[DiagPurpleLine]{noti}{11.5,0}{3.9cm}{notifications [Mở rộng]}
+    {\textbf{PK} Id, \textbf{FK} RecipientUserId\\ \textbf{FK} VehicleId, PlanId\\CycleKey (B:rev / C:itemId)\\Level (SOON / DUE / OVERDUE)\\ \textbf{UK} (PlanId, CycleKey, Level)\\ReadAtUtc?, SupersededAtUtc?\\ReasonSnapshot, DueSnapshot}
+
+  % Đường quan hệ
+  \draw[ink,thick] (veh.south) -- node[dlbl,left] {1 : 0..*} (odo.north);
+  \draw[ink,thick] (odo.east) -- node[dlbl,above] {0..1 : 1} (mrec.west);
+  \draw[ink,thick] (mrec.east) -- node[dlbl,above] {1 : 1..50} (sitem.west);
+  \draw[ink,thick] (veh.east) -- node[dlbl,above] {1 : 0..*} (plan.west);
+  \draw[ink,thick] (plan.east) -- node[dlbl,above] {1 : 0..*} (noti.west);
+  \draw[ink,thick] (plan.south east) to[out=-25,in=145] node[dlbl,pos=0.45] {0..1 : 0..*\\Completion} (sitem.north west);
+
+  \node[seqnote,text width=14.6cm] at (5.75,-6.9) {\textbf{Nguyên tắc toàn vẹn mở rộng:} Hạng mục \code{Maintenance} có gắn \code{PlanId} đóng vai trò bản ghi hoàn thành kỳ (\emph{Completion}); mỗi kế hoạch tối đa 1 completion trong cùng một ngày nghiệp vụ. Khi chưa có completion nào, khóa chu kỳ là \code{B:<BaselineRevision>}; khi đã có completion mới nhất, khóa là \code{C:<ServiceItemId>}, giúp tác vụ nền chạy lặp hoặc khởi động lại không bao giờ tạo thông báo trùng.};
 \end{tikzpicture}

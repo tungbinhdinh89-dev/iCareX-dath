@@ -1,129 +1,166 @@
 \chapter{Kiến trúc và thiết kế hệ thống}\label{chap:architecture}
-\section{Mục tiêu và nguyên tắc thiết kế}
-Nhóm lựa chọn kiến trúc nguyên khối với ASP.NET Core cho phía máy chủ và React cho giao diện. Các chức năng được phân chia theo Clean Architecture để quy tắc nghiệp vụ có thể kiểm thử độc lập với cơ sở dữ liệu và giao diện. Bộ xử lý nhắc bảo dưỡng chạy cùng ứng dụng, sử dụng chung quy tắc tính hạn với các yêu cầu từ người dùng.
 
-Thiết kế tập trung vào ba yêu cầu: mỗi tài khoản chỉ truy cập dữ liệu của mình; các thay đổi liên quan được lưu trong cùng giao dịch; và số liệu tổng hợp luôn được tính từ bản ghi nguồn. Các tầng trao đổi thông qua những hợp đồng dữ liệu rõ ràng, giúp nhóm kiểm soát phạm vi thay đổi khi phát triển thêm chức năng.
+\section{Mục tiêu, nguyên tắc thiết kế và ngăn xếp công nghệ}
+Nhóm áp dụng mô hình \textbf{Modular Monolith theo Clean Architecture}~\cite{cleanarch} trên ASP.NET Core 10, EF Core, PostgreSQL 18 và React 19 (tác vụ nền chạy chung tiến trình qua DI scope riêng, dùng chung quy tắc miền). Kiến trúc tuân thủ bốn nguyên tắc:
+\begin{enumerate}
+  \item \textbf{Lõi miền thuần:} Quy tắc ODO, tính hạn, chuẩn hóa biển số và 29 quyền nằm hoàn toàn trong \code{iCareX.Domain}, không phụ thuộc DB/HTTP.
+  \item \textbf{Hợp đồng dùng chung:} DTO định nghĩa một lần bằng \code{record} C\# trong \code{iCareX.Shared} (bật kiểm tra chặt trường thừa), sinh tự động sang TypeScript (\code{@shared/*}).
+  \item \textbf{Kiểm quyền server \& Nguyên tử:} Mọi thao tác ghi đều xác thực vai trò hiện hành bên trong khóa giao dịch PostgreSQL.
+  \item \textbf{Dữ liệu dẫn xuất tính từ nguồn:} \code{CurrentOdo}, tổng chi phí và 5 trạng thái bảo dưỡng luôn suy ra trực tiếp từ bản ghi gốc.
+\end{enumerate}
 
-\section{Công nghệ sử dụng}
-\begin{smalltable}\begin{longtable}{L{3cm}L{5.5cm}L{6.1cm}}
-\caption{Nền tảng và thư viện của hệ thống}\label{tab:stack}\\\toprule Thành phần & Nền tảng / thư viện & Vai trò\\\midrule\endfirsthead
-\toprule Thành phần & Nền tảng / thư viện & Vai trò\\\midrule\endhead
-Frontend & React/React DOM 19; Vite 8; TypeScript 5.7; Tailwind 4 & Xây dựng giao diện web và đóng gói ứng dụng.\\
-UI/forms & MUI 7.3.5, Astra UI, React Hook Form, Zod & Xây dựng thành phần giao diện và kiểm tra dữ liệu biểu mẫu.\\
-State/routing & TanStack Query 5; React Router 7.13 & Quản lý dữ liệu lấy từ máy chủ và điều hướng trang.\\
-Biểu đồ & Chart.js 4, react-chartjs-2 5 & Trình bày số liệu tổng hợp theo thời gian và phương tiện.\\
-Backend & ASP.NET Core 10, Identity, EF Core 10.0.14 & Cung cấp API, xác thực, xử lý nghiệp vụ và truy cập dữ liệu.\\
-Persistence & Npgsql EF provider 10.0.3; PostgreSQL & Lưu trữ dữ liệu và thực thi các ràng buộc quan hệ.\\
-API/quan sát & OpenAPI, Scalar 2.18.6, Serilog & Mô tả API, ghi nhận lỗi và theo dõi trạng thái dịch vụ.\\
-Test & xUnit 2.9.3, WebApplicationFactory, Testcontainers PostgreSQL 4.16 & Kiểm thử quy tắc nghiệp vụ, API và tương tác cơ sở dữ liệu.\\\bottomrule
-\end{longtable}\end{smalltable}
-Nền tảng triển khai gồm React ở phía trình duyệt, ASP.NET Core ở phía máy chủ và PostgreSQL để lưu trữ dữ liệu~\cite{repo,backend}.
+Bảng~\ref{tab:stack} tổng hợp ngăn xếp công nghệ áp dụng thực tế~\cite{repo,backend}.
 
-\section{Sơ đồ triển khai tổng quát}
-\diagram{deployment.tex}{Mô hình triển khai gồm trình duyệt, web server, API và PostgreSQL}{deployment}
-\subsection{Node, artifact và giao thức}
-Trình duyệt nhận tài nguyên giao diện và gửi yêu cầu đến API. Web server phục vụ các tài nguyên tĩnh, đồng thời chuyển tiếp yêu cầu dưới đường dẫn API đến ASP.NET Core. Máy chủ ứng dụng xử lý xác thực, nghiệp vụ và truy cập PostgreSQL. Cookie HttpOnly được trình duyệt gửi kèm theo cơ chế xác thực đã xác định trong DEC07.
-
-Kết nối từ trình duyệt được bảo vệ bằng HTTPS. Cơ sở dữ liệu được đặt trong mạng nội bộ của môi trường triển khai; thông tin kết nối và khóa bảo vệ phiên được cấu hình riêng. Trong môi trường phát triển, Vite chuyển tiếp yêu cầu đến API tại cổng 5080.
-
-\subsection{Kịch bản triển khai}
-Ở môi trường phát triển, giao diện và API chạy riêng để thuận tiện theo dõi thay đổi. Ở môi trường trình bày và triển khai, web server cung cấp giao diện cùng đường dẫn truy cập API. Dữ liệu PostgreSQL và khóa bảo vệ phiên được lưu bền vững để việc khởi động lại ứng dụng không làm mất thông tin đã ghi.
-
-Khi cơ sở dữ liệu gián đoạn, kiểm tra sẵn sàng phản ánh tình trạng không phục vụ được các yêu cầu dữ liệu. Giao diện giữ biểu mẫu và cho phép thử lại. Quy trình phục hồi sử dụng bản sao lưu trên một cơ sở dữ liệu riêng, sau đó đối chiếu số bản ghi, tổng tiền và quyền truy cập.
-
-\section{Kiến trúc phát triển và thành phần}
-\diagram{layers.tex}{Quan hệ phụ thuộc giữa các tầng của hệ thống}{layers}
-Domain chứa entities, exception và GarageRules; không chứa EF mapping. Shared chứa request/response DTO công khai và TypeScript sinh tự động, không phụ thuộc Domain, EF, HTTP hoặc Identity. Application chứa interface dịch vụ, lỗi use case và ports; tham chiếu Shared khi cần. Frontend dùng alias \code{@shared/*}, không import entity lưu trữ. Infrastructure chứa service implementation, repositories và EF persistence. API composition root đăng ký DI; controller gọi interface và chuyển lỗi thành HTTP. Cách phân chia này giúp nhóm thay đổi giao diện hoặc tầng lưu trữ mà vẫn giữ các quy tắc nghiệp vụ độc lập.
-\diagram{components.tex}{Các thành phần chính và hướng mở rộng}{components}
-\subsection{Đường đi request và cache}
-Giao diện gửi dữ liệu biểu mẫu đến controller. Controller xác định tài khoản từ phiên đăng nhập và chuyển yêu cầu cho dịch vụ. Dịch vụ kiểm tra dữ liệu, áp dụng quy tắc nghiệp vụ và sử dụng repository để lưu thay đổi. Kết quả trả về là DTO chứa thông tin cần thiết cho giao diện.
-
-Sau khi lưu thành công, ứng dụng tải lại những dữ liệu chịu ảnh hưởng như số km, lịch sử, kế hoạch và báo cáo. Khi đăng xuất hoặc chuyển tài khoản, dữ liệu tạm của tài khoản trước được xóa. Danh mục loại, hãng và dòng xe được dùng chung, trong khi dữ liệu nhật ký luôn được giới hạn theo tài khoản.
-
-\subsection{Ranh giới transaction và cạnh tranh}
-Một nghiệp vụ có thể thay đổi nhiều bản ghi. Chẳng hạn, ghi dịch vụ cần lưu thông tin chung, các hạng mục, số km và cập nhật kế hoạch liên quan. Các bước này được đặt trong cùng giao dịch: hoặc tất cả thay đổi được xác nhận, hoặc dữ liệu trở về trạng thái trước đó.
-
-Những thao tác sửa và xóa có kiểm tra phiên bản để tránh ghi đè thay đổi của người dùng ở phiên khác. Các thao tác ảnh hưởng chuỗi số km còn cần được kiểm soát ở cấp phương tiện. Cách xử lý này bảo đảm hai yêu cầu đồng thời không cùng tạo ra một lịch sử sai thứ tự.
-
-\section{Thiết kế cơ sở dữ liệu và lớp}
-\subsection{Sơ đồ lớp của mô hình cơ sở}
-\diagram{class-current.tex}{Các lớp miền và lớp quy tắc nghiệp vụ GarageRules}{class-current}
-Account lưu hồ sơ của người dùng và liên kết một--một với cài đặt cá nhân. Vehicle thuộc một Account và tham chiếu VehicleModel; mỗi dòng xe thuộc một hãng, mỗi hãng nằm trong một loại xe. Mô hình cơ sở sử dụng Entry để ghi nhiên liệu, dịch vụ và số km; MaintenancePlan lưu thông tin chu kỳ bảo dưỡng. Các bản ghi có thời điểm tạo, cập nhật và phiên bản phục vụ kiểm soát thay đổi.
-\subsection{Lược đồ dữ liệu cơ sở}
-\diagram{erd-current.tex}{Quan hệ giữa các bảng trong mô hình cơ sở}{erd-current}
-Lược đồ thể hiện các khóa chính, khóa ngoại và số lượng liên kết giữa các bảng. Các bảng chuẩn của Identity được lược bớt để tập trung vào dữ liệu nghiệp vụ và phiên đăng nhập.
-
-\begin{smalltable}\begin{longtable}{L{2.8cm}L{5cm}L{6.8cm}}
-\caption{Từ điển dữ liệu của model hiện có}\label{tab:data-current}\\\toprule Bảng / entity & Trường chính & Ràng buộc và ý nghĩa\\\midrule\endfirsthead
-\toprule Bảng / entity & Trường chính & Ràng buộc và ý nghĩa\\\midrule\endhead
-Account & Id, Name, Phone, GarageRevision & Id PK/FK Identity; tên tối đa 60, phone tối đa 10; revision không âm, concurrency token.\\
-UserSettings & AccountId, Reminders, ThresholdKm, ThresholdDays & PK/FK Account; mặc định true/500/30; threshold toàn cục, ngưỡng nhắc dùng chung.\\
-Vehicle & Id, AccountId, Name, Plate, PlateNormalized, VehicleModelId, Year, BaseOdo, ImageUrl, ArchivedAtUtc?, Version & Unique owner + normalized plate; name 60, plate 20, URL 2048; ODO từ 0 đến 9.999.999; year DB >=1980, service <=2100.\\
-VehicleType & Id, Code, Name, IsActive, Version & Code unique, dài 32; tên 60. CAR/MOTORCYCLE được đề cập trong migration.\\
-VehicleBrand & Id, VehicleTypeId, Name, IsActive, Version & Unique TypeId+Name; FK restrict.\\
-VehicleModel & Id, VehicleBrandId, Name, IsActive, Version & Unique BrandId+Name; FK restrict; vehicle chỉ nhận chuỗi active.\\
-Entry & Id, AccountId, VehicleId, Kind, Title, Date, Odo, Cost, Liters, Note, PlanId?, Version & Title 100, note 500; DateOnly/date; enum lưu string; FK owner/vehicle và owner/vehicle/plan.\\
-MaintenancePlan & Id, AccountId, VehicleId, Title, DueDate, DueOdo, IntervalKm, IntervalMonths & AK owner/vehicle/id; months 1--120, km 1--1.000.000; chu kỳ theo ngày và số km.\\
-AuthSession & Id, AccountId, ProtectedTicket, CreatedAtUtc, ExpiresAtUtc, RevokedAtUtc? & Phiên DB; index owner+expiry; không gọi ProtectedTicket là refresh token.\\
-Idempotency\allowbreak Record & AccountId+Key, RequestHash, ResponseStatus/Body/ETag, timestamps & Composite PK; key tối đa 128, hash/ETag 64; lưu kết quả để xử lý yêu cầu gửi lặp.\\\bottomrule
+\begin{smalltable}\begin{longtable}{L{2.8cm}L{5.6cm}L{6.2cm}}
+\caption{Các nền tảng và thư viện sử dụng trong iCareX}\label{tab:stack}\\
+\toprule Thành phần & Công nghệ / Phiên bản & Vai trò trong hệ thống\\\midrule\endfirsthead
+\toprule Thành phần & Công nghệ / Phiên bản & Vai trò trong hệ thống\\\midrule\endhead
+Frontend lõi & React 19, Vite 8, TypeScript 5.7, Tailwind CSS 4 & Giao diện web SPA, đóng gói và định kiểu.\\
+UI \& Biểu mẫu & MUI 7.3.5, Astra UI, React Hook Form, Zod & Bộ thành phần chuẩn hóa và kiểm tra hợp lệ phía client.\\
+Trạng thái \& Điều hướng & TanStack Query 5, React Router 7.13 & Cache bất đồng bộ theo tài khoản/xe, refetch sau ghi.\\
+Trực quan số liệu & Chart.js 4, react-chartjs-2 5 & Biểu đồ chi phí nhiên liệu, sửa chữa và bảo dưỡng.\\
+Backend \& Bảo mật & ASP.NET Core 10, ASP.NET Identity, Cookie + CSRF & REST API, xác thực cookie \code{HttpOnly}, Policy RBAC và CSRF.\\
+Lưu trữ dữ liệu & EF Core 10.0.14, Npgsql 10.0.3, PostgreSQL 18 & Ánh xạ ORM, migration chủ động và khóa toàn vẹn.\\
+Tài liệu \& Giám sát & OpenAPI, Scalar 2.18.6, Serilog, SMTP & Tài liệu API dev, log cấu trúc an toàn và gửi email.\\
+Kiểm thử tự động & xUnit 2.9.3, WebApplicationFactory, Testcontainers 4.16, Vitest & Kiểm thử Domain, Host API, PostgreSQL thật và Frontend.\\\bottomrule
 \end{longtable}\end{smalltable}
 
-Trong mô hình cơ sở, các trường số sử dụng độ chính xác 20 chữ số và 6 chữ số thập phân. Ràng buộc theo loại Entry kiểm soát số tiền, số lít và liên kết kế hoạch. Chỉ mục theo tài khoản, phương tiện và ngày hỗ trợ truy vấn lịch sử. Thao tác lưu trữ phương tiện giữ lại các bản ghi để người dùng tiếp tục tra cứu.
+\section{Mô hình triển khai và kịch bản kết nối}
+Hình~\ref{fig:deployment} minh họa ranh giới tin cậy mạng; Bảng~\ref{tab:deploy-protocols} tóm tắt giao thức và ràng buộc an toàn từng kết nối. Khi chạy cục bộ, Vite (\code{:8443}) proxy \code{/api} tới API (\code{:5080}) để giữ cùng origin cho cookie; bản triển khai thực tế dùng reverse proxy và quản lý migration chủ động qua tập lệnh riêng (không tự chạy lúc startup), kết hợp kiểm tra \code{/health/ready} và sao lưu/phục hồi định kỳ trên PostgreSQL.
 
-\subsection{Thiết kế dữ liệu mở rộng}
-\diagram{erd-target.tex}{Thiết kế dữ liệu cho nhiên liệu, dịch vụ nhiều hạng mục và thông báo}{erd-target}
-Để hỗ trợ dịch vụ có nhiều hạng mục, thiết kế mở rộng tách FuelRecord, ServiceRecord và ServiceItem. Mỗi hoạt động nhiên liệu hoặc dịch vụ liên kết với một reading lưu ngày và số km. Khóa ngoại ghép kiểm tra tài khoản, phương tiện và loại nguồn, giúp các dữ liệu liên quan luôn thuộc cùng phạm vi. Thông báo có khóa theo kế hoạch, kỳ và mức nhắc để các vòng đánh giá không tạo bản ghi trùng.
+\diagram{deployment.tex}{Sơ đồ triển khai hệ thống: phân tách vùng mạng công cộng và mạng nội bộ}{deployment}
 
-\begin{smalltable}\begin{longtable}{L{3cm}L{6.5cm}L{5cm}}
-\caption{Các thành phần của thiết kế dữ liệu mở rộng}\\\toprule Phần & Bổ sung / ràng buộc đề xuất & Ý nghĩa\\\midrule\endfirsthead
-\toprule Phần & Bổ sung / ràng buộc đề xuất & Ý nghĩa\\\midrule\endhead
-FuelRecord & owner, vehicle, readingId unique, kind=FUEL, amount, liters, title/note/version & Ngày/ODO chỉ tại reading; chuyển Entry Fuel có đối chiếu ID, count và tổng tiền.\\
-ServiceRecord & owner, vehicle, readingId unique, kind=SERVICE, title/note/version & Ngày/ODO chỉ tại reading; ít nhất một item; tổng suy ra, không cộng header lần nữa.\\
-ServiceItem & ServiceId, Kind, title, amount, PlanId? & Repair không plan; Maintenance tùy chọn; unique plan trong một service.\\
-MaintenancePlan & Mode, baseline, meaning, intervals, thresholds, IsPaused, BaselineRevision, FirstCompletedAtUtc, Version & Null theo mode; baseline revision chỉ đổi khi đổi mốc; dấu vết completion đầu tiên không xóa khi source bị xóa.\\
-Notification & owner/plan/cycleKey/level, readAt, supersededAt, reason & Unique plan+cycle+level; index inbox owner/current/read.\\
-UserSettings & RemindersEnabled, StaleOdoDays, Version & Không đánh đồng stale ODO với ngưỡng due toàn cục hiện có.\\
-Completion & JOIN item Maintenance liên kết plan, service và reading; không là bảng chi phí riêng & Mỗi plan tối đa một completion/ngày nghiệp vụ; guard/trigger xuyên JOIN và kiểm thử concurrency.\\\bottomrule
+\begin{smalltable}\begin{longtable}{L{3.5cm}L{2.8cm}L{4.2cm}L{4.1cm}}
+\caption{Mô tả giao thức và ràng buộc an toàn giữa các nút triển khai}\label{tab:deploy-protocols}\\
+\toprule Nguồn $\rightarrow$ Đích & Giao thức & Dữ liệu trao đổi & Xác thực và ràng buộc\\\midrule\endfirsthead
+\toprule Nguồn $\rightarrow$ Đích & Giao thức & Dữ liệu trao đổi & Xác thực và ràng buộc\\\midrule\endhead
+Trình duyệt $\rightarrow$ Proxy & HTTPS (TLS) & SPA tĩnh, JSON DTO, cookie phiên, API \code{/api/v1/*}. & Same-origin để gửi cookie \code{HttpOnly}; cờ \code{Secure} trên HTTPS.\\
+Proxy $\rightarrow$ .NET API & HTTP nội bộ & Chuyển tiếp đường dẫn \code{/api}. & Kiểm \code{X-CSRF-TOKEN} khớp cookie cho mọi thao tác ghi.\\
+API / Worker $\rightarrow$ PostgreSQL & TCP / Npgsql & LINQ/SQL, transaction, \code{FOR UPDATE} \& advisory lock. & Chuỗi kết nối lưu trong User Secrets / biến môi trường; không mở Internet.\\
+API $\rightarrow$ SMTP & STARTTLS (587) & Email xác thực, đặt lại mật khẩu và mời xe. & Timeout 10 giây; không ghi token thô ra log.\\
+API $\rightarrow$ Kho khóa \& Log & Volume nội bộ & Data Protection keys và tệp log Serilog xoay vòng. & Lưu bền vững qua restart để giữ hiệu lực phiên/token.\\\bottomrule
 \end{longtable}\end{smalltable}
 
+\section{Kiến trúc phân tầng và phân rã thành phần}
+Hình~\ref{fig:layers} trình bày hướng phụ thuộc một chiều của 5 dự án trong \code{iCareX.slnx} (\code{Web.Api}/\code{Infrastructure} $\rightarrow$ \code{Application} $\rightarrow$ \code{Domain}, cùng hợp đồng \code{Shared} độc lập với EF/HTTP). Hình~\ref{fig:components} phân rã các mô-đun chức năng đã cài đặt và phần mở rộng Kế hoạch/Báo cáo.
 
-\section{Mô tả phương thức và method table}
-\subsection{Các phương thức chính}
-\begin{smalltable}\begin{longtable}{L{4.2cm}L{4.2cm}L{6.2cm}}
-\caption{Trách nhiệm của các phương thức chính}\label{tab:methods-current}\\\toprule Phương thức & Input / output & Xử lý và lỗi chính\\\midrule\endfirsthead
-\toprule Phương thức & Input / output & Xử lý và lỗi chính\\\midrule\endhead
-AuthService.RegisterAsync & RegisterRequest -> AccountResponse & Validate name/email/phone; Identity policy; transaction User/role/Profile/Settings; conflict email.\\
-AuthService.LoginAsync & LoginRequest -> (Account, SessionId)? & Find/check lockout/password; save 8h session; null khi sai.\\
-RevokeSessionAsync & accountId, sessionId -> Task & Revoke đúng phiên; gọi save nếu có thay đổi.\\
-VehicleService.ListAsync / GetAsync & owner, filters/id -> DTO list/item & Owner scope; đọc readings để suy current; Tính số km từ lịch sử của từng xe.\\
-CreateAsync / UpdateAsync & owner + create/update DTO -> VehicleResponse & Active model chain; unique plate; baseline check; version cho update.\\
-ArchiveAsync / RestoreAsync & owner,id,version -> VehicleResponse & Set ArchivedAtUtc; tăng version; không xóa Entry.\\
-CreateReadingAsync & owner,vehicle,DTO -> reading DTO & EnsureActive; ValidateEntry; lưu EntryKind.Odo.\\
-UpdateReadingAsync & owner, vehicle, id, DTO và version & Validate chain sau loại chính ID; version++; save concurrency.\\
-DeleteReadingAsync & owner,vehicle,id,version -> Task & Chỉ manual qua repository; xóa entry; save concurrency.\\
-GarageRules.\allowbreak NormalizePlate & string -> string & Giữ ASCII a-z/A-Z/0-9/underscore, uppercase; không mô tả là parser pháp lý biển số.\\
-GarageRules.CurrentOdo & Vehicle + entries -> decimal & Max ODO của entries cùng xe và baseline.\\
-ValidateEntry / ValidateBaseOdo & vehicle / entry / history / today & Guard active, owner, kind, numeric/date và láng giềng ngày.\\
-GarageRules.\allowbreak CalculatePlan & plan, vehicle, entries, settings, today -> PlanState & Latest service date rồi ODO; AddMonths; OR hai chiều; good/soon/overdue.\\\bottomrule
+\diagram{layers.tex}{Kiến trúc phân tầng Clean Architecture và cầu nối hợp đồng dùng chung Shared}{layers}
+\diagram{components.tex}{Sơ đồ thành phần chức năng của hệ thống iCareX}{components}
+
+\section{Cơ chế xác thực (Authentication) và bảo vệ phiên}
+Nhằm chống XSS đánh cắp token từ \code{localStorage} và hỗ trợ thu hồi phiên tức thì, iCareX kết hợp \textbf{ASP.NET Core Identity}, \textbf{Cookie \code{HttpOnly}}, bảng phiên \textbf{\code{AuthSession}} và \textbf{Double-Submit CSRF}. Bảng~\ref{tab:auth-libraries} tóm tắt từng thành phần bảo mật đã cài đặt.
+
+\begin{smalltable}\begin{longtable}{L{3.8cm}L{4.8cm}L{6.0cm}}
+\caption{Thư viện, thành phần và cơ chế vận hành của hệ thống Xác thực iCareX}\label{tab:auth-libraries}\\
+\toprule Thành phần / Thư viện & Lớp / Cấu hình trong mã nguồn & Cơ chế hoạt động thực tế\\\midrule\endfirsthead
+\toprule Thành phần / Thư viện & Lớp / Cấu hình trong mã nguồn & Cơ chế hoạt động thực tế\\\midrule\endhead
+\code{Microsoft.AspNetCore.Identity}.\allowbreak\code{EntityFrameworkCore} & \code{AddIdentityCore<ApplicationUser>} + \code{IdentityRole<Guid>} + \code{GarageDbContext} & Lưu tài khoản tại 7 bảng Identity; ép \code{RequireUniqueEmail}, mật khẩu $\ge 12$ ký tự; lockout 15 phút sau 5 lần sai dưới khóa \code{FOR UPDATE}.\\
+\code{Microsoft.AspNetCore.Authentication}.\allowbreak\code{Cookies} & Cookie \code{icarex-session} (\code{HttpOnly}, \code{SameSite=Lax}, 8 giờ, không trượt hạn) & Tự gửi trên cùng origin; ghi đè \code{OnRedirectToLogin}/\code{AccessDenied} trả \code{401}/\code{403} chuẩn API.\\
+\code{SessionCookieEvents} (\code{CookieAuthenticationEvents}) & \code{ValidatePrincipal} kiểm \code{auth\_sessions} \& \code{AspNetUsers} & Ở \textbf{mọi request có cookie}, kiểm tra \code{sid}, \code{RevokedAtUtc == null}, hết hạn, lockout và nạp lại \code{ClaimTypes.Role} từ DB.\\
+\code{Microsoft.AspNetCore.DataProtection} & \code{VehicleCsrfFilter} (\code{IAsyncActionFilter}) & Mã hóa cookie \code{icarex-csrf} bằng khóa \code{"iCareX.Csrf"}; mọi ghi nhận bắt buộc header \code{X-CSRF-TOKEN} khớp qua \code{FixedTimeEquals}.\\
+Token Email \& \code{RateLimiting} & \code{DataProtectionTokenProviderOptions} (1h) + \code{"auth-actions"} & Token xác thực/đặt lại mật khẩu dùng 1 lần, lưu SHA-256 trong \code{AspNetUserTokens}; giới hạn 20 req/phút/IP (\code{429}); gửi thư trả \code{202}.\\
+Cổng phiên React 19 SPA & \code{RequireSession}, \code{iCareXApi.ts} & Kiểm \code{/auth/me} khi vào route; kèm \code{credentials: "include"}, tự nạp \code{/auth/csrf}, hủy response trễ bằng \code{sessionGeneration} và \code{no-store}.\\\bottomrule
 \end{longtable}\end{smalltable}
 
-\section{Thiết kế HTTP contract}
-\begin{smalltable}\begin{longtable}{L{1.6cm}L{7.5cm}L{5.7cm}}
-\caption{Các API của phân hệ tài khoản, phương tiện và danh mục}\label{tab:api-current}\\\toprule Method & Path dưới /api/v1 & Hợp đồng chính\\\midrule\endfirsthead
-\toprule Method & Path dưới /api/v1 & Hợp đồng chính\\\midrule\endhead
-GET & /auth/csrf & Token JSON + protected CSRF cookie.\\
-POST & /auth/register; /auth/login; /auth/logout & CSRF header; register 201, login 200, logout 204.\\
-GET & /auth/me & Cookie/session; AccountResponse hoặc 401.\\
-GET & /vehicles; /vehicles/\{id\} & Owner từ claim; includeArchived tùy chọn.\\
-POST & /vehicles & name, plate, vehicleModelId, year, baseOdo, imageUrl.\\
-PUT & /vehicles/\{id\} & Trường xe + version; stale 409.\\
-POST & /vehicles/\{id\}/archive; /restore & Body version; giữ history.\\
-GET / POST & /vehicles/\{id\}/odometer-readings & List hoặc create manual: date, odo, note.\\
-PUT / DELETE & /vehicles/\{id\}/odometer-readings/\{readingId\} & PUT có version; DELETE gửi version qua query.\\
-GET & /vehicle-catalog/types; /vehicle-catalog/types/\{id\}/brands; /vehicle-catalog/brands/\{id\}/models & Cascade đọc AllowAnonymous; không có dữ liệu nhật ký riêng.\\
-POST / PUT & /vehicle-catalog/types; /vehicle-catalog/brands; /vehicle-catalog/models [/{id} khi sửa] & Admin role; DTO create/update riêng.\\\bottomrule
+\section{Mô hình và kiến trúc phân quyền (Authorization \& RBAC)}
+iCareX tách biệt hai tầng quyền: \textbf{Vai trò toàn cục} (\code{User}, \code{SystemAdmin}/\code{Admin} --- chỉ quản trị danh mục hãng/dòng xe tại \code{VehicleCatalogController}, không xem được xe của người khác) và \textbf{RBAC theo từng phương tiện} qua thực thể \code{VehicleMember}. Luồng thực thi tổng thể từ trình duyệt xuống PostgreSQL được minh họa ở Hình~\ref{fig:auth-rbac-pipeline}:
+
+\diagram{auth-rbac-pipeline.tex}{Chuỗi xử lý Xác thực, CSRF và Phân quyền RBAC từ React SPA xuống PostgreSQL}{auth-rbac-pipeline}
+
+\begin{enumerate}
+  \item \textbf{Policy-Based Authorization:} \code{AddVehicleAuthorization()} đăng ký policy \code{VerifiedAccount} (chặn tài khoản chưa \code{EmailConfirmed}) và 29 policy theo \code{VehiclePermissions.All}; \code{VehiclePermissionHandler} trích \code{vehicleId} từ route hoặc đối chiếu quyền tác giả/người được giao qua \code{VehicleResourceReference}.
+  \item \textbf{Anti-IDOR \& Re-check dưới khóa:} \code{VehicleAuthorizationResultHandler} chuyển \code{403} thành \code{404} nếu người gọi không thuộc xe; tầng Service kiểm lại quyền thành viên một lần nữa ngay sau khi lấy khóa \code{SELECT ... FOR UPDATE}.
+  \item \textbf{UX Capability Projection:} Trình duyệt gọi \code{GET /api/v1/me/permissions} để \code{RequireVehicleAccess} / \code{canPermission()} ẩn nút không hợp lệ, tự xóa cache qua \code{onVehicleAccessChanged} khi quyền đổi (server vẫn quyết định cuối cùng).
+\end{enumerate}
+
+Lớp quy tắc miền thuần \code{VehiclePermissionRules} ánh xạ 29 mã quyền lên 4 vai trò với 3 phạm vi (\code{all}, \code{own} theo \code{CreatedByUserId}, \code{ownOrAssigned}); khi xe \code{Archived}, chỉ giữ quyền \code{*.read} và \code{vehicle.restore} cho Owner (Bảng~\ref{tab:rbac-matrix}).
+
+\begin{smalltable}\begin{longtable}{L{4.8cm}L{2.0cm}L{2.0cm}L{3.1cm}L{2.1cm}}
+\caption{Ma trận phân quyền 29 thao tác theo 4 vai trò trên từng phương tiện}\label{tab:rbac-matrix}\\
+\toprule Mã quyền (Permission Code) & Owner & Manager & Contributor & Viewer\\\midrule\endfirsthead
+\toprule Mã quyền (Permission Code) & Owner & Manager & Contributor & Viewer\\\midrule\endhead
+\code{vehicle.read} & \code{all} & \code{all} & \code{all} & \code{all}\\
+\code{vehicle.update} & \code{all} & \code{all} & Từ chối & Từ chối\\
+\code{vehicle.archive} / \code{vehicle.restore} & \code{all} & Từ chối & Từ chối & Từ chối\\
+\code{odometer.create} & \code{all} & \code{all} & \code{all} & Từ chối\\
+\code{odometer.update} / \code{odometer.delete} & \code{all} & Từ chối & Từ chối & Từ chối\\
+\code{vehicle.member.read} & \code{all} & \code{all} & Từ chối & Từ chối\\
+\code{vehicle.member.invite} / \code{.update} / \code{.remove} & \code{all} & Từ chối & Từ chối & Từ chối\\
+\code{vehicle.ownership.transfer} & \code{all} & Từ chối & Từ chối & Từ chối\\
+\code{fuel.read} / \code{maintenance.read} / \code{reminder.read} & \code{all} & \code{all} & \code{all} & \code{all}\\
+\code{fuel.create} / \code{maintenance.create} & \code{all} & \code{all} & \code{all} & Từ chối\\
+\code{fuel.update} / \code{fuel.delete} & \code{all} & \code{all} & \code{own} & Từ chối\\
+\code{maintenance.update} / \code{maintenance.delete} & \code{all} & \code{all} & \code{own} & Từ chối\\
+\code{maintenance\_plan.read} / \code{.create} / \code{.update} / \code{.delete} & \code{all} & \code{all} & Từ chối & Từ chối\\
+\code{reminder.create} & \code{all} & \code{all} & Từ chối & Từ chối\\
+\code{reminder.update} / \code{reminder.delete} & \code{all} & \code{all} & \code{own} & Từ chối\\
+\code{reminder.complete} & \code{all} & \code{all} & \code{ownOrAssigned} & Từ chối\\\bottomrule
 \end{longtable}\end{smalltable}
 
-Các phân hệ nhiên liệu, dịch vụ, kế hoạch bảo dưỡng, thông báo, lịch sử và báo cáo được tổ chức theo từng tài nguyên. Những yêu cầu sửa và xóa gửi kèm phiên bản của bản ghi; nếu phiên bản không còn khớp, máy chủ trả về mã 409 để người dùng tải lại dữ liệu.
+\section{Mô hình lớp và cơ sở dữ liệu}
+Sơ đồ lớp miền tách thành hai nhóm: Tài khoản--Xe--Danh mục--Chia sẻ (Hình~\ref{fig:class-core}) và ODO--Chi phí--Kế hoạch--Thông báo (Hình~\ref{fig:class-operations}). Lược đồ PostgreSQL hiện tại (đến migration \code{20261120031330\_AddTransactionalCostRecords}) thể hiện ở Hình~\ref{fig:erd-current}; phần mở rộng cho động cơ Kế hoạch 3 chế độ và Thông báo chống trùng thể hiện ở Hình~\ref{fig:erd-target} (chi tiết từng cột xem tại Phụ lục~\ref{app:data-dictionary}).
 
-Dữ liệu JSON dùng camelCase. Mã định danh có kiểu Guid; ngày nghiệp vụ dùng định dạng YYYY-MM-DD và thời điểm kỹ thuật được lưu theo UTC. Máy chủ lấy tài khoản từ phiên đăng nhập, tự tính số km hiện tại, tổng tiền và trạng thái bảo dưỡng. Phản hồi lỗi dùng ProblemDetails để cung cấp mã lỗi, mô tả và mã theo dõi yêu cầu. Các mã phản hồi chính gồm 400 cho dữ liệu không hợp lệ, 401 khi chưa đăng nhập, 403 khi không có quyền, 404 khi không tìm thấy tài nguyên, 409 khi xảy ra xung đột và 503 khi dịch vụ phụ thuộc không sẵn sàng.
+\diagram{class-core.tex}{Sơ đồ lớp phân hệ Tài khoản, Phương tiện, Danh mục và Chia sẻ quyền}{class-core}
+\diagram{class-operations.tex}{Sơ đồ lớp phân hệ Nhật ký ODO, Chi phí nhiều hạng mục, Kế hoạch và Thông báo}{class-operations}
+\diagram{erd-current.tex}{Lược đồ cơ sở dữ liệu hiện tại của hệ thống iCareX trong PostgreSQL}{erd-current}
+\diagram{erd-target.tex}{Lược đồ mở rộng cho động cơ đánh giá kế hoạch bảo dưỡng và thông báo chống trùng}{erd-target}
+
+\section{Đặc tả các phương thức nghiệp vụ chính}
+Bảng~\ref{tab:methods-current} tóm tắt hợp đồng các phương thức trọng yếu tại tầng Dịch vụ và Miền, đồng bộ tên hàm với sơ đồ lớp và chuỗi xử lý ở Chương~\ref{chap:behavior}.
+
+\begin{smalltable}\begin{longtable}{L{3.4cm}L{3.5cm}L{3.6cm}L{4.1cm}}
+\caption{Bảng đặc tả các phương thức nghiệp vụ chính}\label{tab:methods-current}\\
+\toprule Phương thức & Đầu vào / Đầu ra & Tiền \& Hậu điều kiện & Xử lý chính và ngoại lệ\\\midrule\endfirsthead
+\toprule Phương thức & Đầu vào / Đầu ra & Tiền \& Hậu điều kiện & Xử lý chính và ngoại lệ\\\midrule\endhead
+\code{AuthService.\allowbreak RegisterAsync} & \code{RegisterRequest} $\rightarrow$ \code{RegistrationResponse} & Email duy nhất; tạo User, Account, Settings chưa login. & Transaction tạo đồng bộ; sau commit phát token 1h gửi SMTP (lỗi SMTP vẫn trả 201 với cờ false).\\
+\code{AuthService.\allowbreak LoginAsync} & \code{LoginRequest} $\rightarrow$ \code{(Account, SessionId)?} & Không lockout; tạo \code{AuthSession} 8h. & Khóa hàng user; sai 5 lần khóa 15 phút; trả \code{401} chung.\\
+\code{AccountSecurityService.\allowbreak VerifyEmailAsync} & \code{VerifyEmailRequest} $\rightarrow$ \code{Task} & Token 1h chưa dùng; gán \code{EmailConfirmed=true}. & Khóa hàng user, đối chiếu SHA-256 token và xóa token; sai/hết hạn trả 400.\\
+\code{AccountSecurityService.\allowbreak ResetPasswordAsync} & \code{ResetPasswordRequest} $\rightarrow$ \code{Task} & Token 1h hợp lệ; thu hồi toàn bộ phiên cũ. & Đặt mật khẩu mới và gán \code{RevokedAtUtc} toàn bộ \code{AuthSession} trong transaction.\\
+\code{VehicleService.\allowbreak CreateAsync} & \code{actorId}, \code{CreateVehicleRequest} $\rightarrow$ \code{VehicleResponse} & Active account \& catalog; tạo Xe + Owner + AuditLog. & Kiểm 3 tầng Type--Brand--Model, chuẩn hóa biển số; trùng biển số trả 409.\\
+\code{VehicleService.\allowbreak UpdateAsync} & \code{actorId}, \code{vehicleId}, \code{UpdateVehicleRequest} & \code{vehicle.update}, xe Active, đúng \code{Version}. & Khóa \code{FOR UPDATE}; tăng \code{Version}; bảo vệ ODO gốc không vượt lịch sử.\\
+\code{VehicleService.\allowbreak CreateReadingAsync} & \code{actorId}, \code{vehicleId}, \code{CreateOdometerReadingRequest} & \code{odometer.create}, xe Active; giữ chuỗi ODO. & Khóa xe, kiểm ngày VN và khoảng trước/sau qua \code{GarageRules}.\\
+\code{VehicleMemberService.\allowbreak UpdateAsync} & \code{actorId}, \code{vehicleId}, \code{targetUserId}, \code{UpdateRequest} & Quyền Owner; đổi vai trò member + AuditLog. & Khóa xe, cấm tự đổi/hạ Owner (409), kiểm \code{Version}.\\
+\code{VehicleInvitationService.\allowbreak CreateAsync} & \code{actorId}, \code{vehicleId}, \code{CreateInvitationRequest} & Owner, chưa là member/Pending; lưu hash 7d + mail. & Khóa xe, dọn mời hết hạn, sinh token 32B SHA-256, đặt cooldown 60s.\\
+\code{VehicleInvitationService.\allowbreak RespondAsync} & \code{actorId}, \code{inviteId}, \code{token}, \code{accept} & Verified khớp email, xe Active; tạo Member. & Khóa xe, kiểm mời \code{Pending} chưa hết hạn (410 nếu quá hạn, 403 nếu sai email).\\
+\code{RecordService.\allowbreak WriteFuelAsync} & \code{actorId}, \code{vehicleId}, \code{id?}, \code{FuelWriteRequest} & \code{fuel.create}/\code{update} (own); ghi đồng bộ. & \code{pg\_advisory\_xact\_lock} theo \code{RequestId} + khóa xe kiểm chuỗi ODO.\\
+\code{RecordService.\allowbreak WriteServiceAsync} & \code{actorId}, \code{vehicleId}, \code{id?}, \code{ServiceWriteRequest} & 1--50 items, tổng $>0 \le 10$ tỷ; lưu đồng bộ. & Server tự cộng tổng items, kiểm \code{PlanId}; rollback toàn bộ nếu lỗi dòng.\\
+\code{GarageRules.\allowbreak CalculatePlan} & \code{plan}, \code{completion}, \code{currentOdo}, \code{todayVN} & Hàm thuần miền; trả 5 trạng thái + lý do. & Cộng tháng bảo toàn cuối tháng, ưu tiên \code{Overdue > Due > Soon > NotDue}.\\\bottomrule
+\end{longtable}\end{smalltable}
+
+\section{Đặc tả hợp đồng HTTP API}
+REST API đặt dưới tiền tố \code{/api/v1} (JSON \code{camelCase}, ngày \code{YYYY-MM-DD}, dấu vết UTC). Bảng~\ref{tab:api-current} liệt kê nhóm endpoint đã cài đặt và Bảng~\ref{tab:api-target} liệt kê các endpoint mở rộng tiếp theo.
+
+\begin{smalltable}\begin{longtable}{L{1.8cm}L{5.6cm}L{2.8cm}L{4.4cm}}
+\caption{Hợp đồng các HTTP API đã cài đặt trong mã nguồn (/api/v1)}\label{tab:api-current}\\
+\toprule Method & Đường dẫn (Path) & Quyền / Chính sách & Request / Response chính\\\midrule\endfirsthead
+\toprule Method & Đường dẫn (Path) & Quyền / Chính sách & Request / Response chính\\\midrule\endhead
+\code{GET} & \code{/auth/csrf} & Công khai & Cấp \code{CsrfResponse} và cookie bảo vệ.\\
+\code{POST} & \code{/auth/register}; \code{/login}; \code{/logout} & CSRF + Rate limit & Register (201); Login (200 \code{AccountResponse}); Logout (204).\\
+\code{GET / PUT} & \code{/auth/me} & Phiên (+CSRF) & Đọc/cập nhật \code{Name}, \code{Phone} (\code{AccountResponse}).\\
+\code{POST} & \code{/auth/verification-email}; \code{/verify-email}; \code{/forgot-password}; \code{/reset-password}; \code{/change-password} & CSRF + Rate limit & Gửi thư trả 202; xác thực/đổi mật khẩu trả 204 (thu hồi phiên).\\
+\code{GET} & \code{/me/permissions} & VerifiedAccount & Vai trò toàn cục và năng lực trên từng xe.\\
+\code{GET} & \code{/vehicle-catalog/types}; \code{/types/\{t\}/brands}; \code{/brands/\{id\}/models} & Công khai & Danh mục loại--hãng--dòng đang kích hoạt.\\
+\code{POST / PUT} & \code{/vehicle-catalog/brands[/{id}]}; \code{/models[/{id}]} & SystemAdmin / Admin & Tạo/sửa danh mục kèm \code{Version}.\\
+\code{GET / POST} & \code{/vehicles} & VerifiedAccount & Liệt kê xe (\code{includeArchived}) hoặc tạo xe mới (201).\\
+\code{GET / PUT} & \code{/vehicles/\{vehicleId\}} & \code{vehicle.read}/\code{.update} & Xem chi tiết hoặc cập nhật xe kèm \code{Version}.\\
+\code{POST} & \code{/vehicles/\{vehicleId\}/archive}; \code{/restore} & \code{vehicle.archive}/\code{.restore} & Lưu trữ hoặc khôi phục mềm với \code{VersionRequest}.\\
+\code{GET/POST/PUT/DEL} & \code{/vehicles/\{vehicleId\}/odometer-readings[/\{id\}]} & \code{vehicle.read}; \code{create}; Owner sửa/xóa & Quản lý ODO thủ công; DELETE truyền \code{?version=n}.\\
+\code{GET} & \code{/vehicles/\{vehicleId\}/permissions}; \code{/members} & \code{vehicle.read}/\code{member.read} & Bộ quyền bản thân hoặc danh sách thành viên.\\
+\code{PATCH / DELETE} & \code{/vehicles/\{vehicleId\}/members/\{userId\}} & \code{member.update}/\code{.remove} & Đổi vai trò (non-Owner) hoặc thu hồi mềm thành viên.\\
+\code{GET / POST / DEL} & \code{/vehicles/\{vehicleId\}/invitations[/\{id\}[/resend]]} & \code{read}/\code{invite}/\code{remove} & Liệt kê, tạo lời mời (201), resend sau 60s hoặc hủy.\\
+\code{GET / POST} & \code{/invitations/inbox}; \code{/\{id\}/preview|accept|reject} & Verified (+email) & Hộp thư lời mời, xem trước không cấp quyền và phản hồi.\\
+\code{GET/POST/PUT/DEL} & \code{/vehicles/\{vehicleId\}/fuel-records[/\{id\}]}; \code{/service-records[/\{id\}]} & \code{fuel.*} / \code{maintenance.*} & CRUD nhiên liệu và dịch vụ 1--50 dòng có \code{RequestId}.\\\bottomrule
+\end{longtable}\end{smalltable}
+
+\begin{smalltable}\begin{longtable}{L{1.8cm}L{5.6cm}L{2.8cm}L{4.4cm}}
+\caption{Hợp đồng các HTTP API thiết kế mở rộng cho giai đoạn hoàn thiện tiếp theo}\label{tab:api-target}\\
+\toprule Method & Đường dẫn dự kiến (/api/v1) & Quyền dự kiến & Chức năng chính\\\midrule\endfirsthead
+\toprule Method & Đường dẫn dự kiến (/api/v1) & Quyền dự kiến & Chức năng chính\\\midrule\endhead
+\code{GET/POST/PUT/DEL} & \code{/vehicles/\{vehicleId\}/maintenance-plans[/\{planId\}]} & \code{maintenance\_plan.*} & Cấu hình kế hoạch 3 chế độ và trả đánh giá hạn.\\
+\code{POST} & \code{/vehicles/\{vehicleId\}/maintenance-plans/\{planId\}/pause|resume} & \code{maintenance\_plan.update} & Tạm dừng hoặc tiếp tục theo dõi không mất mốc.\\
+\code{GET / POST} & \code{/notifications}; \code{/notifications/\{id\}/read} & \code{reminder.read} & Đọc hộp thư thông báo nhắc và đánh dấu đã đọc.\\
+\code{GET} & \code{/activities} & Thành viên đọc xe & Lịch sử hợp nhất (ODO thủ công, nhiên liệu, dịch vụ).\\
+\code{GET} & \code{/dashboard}; \code{/reports/costs} & Thành viên đọc xe & Tổng quan và báo cáo chi phí VNĐ.\\
+\code{GET / PUT} & \code{/settings} & VerifiedAccount & Đọc/cập nhật \code{RemindersEnabled} và \code{StaleOdoDays}.\\
+\code{POST} & \code{/vehicles/\{vehicleId\}/ownership-transfer}; \code{/confirm} & \code{ownership.transfer} & Chuyển quyền sở hữu hai bước có xác nhận người nhận.\\\bottomrule
+\end{longtable}\end{smalltable}

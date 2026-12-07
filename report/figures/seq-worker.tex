@@ -1,10 +1,27 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box,text width=2.7cm,font=\scriptsize] (l0) at (0.0,0) {Timer / startup};\draw[dashed,ink] (0.0,-.5) -- (0.0,-8.409999999999998);\node[box,text width=2.7cm,font=\scriptsize] (l1) at (3.3,0) {Worker (đích)};\draw[dashed,ink] (3.3,-.5) -- (3.3,-8.409999999999998);\node[box,text width=2.7cm,font=\scriptsize] (l2) at (6.6,0) {Evaluator (đích)};\draw[dashed,ink] (6.6,-.5) -- (6.6,-8.409999999999998);\node[box,text width=2.7cm,font=\scriptsize] (l3) at (9.899999999999999,0) {PostgreSQL};\draw[dashed,ink] (9.899999999999999,-.5) -- (9.899999999999999,-8.409999999999998);\draw[->,ink] (0.0,-1.5699999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {1. tick khoảng 60 giây} (3.3,-1.5699999999999998);\draw[->,ink] (3.3,-2.4299999999999997) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=6.3999999999999995cm] {2. scope mới; load active plans} (9.899999999999999,-2.4299999999999997);\draw[->,ink] (3.3,-3.6499999999999995) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {3. evaluate(todayVN, latest data)} (6.6,-3.6499999999999995);\draw[dashed,->,ink] (6.6,-4.869999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {4. cycle + level + reason} (3.3,-4.869999999999999);\draw[->,ink] (3.3,-5.729999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=6.3999999999999995cm] {5. upsert by unique plan/cycle/level} (9.899999999999999,-5.729999999999999);\draw[->,ink] (3.3,-6.589999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=6.3999999999999995cm] {6. supersede obsolete; COMMIT} (9.899999999999999,-6.589999999999998);\draw[->,ink] (0.0,-7.809999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {7. vòng sau / sau restart} (3.3,-7.809999999999998);\node[box,text width=9.899999999999999cm,font=\scriptsize] at (4.949999999999999,-9.409999999999998) {Thiết kế đích. Unique constraint bảo vệ nhiều vòng quét; exception ghi log rồi tiếp tục vòng sau.};
+\begin{tikzpicture}[diagbase]
+  \node[seqhead=DiagPurpleLine] (p0) at (0,0) {Reminder Worker};
+  \node[seqhead=DiagTealLine]   (p1) at (4.3,0) {DI Scope \& Evaluator};
+  \node[seqhead=DiagSlateLine]  (p2) at (8.6,0) {PostgreSQL};
+  \node[seqhead=DiagGreenLine]  (p3) at (12.9,0) {Tab đang mở (UI)};
+
+  \foreach \p/\x in {p0/0,p1/4.3,p2/8.6,p3/12.9} {
+    \draw[seqlife] (\p.south) -- (\x,-9.8);
+  }
+
+  \fill[DiagPurpleFill,draw=DiagPurpleLine] (-0.12,-1.0) rectangle (0.12,-7.6);
+  \fill[DiagTealFill,draw=DiagTealLine] (4.18,-1.7) rectangle (4.42,-7.0);
+  \fill[DiagSlateFill,draw=DiagSlateLine] (8.48,-2.4) rectangle (8.72,-6.4);
+  \fill[DiagGreenFill,draw=DiagGreenLine] (12.78,-7.8) rectangle (13.02,-9.2);
+
+  \draw[seqframe] (-1.2,-0.8) rectangle (9.8,-7.8);
+  \node[seqtab] at (-1.2,-0.8) {loop [Startup \& Mỗi 60 giây]};
+  \draw[dedge] (0.12,-1.8) -- node[dlbl,above=2pt] {1. Tạo DI scope mới cho vòng quét} (4.18,-1.8);
+  \draw[dedge] (4.42,-2.5) -- node[dlbl,above=2pt] {2. Đọc xe Active, Plan (không pause) \& Settings} (8.48,-2.5);
+  \draw[dedge] (4.42,-3.6) -- node[dlbl,above=2pt] {3. Đánh giá bằng cùng Evaluator với API} (8.48,-3.6);
+  \draw[dedge] (4.42,-4.7) -- node[dlbl,above=2pt] {4. Upsert theo (PlanId, CycleKey, Level)} (8.48,-4.7);
+  \draw[dedge] (4.42,-5.8) -- node[dlbl,above=2pt] {5. Đánh dấu Superseded các nhắc lỗi thời; COMMIT} (8.48,-5.8);
+  \draw[ddashed] (4.18,-6.9) -- node[dlbl,above=2pt] {6. Giải phóng scope (lỗi vòng này log lại, không dừng vòng sau)} (0.12,-6.9);
+
+  \draw[dedge] (12.78,-8.1) -- node[dlbl,above=2pt] {7. TanStack Query refetch định kỳ $\le 60$s} (8.72,-8.1);
+  \draw[ddashed] (8.72,-9.0) -- node[dlbl,above=2pt] {8. Hộp thư \& huy hiệu Current + Unread mới nhất} (12.78,-9.0);
 \end{tikzpicture}

@@ -1,26 +1,19 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[initial] (start) at (0,1) {};
-\node[box] (s0) at (0,-0.5) {Chọn model active / nhập xe};
-\node[box] (s1) at (0,-2.0) {Gửi dữ liệu; kiểm tra owner};
-\node[box] (s2) at (0,-3.5) {Kiểm tra biển số và trường};
-\node[decision] (d) at (0,-5.3) {Lưu thành công?};
-\node[box] (yes) at (0,-7.9) {Làm mới danh sách xe};
-\node[box] (no) at (5,-5.3) {Giữ form và báo lỗi};
-\node[final] (end) at (0,-9.6) {};
-\draw[edge] (start) -- node[lbl] {} (s0);
-\draw[edge] (s0) -- node[lbl] {} (s1);
-\draw[edge] (s1) -- node[lbl] {} (s2);
-\draw[edge] (s2) -- node[lbl] {} (d);
-\draw[edge] (d) -- node[lbl] {Có} (yes);
-\draw[edge] (d) -- node[lbl] {Không} (no);
-\draw[edge] (yes) -- node[lbl] {} (end);
-\draw[edge] (no) |- node[lbl] {sửa / thử lại} (s0);
+\begin{tikzpicture}[diagbase]
+  \node[dinitial] (start) at (0,0.9) {};
+  \node[dgreen,text width=4.4cm] (s0) at (0,-0.4) {Chọn Loại xe (Enum), Hãng \& Dòng theo chuỗi};
+  \node[dgreen,text width=4.4cm] (s1) at (0,-2.0) {Nhập Tên, Biển số, ODO gốc, Nhiên liệu, VIN};
+  \node[dnode,text width=4.4cm] (s2) at (0,-3.6) {Kiểm tra danh mục active \& Chuẩn hóa biển số};
+  \node[ddecision,text width=2.7cm] (d) at (0,-5.6) {Dữ liệu \& Biển số\\hợp lệ?};
+  \node[dblue,text width=4.4cm] (yes) at (0,-7.9) {Transaction: Ghi Xe + Member(Owner) + AuditLog};
+  \node[drose,text width=3.8cm] (no) at (5.6,-5.6) {Giữ dữ liệu form;\\hiển thị lỗi / conflict 409};
+  \node[dfinal] (end) at (0,-9.6) {};
 
+  \draw[dedge] (start) -- (s0);
+  \draw[dedge] (s0) -- (s1);
+  \draw[dedge] (s1) -- (s2);
+  \draw[dedge] (s2) -- (d);
+  \draw[dedge] (d) -- node[dlbl,left=2pt] {Có} (yes);
+  \draw[dedge] (d) -- node[dlbl,above=2pt] {Không} (no);
+  \draw[dedge] (yes) -- (end);
+  \draw[dedge] (no.north) |- node[dlbl,pos=0.25,right=2pt] {Chỉnh sửa lại} (s1.east);
 \end{tikzpicture}

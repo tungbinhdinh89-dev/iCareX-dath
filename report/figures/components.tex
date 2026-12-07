@@ -1,23 +1,46 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box] (ui) at (0,0) {React UI\\routes, form, Query cache};
-\node[box] (http) at (5,0) {HTTP controllers\\Auth / Vehicles / Catalog};
-\node[box] (service) at (5,-2.5) {Business services\\Auth / Vehicle / Catalog};
-\node[box] (rules) at (0,-2.5) {GarageRules\\ODO, số, tính hạn};
-\node[box] (repo) at (5,-5) {Repositories / DbContext\\mapping và truy vấn};
-\node[box] (db) at (10,-5) {PostgreSQL\\constraints / indexes};
-\node[box] (future) at (10,0) {<<đề xuất>>\\Fuel / Service / Plan\\Notification / Report};
-\draw[edge] (ui) -- node[lbl] {JSON / cookie} (http);
-\draw[edge] (http) -- node[lbl] {interface} (service);
-\draw[edge] (service) -- node[lbl] {gọi logic thuần} (rules);
-\draw[edge] (service) -- node[lbl] {persistence} (repo);
-\draw[edge] (repo) -- node[lbl] {Npgsql} (db);
-\draw[edge] (future) -- node[lbl] {mở rộng theo feature} (service);
+\begin{tikzpicture}[diagbase]
+  % Cột 1: Client
+  \draw[DiagGreenLine!45,dashed,rounded corners=5pt,fill=DiagGreenFill!25] (-1.9,1.2) rectangle (1.9,-6.8);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagGreenLine] at (0,0.85) {Trình duyệt (React 19)};
+  \node[dgreen,text width=3.1cm] (ui_auth) at (0,-0.4) {Auth, Email Verify\\\& Hồ sơ cá nhân};
+  \node[dgreen,text width=3.1cm] (ui_veh) at (0,-2.3) {Garage, Đăng ký xe,\\Thành viên \& Lời mời};
+  \node[dgreen,text width=3.1cm] (ui_rec) at (0,-4.2) {Ghi ODO, Nhiên liệu,\\Dịch vụ nhiều dòng};
+  \node[dgreen,text width=3.1cm] (ui_ctx) at (0,-6.0) {PermissionContext\\\& TanStack Query Cache};
 
+  % Cột 2: API Controllers
+  \draw[DiagBlueLine!45,dashed,rounded corners=5pt,fill=DiagBlueFill!25] (2.8,1.2) rectangle (6.8,-6.8);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagBlueLine] at (4.8,0.85) {HTTP API Boundary};
+  \node[dblue,text width=3.3cm] (c_auth) at (4.8,-0.4) {AuthController\\AccountSecurityCtrl};
+  \node[dblue,text width=3.3cm] (c_veh) at (4.8,-2.3) {VehiclesController\\Catalog / Members / Invites};
+  \node[dblue,text width=3.3cm] (c_rec) at (4.8,-4.2) {RecordsController\\(Fuel \& Service CRUD)};
+  \node[dplanned,text width=3.3cm] (c_plan) at (4.8,-6.0) {Plan / Notification /\\Report APIs [Mở rộng]};
+
+  % Cột 3: Domain & Services
+  \draw[DiagTealLine!45,dashed,rounded corners=5pt,fill=DiagTealFill!25] (7.6,1.2) rectangle (11.6,-6.8);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagTealLine] at (9.6,0.85) {Services \& Domain Rules};
+  \node[dnode,text width=3.3cm] (s_auth) at (9.6,-0.4) {Auth \& Security Services\\Token SHA-256 + SMTP};
+  \node[dnode,text width=3.3cm] (s_rbac) at (9.6,-2.3) {VehicleAccessService\\29 Permissions + Lock};
+  \node[dnode,text width=3.3cm] (s_rec) at (9.6,-4.2) {RecordService + Rules\\Advisory Lock + ODO};
+  \node[dplanned,text width=3.3cm] (s_eval) at (9.6,-6.0) {PlanEvaluator\\\& Worker [Mở rộng]};
+
+  % Cột 4: Persistence & External
+  \node[ddb,text width=2.7cm] (db) at (14.1,-3.0) {\textbf{PostgreSQL 18}\\GarageDbContext\\(17+ bảng)};
+  \node[damber,text width=2.7cm] (smtp) at (14.1,-0.4) {\textbf{SMTP Server}\\Gửi thư xác thực\\\& Lời mời 7 ngày};
+
+  % Mũi tên kết nối gọn
+  \draw[dedge] (ui_auth.east) -- (c_auth.west);
+  \draw[dedge] (ui_veh.east) -- (c_veh.west);
+  \draw[dedge] (ui_rec.east) -- (c_rec.west);
+  \draw[dedge,dashed] (ui_ctx.east) -- (c_plan.west);
+
+  \draw[dedge] (c_auth.east) -- (s_auth.west);
+  \draw[dedge] (c_veh.east) -- (s_rbac.west);
+  \draw[dedge] (c_rec.east) -- (s_rec.west);
+  \draw[dedge,dashed] (c_plan.east) -- (s_eval.west);
+
+  \draw[dedge] (s_auth.east) -- (smtp.west);
+  \draw[dedge] (s_auth.south east) -- (db.north west);
+  \draw[dedge] (s_rbac.east) -- (db.west);
+  \draw[dedge] (s_rec.east) -- (db.south west);
+  \draw[dedge,dashed] (s_eval.east) to[out=10,in=240] (db.south);
 \end{tikzpicture}

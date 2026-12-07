@@ -1,4 +1,4 @@
-% LuaLaTeX Unicode; Latin Modern kế thừa họ Computer Modern của template.
+% Cấu hình biên dịch LuaLaTeX Unicode với font Latin Modern và hỗ trợ tiếng Việt.
 \usepackage{fontspec}
 \setmainfont{Latin Modern Roman}
 \setsansfont{Latin Modern Sans}[Scale=MatchLowercase]
@@ -13,51 +13,84 @@
 \usepackage{adjustbox,pdflscape}
 \usepackage{setspace,titlesec,fancyhdr,caption,float,tikz,listings}
 \usepackage{enumitem}
+\PassOptionsToPackage{obeyspaces,spaces}{url}
 \usepackage{xurl}
 \usepackage[autostyle=false,style=english]{csquotes}
 \usepackage[backend=biber,style=numeric,sorting=none,maxbibnames=5]{biblatex}
 \DeclareLanguageMapping{vietnamese}{english}
 \AtBeginBibliography{\raggedright}
 \addbibresource{references.bib}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.symbols,shapes.multipart,fit,backgrounds,calc,decorations.pathreplacing,shadows.blur,svg.path}
+
+% Bảng màu học thuật kết hợp nhận diện iCareX và ĐH Bách Khoa TP.HCM.
 \definecolor{ReportBlue}{RGB}{10,44,167}
-\definecolor{HeadingColor}{RGB}{30,40,59}
+\definecolor{HeadingColor}{RGB}{23,59,82}
 \definecolor{ink}{HTML}{173B52}
 \definecolor{accent}{HTML}{217C84}
 \definecolor{pale}{HTML}{EEF5F7}
 \definecolor{warn}{HTML}{96601D}
 \definecolor{ICNavy}{HTML}{11223E}
+\definecolor{ICDarkGreen}{HTML}{1F4D3A}
+\definecolor{ICGreen}{HTML}{2F6B4A}
 \definecolor{ICMint}{HTML}{60D4A6}
+\definecolor{ICMintPale}{HTML}{EAF7F1}
 \definecolor{ICMuted}{HTML}{97A6BD}
-\usetikzlibrary{svg.path}
+
+% Bảng màu bổ trợ dùng cho sơ đồ trực quan và phân biệt trạng thái.
+\definecolor{DiagBlueFill}{HTML}{EAF2FB}
+\definecolor{DiagBlueLine}{HTML}{1D4ED8}
+\definecolor{DiagTealFill}{HTML}{E6F6F5}
+\definecolor{DiagTealLine}{HTML}{0F766E}
+\definecolor{DiagGreenFill}{HTML}{EAF7F1}
+\definecolor{DiagGreenLine}{HTML}{20754D}
+\definecolor{DiagAmberFill}{HTML}{FFF6DF}
+\definecolor{DiagAmberLine}{HTML}{B45309}
+\definecolor{DiagOrangeFill}{HTML}{FFF0E5}
+\definecolor{DiagOrangeLine}{HTML}{C2410C}
+\definecolor{DiagRoseFill}{HTML}{FDEFF0}
+\definecolor{DiagRoseLine}{HTML}{B3313A}
+\definecolor{DiagPurpleFill}{HTML}{F3EEFA}
+\definecolor{DiagPurpleLine}{HTML}{6D28D9}
+\definecolor{DiagSlateFill}{HTML}{F1F5F9}
+\definecolor{DiagSlateLine}{HTML}{475569}
+
 \usepackage[unicode,colorlinks=true,linkcolor=ReportBlue,citecolor=ReportBlue,
   urlcolor=ReportBlue,hypertexnames=false]{hyperref}
 \hypersetup{
   pdftitle={\ReportTitle},
   pdfauthor={\ReportAuthor}}
+
 \renewcommand{\contentsname}{Mục lục}
+\addto\captionsvietnamese{\renewcommand{\contentsname}{Mục lục}}
 \renewcommand{\listfigurename}{Danh sách hình vẽ}
-\addto\captionsvietnamese{\renewcommand{\listtablename}{Mục lục}}
+\addto\captionsvietnamese{\renewcommand{\listfigurename}{Danh sách hình vẽ}}
+\renewcommand{\listtablename}{Danh sách bảng}
+\addto\captionsvietnamese{\renewcommand{\listtablename}{Danh sách bảng}}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\bibname}{Tài liệu tham khảo}
 \setcounter{tocdepth}{2}
-\titleformat{\section}{\Large\bfseries\color{HeadingColor}}{\thesection}{.7em}{}
+
 \titleformat{\chapter}[hang]{\LARGE\bfseries\color{HeadingColor}}{\thechapter.}{.5em}{}
-\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+\titleformat{\section}{\Large\bfseries\color{HeadingColor}}{\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
 \titleformat{\subsection}{\large\bfseries\color{HeadingColor}}{\thesubsection}{.7em}{}
-\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{.7em}{}
-\titlespacing*{\section}{0pt}{18pt}{10pt}
-\titlespacing*{\subsection}{0pt}{12pt}{6pt}
-\titlespacing*{\subsubsection}{0pt}{12pt}{6pt}
-\setstretch{1.15}
-\setlength{\parindent}{1cm}
-\setlength{\parskip}{3.3pt}
-\setlength{\LTpre}{8pt}
-\setlength{\LTpost}{10pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{ICDarkGreen}}{\thesubsubsection}{.7em}{}
+\titlespacing*{\subsubsection}{0pt}{7pt}{3pt}
+
+\setstretch{1.14}
+\setlength{\parindent}{0.75cm}
+\setlength{\parskip}{2.5pt}
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{7pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
 \newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
-\captionsetup{font=small,labelfont=bf,skip=7pt}
-\setlist{leftmargin=1.8em,itemsep=4pt,topsep=4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlist{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\begin{tabular}{@{}m{.95cm}@{\hspace{.4cm}}l@{}}
@@ -69,22 +102,27 @@
 \fancyfoot[R]{\footnotesize Trang \thepage}
 \renewcommand{\headrulewidth}{.4pt}
 \renewcommand{\footrulewidth}{.4pt}
+
 \lstdefinelanguage{TypeScript}{
   keywords={type,interface,class,constructor,private,async,if,return,await,const,string,number,boolean,void},
   sensitive=true,comment=[l]{//},morestring=[b]"}
 \lstset{language=TypeScript,basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\bfseries,commentstyle=\itshape\color{gray!70!black},
+  keywordstyle=\bfseries\color{ICDarkGreen},commentstyle=\itshape\color{gray!70!black},
   columns=fullflexible,keepspaces=true,showstringspaces=false,
-  breaklines=true,frame=single,backgroundcolor=\color{gray!4},
+  breaklines=true,frame=single,rulecolor=\color{DiagSlateLine!40},backgroundcolor=\color{DiagSlateFill!45},
   captionpos=t,aboveskip=10pt,belowskip=10pt,tabsize=2}
+
 \emergencystretch=4em
 \urlstyle{tt}
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcommand{\code}[1]{\nolinkurl{#1}}
-\newcommand{\sourcecode}{\textbf{Hiện trạng mã nguồn.} }
-\newcommand{\target}{\textbf{Đặc tả đích.} }
+\newcommand{\sourcecode}{\textbf{Hiện trạng cài đặt.} }
+\newcommand{\target}{\textbf{Thiết kế mở rộng.} }
 \newcommand{\note}[1]{\begin{quote}\small\color{ink}\textbf{Ghi chú:} #1\end{quote}}
-\newcommand{\diagram}[3]{\begin{figure}[H]\centering\begin{adjustbox}{max width=.99\linewidth,max totalheight=.70\textheight,keepaspectratio}\input{figures/#1}\end{adjustbox}\caption{#2}\label{fig:#3}\end{figure}}
-\newenvironment{smalltable}{\begingroup\small\setstretch{1.05}\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.18}}{\endgroup}
+\newcommand{\diagram}[4][.70\textheight]{\begin{figure}[H]\centering\begin{adjustbox}{max width=.98\linewidth,max totalheight=#1,keepaspectratio}\input{figures/#2}\end{adjustbox}\caption{#3}\label{fig:#4}\end{figure}}
+\newenvironment{smalltable}{\begingroup\small\setstretch{1.05}\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.15}}{\endgroup}
+% Thẻ đặc tả Use Case gọn, không sinh mục thừa trong Danh sách bảng.
+\newcommand{\uccard}[5]{\noindent\begin{minipage}{\linewidth}\begingroup\footnotesize\setstretch{1.06}\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}\begin{tabularx}{\linewidth}{@{}L{2.7cm}>{\RaggedRight\arraybackslash}X@{}}\toprule\textbf{Thông tin chung} & #1\\\midrule\textbf{Tiền điều kiện} & #2\\\textbf{Luồng chính} & #3\\\textbf{Thay thế / Ngoại lệ} & #4\\\textbf{Hậu điều kiện / TC} & #5\\\bottomrule\end{tabularx}\endgroup\end{minipage}\par\vspace{4pt}}
 \newcommand{\field}[2]{\textbf{#1:} #2\par}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\footnotesize\ReportFooter}\fancyfoot[R]{\footnotesize Trang \thepage}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{.4pt}}
+
+\input{figures/diagram-styles.tex}

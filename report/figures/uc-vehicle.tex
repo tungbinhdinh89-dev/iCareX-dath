@@ -1,15 +1,30 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\draw[ink] (0,-2.6) circle (.16);
-\draw[ink] (0,-2.7600000000000002) -- (0,-3.3);
-\draw[ink] (-0.35,-2.95) -- (0.35,-2.95);
-\draw[ink] (0,-3.3) -- (-0.3,-3.6500000000000004);
-\draw[ink] (0,-3.3) -- (0.3,-3.6500000000000004);
-\node[align=center,font=\small] (owner) at (0,-4.0) {Chủ xe};\draw[ink] (2,1.1) rectangle (12.2,-6.8);\node[font=\bfseries] at (7.1,.7) {Xe và ODO};\node[uc,text width=3cm] (a) at (5,-0.5) {UC02.1 -- Thêm xe};\draw[ink] (owner.east) -- (a.west);\node[uc,text width=3cm] (b) at (5,-2.3) {UC02.2 -- Sửa xe};\draw[ink] (owner.east) -- (b.west);\node[uc,text width=3cm] (c) at (5,-4.1) {UC02.3 -- Archive / restore};\draw[ink] (owner.east) -- (c.west);\node[uc,text width=3cm] (d) at (5,-5.9) {UC03 -- Ghi / sửa ODO};\draw[ink] (owner.east) -- (d.west);\node[uc,text width=2.1cm,font=\scriptsize] (inc0) at (10,-1.5) {Chọn model active};\draw[dashed,->] (a) -- node[lbl,sloped,above] {$\langle\!\langle$include$\rangle\!\rangle$} (inc0);\node[uc,text width=2.1cm,font=\scriptsize] (inc1) at (10,-3.9) {Kiểm tra chuỗi};\draw[dashed,->] (d) -- node[lbl,sloped,above] {$\langle\!\langle$include$\rangle\!\rangle$} (inc1);
+\begin{tikzpicture}[diagbase]
+  \draw[ink,thick,rounded corners=6pt,fill=DiagGreenFill!25] (3.4,1.8) rectangle (15.0,-10.6);
+  \fill[ICDarkGreen,rounded corners=4pt] (3.4,1.8) rectangle (15.0,1.02);
+  \node[font=\sffamily\normalsize\bfseries,text=white] at (9.2,1.41) {Phân hệ Quản lý phương tiện và Chuỗi ODO};
+
+  \node[duc,text width=3.3cm] (v1) at (6.4,-0.1) {\textbf{UC02.1}\\Thêm phương tiện mới};
+  \node[duc,text width=3.3cm] (v2) at (6.4,-2.3) {\textbf{UC02.2}\\Sửa thông tin \& ODO gốc};
+  \node[duc,text width=3.3cm] (v3) at (6.4,-4.5) {\textbf{UC02.3}\\Lưu trữ / Khôi phục xe};
+  \node[duc,text width=3.3cm] (o1) at (6.4,-6.9) {\textbf{UC03.1}\\Thêm ODO thủ công};
+  \node[duc,text width=3.3cm] (o2) at (6.4,-9.2) {\textbf{UC03.2}\\Sửa / Xóa ODO thủ công};
+
+  \node[ducamber,text width=3.2cm,font=\sffamily\scriptsize] (cat) at (12.2,-1.2) {Chọn danh mục\\Type--Brand--Model};
+  \node[ducamber,text width=3.2cm,font=\sffamily\scriptsize] (chain) at (12.2,-8.05) {Kiểm tra chuỗi ODO\\\& Khóa hàng xe};
+
+  \umlactor[ICGreen]{owner}{0.0}{-2.3}{Chủ sở hữu\\(Owner)}
+  \umlactor[DiagBlueLine]{mgr}{0.0}{-7.6}{Manager /\\Contributor}
+
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (1.8,-2.3) -- (1.8,-0.1) -- (v1.west);
+  \draw[ICGreen,thick] (owner.east) -- (v2.west);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (1.8,-2.3) -- (1.8,-4.5) -- (v3.west);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (1.3,-2.3) -- (1.3,-9.2) -- (o2.west);
+
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (mgr.east) -- (2.5,-7.6) -- (2.5,-2.5) -- (v2.192);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (mgr.east) -- (2.5,-7.6) -- (2.5,-6.9) -- (o1.west);
+
+  \draw[ddashed] (v1.east) -- node[dlbl,sloped,above=1pt] {$\langle\!\langle$include$\rangle\!\rangle$} (cat.north west);
+  \draw[ddashed] (v2.east) -- node[dlbl,sloped,below=1pt] {$\langle\!\langle$include$\rangle\!\rangle$} (cat.south west);
+  \draw[ddashed] (o1.east) -- node[dlbl,sloped,above=1pt] {$\langle\!\langle$include$\rangle\!\rangle$} (chain.north west);
+  \draw[ddashed] (o2.east) -- node[dlbl,sloped,below=1pt] {$\langle\!\langle$include$\rangle\!\rangle$} (chain.south west);
 \end{tikzpicture}

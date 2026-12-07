@@ -1,30 +1,63 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\draw[ink] (0,0.5) circle (.16);
-\draw[ink] (0,0.33999999999999997) -- (0,-0.19999999999999996);
-\draw[ink] (-0.35,0.15000000000000002) -- (0.35,0.15000000000000002);
-\draw[ink] (0,-0.19999999999999996) -- (-0.3,-0.55);
-\draw[ink] (0,-0.19999999999999996) -- (0.3,-0.55);
-\node[align=center,font=\small] (guest) at (0,-0.8999999999999999) {Khách};\draw[ink] (0,-7) circle (.16);
-\draw[ink] (0,-7.16) -- (0,-7.7);
-\draw[ink] (-0.35,-7.35) -- (0.35,-7.35);
-\draw[ink] (0,-7.7) -- (-0.3,-8.05);
-\draw[ink] (0,-7.7) -- (0.3,-8.05);
-\node[align=center,font=\small] (owner) at (0,-8.4) {Chủ xe};\draw[ink] (14,-5) circle (.16);
-\draw[ink] (14,-5.16) -- (14,-5.7);
-\draw[ink] (13.65,-5.35) -- (14.35,-5.35);
-\draw[ink] (14,-5.7) -- (13.7,-6.05);
-\draw[ink] (14,-5.7) -- (14.3,-6.05);
-\node[align=center,font=\small] (owner2) at (14,-6.4) {Chủ xe\\(cùng actor)};\draw[ink] (14,-13) circle (.16);
-\draw[ink] (14,-13.16) -- (14,-13.7);
-\draw[ink] (13.65,-13.35) -- (14.35,-13.35);
-\draw[ink] (14,-13.7) -- (13.7,-14.05);
-\draw[ink] (14,-13.7) -- (14.3,-14.05);
-\node[align=center,font=\small] (admin) at (14,-14.4) {Admin\\catalog};\draw[ink] (2,1.5) rectangle (12,-16.1);\node[font=\bfseries] at (7,1) {Ranh giới iCareX};\node[uc,text width=2.7cm] (u0) at (4.5,-0.5) {UC01\\Tài khoản và phiên};\draw[ink,thin] (owner.east) -- (u0.west);\node[uc,text width=2.7cm] (u1) at (9.5,-0.5) {UC02\\Quản lý xe};\draw[ink,thin] (owner2.west) -- (u1.east);\node[uc,text width=2.7cm] (u2) at (4.5,-3.4) {UC03\\Quản lý ODO};\draw[ink,thin] (owner.east) -- (u2.west);\node[uc,text width=2.7cm] (u3) at (9.5,-3.4) {UC04\\Nhiên liệu};\draw[ink,thin] (owner2.west) -- (u3.east);\node[uc,text width=2.7cm] (u4) at (4.5,-6.3) {UC05\\Dịch vụ / completion};\draw[ink,thin] (owner.east) -- (u4.west);\node[uc,text width=2.7cm] (u5) at (9.5,-6.3) {UC06\\Kế hoạch};\draw[ink,thin] (owner2.west) -- (u5.east);\node[uc,text width=2.7cm] (u6) at (4.5,-9.2) {UC07\\Trạng thái và nhắc};\draw[ink,thin] (owner.east) -- (u6.west);\node[uc,text width=2.7cm] (u7) at (9.5,-9.2) {UC08\\Lịch sử};\draw[ink,thin] (owner2.west) -- (u7.east);\node[uc,text width=2.7cm] (u8) at (4.5,-12.1) {UC09\\Dashboard / báo cáo};\draw[ink,thin] (owner.east) -- (u8.west);\node[uc,text width=2.7cm] (u9) at (9.5,-12.1) {UC10\\Hồ sơ / cài đặt};\draw[ink,thin] (owner2.west) -- (u9.east);\draw[ink] (guest.east) -- (u0.west);\node[uc,text width=3cm] (cat) at (9,-14.8) {UC11 -- Catalog\\Danh mục xe};\draw[ink] (admin.west) -- (cat.east);\draw[ink] (owner2.west) -- (cat.east);
+\begin{tikzpicture}[diagbase]
+  % Khung ranh giới hệ thống iCareX (mở rộng khổ dọc & ngang để các đường nối không cắt ellipse)
+  \draw[ink,thick,rounded corners=6pt,fill=DiagSlateFill!35] (3.6,2.5) rectangle (15.4,-19.6);
+  \fill[ICDarkGreen,rounded corners=4pt] (3.6,2.5) rectangle (15.4,1.72);
+  \node[font=\sffamily\normalsize\bfseries,text=white] at (9.5,2.11) {Ranh giới hệ thống iCareX};
+
+  % Cụm 1: Tài khoản & Chia sẻ (Blue)
+  \draw[DiagBlueLine!45,dashed,rounded corners=4pt,fill=DiagBlueFill!35] (4.0,1.25) rectangle (15.0,-3.95);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagBlueLine,anchor=north west] at (4.2,1.12) {Tài khoản, Bảo mật \& Chia sẻ};
+  \node[ducblue,text width=3.1cm] (uc01) at (6.7,-0.45) {\textbf{UC01}\\Tài khoản \& Email};
+  \node[ducblue,text width=3.1cm] (uc10) at (12.3,-0.45) {\textbf{UC10}\\Hồ sơ \& Cài đặt};
+  \node[ducblue,text width=3.6cm] (uc12) at (9.5,-2.75) {\textbf{UC12}\\Chia sẻ xe \& Chuyển chủ};
+
+  % Cụm 2: Phương tiện & Danh mục (Green/Teal)
+  \draw[DiagGreenLine!45,dashed,rounded corners=4pt,fill=DiagGreenFill!35] (4.0,-4.45) rectangle (15.0,-9.35);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagGreenLine,anchor=north west] at (4.2,-4.58) {Phương tiện, ODO \& Danh mục};
+  \node[duc,text width=3.1cm] (uc02) at (6.7,-6.0) {\textbf{UC02}\\Quản lý xe};
+  \node[duc,text width=3.1cm] (uc03) at (12.3,-6.0) {\textbf{UC03}\\Quản lý ODO};
+  \node[duc,text width=3.5cm] (uc11) at (9.5,-8.15) {\textbf{UC11}\\Danh mục loại--hãng--dòng};
+
+  % Cụm 3: Nhật ký chi phí (Amber)
+  \draw[DiagAmberLine!45,dashed,rounded corners=4pt,fill=DiagAmberFill!35] (4.0,-9.85) rectangle (15.0,-13.25);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagAmberLine,anchor=north west] at (4.2,-9.98) {Nhật ký vận hành \& Chi phí};
+  \node[ducamber,text width=3.2cm] (uc04) at (6.7,-11.6) {\textbf{UC04}\\Nhiên liệu};
+  \node[ducamber,text width=3.4cm] (uc05) at (12.3,-11.6) {\textbf{UC05}\\Dịch vụ \& Completion};
+
+  % Cụm 4: Kế hoạch, Nhắc & Báo cáo (Purple)
+  \draw[DiagPurpleLine!45,dashed,rounded corners=4pt,fill=DiagPurpleFill!35] (4.0,-13.75) rectangle (15.0,-19.25);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagPurpleLine,anchor=north west] at (4.2,-13.88) {Kế hoạch, Nhắc việc \& Thống kê};
+  \node[ducpurple,text width=3.1cm] (uc06) at (6.7,-15.35) {\textbf{UC06}\\Kế hoạch bảo dưỡng};
+  \node[ducpurple,text width=3.1cm] (uc07) at (12.3,-15.35) {\textbf{UC07}\\Trạng thái \& Nhắc};
+  \node[ducpurple,text width=3.1cm] (uc08) at (6.7,-17.85) {\textbf{UC08}\\Lịch sử thống nhất};
+  \node[ducpurple,text width=3.1cm] (uc09) at (12.3,-17.85) {\textbf{UC09}\\Dashboard \& Báo cáo};
+
+  % Các tác nhân ngoài
+  \umlactor[DiagSlateLine]{guest}{-0.2}{-0.45}{Khách\\vãng lai}
+  \umlactor[ICGreen]{owner}{-0.2}{-6.0}{Chủ sở hữu\\(Owner)}
+  \umlactor[DiagBlueLine]{member}{-0.2}{-16.6}{Thành viên\\chia sẻ}
+  \umlactor[DiagAmberLine]{admin}{17.0}{-8.15}{Quản trị\\danh mục}
+  \umlactor[DiagPurpleLine]{worker}{17.0}{-15.35}{Tác vụ nền\\(Worker)}
+
+  % Đường nối tác nhân -> use case đi qua rãnh trống, không cắt qua bất kỳ ellipse nào
+  \draw[ink,thick,rounded corners=5pt] (guest.east) -- (uc01.west);
+  \draw[ink,thick,rounded corners=5pt] (guest.east) -- (1.35,-0.45) -- (1.35,-8.15) -- (uc11.west);
+
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (2.15,-6.0) -- (2.15,-0.65) -- (uc01.192);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (2.15,-6.0) -- (2.15,-1.55) -- (12.3,-1.55) -- (uc10.south);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (2.15,-6.0) -- (2.15,-2.6) -- (uc12.west);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (uc02.west);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (2.15,-6.0) -- (2.15,-7.1) -- (12.3,-7.1) -- (uc03.south);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (2.15,-6.0) -- (2.15,-11.45) -- (uc04.170);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (2.15,-6.0) -- (2.15,-15.35) -- (uc06.west);
+
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (member.east) -- (2.9,-16.6) -- (2.9,-2.9) -- (uc12.190);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (member.east) -- (2.9,-16.6) -- (2.9,-11.8) -- (uc04.192);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (member.east) -- (2.9,-16.6) -- (2.9,-12.75) -- (12.3,-12.75) -- (uc05.south);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (member.east) -- (2.9,-16.6) -- (2.9,-16.45) -- (12.3,-16.45) -- (uc07.south);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (member.east) -- (2.9,-16.6) -- (2.9,-17.85) -- (uc08.west);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (member.east) -- (2.9,-16.6) -- (2.9,-16.72) -- (12.3,-16.72) -- (uc09.north);
+
+  \draw[DiagAmberLine,thick] (admin.west) -- (uc11.east);
+  \draw[DiagPurpleLine,thick,dashed] (worker.west) -- (uc07.east);
 \end{tikzpicture}

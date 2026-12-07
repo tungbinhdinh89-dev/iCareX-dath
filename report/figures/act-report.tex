@@ -1,26 +1,19 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[initial] (start) at (0,1) {};
-\node[box] (s0) at (0,-0.5) {Chọn xe/ngày/nhóm chi phí};
-\node[box] (s1) at (0,-2.0) {Kiểm tra khoảng và ownership};
-\node[box] (s2) at (0,-3.5) {Query fuel và service items};
-\node[decision] (d) at (0,-5.3) {Có dữ liệu?};
-\node[box] (yes) at (0,-7.9) {Hiện tổng / bảng / biểu đồ};
-\node[box] (no) at (5,-5.3) {Hiện zero và empty state};
-\node[final] (end) at (0,-9.6) {};
-\draw[edge] (start) -- node[lbl] {} (s0);
-\draw[edge] (s0) -- node[lbl] {} (s1);
-\draw[edge] (s1) -- node[lbl] {} (s2);
-\draw[edge] (s2) -- node[lbl] {} (d);
-\draw[edge] (d) -- node[lbl] {Có} (yes);
-\draw[edge] (d) -- node[lbl] {Không} (no);
-\draw[edge] (yes) -- node[lbl] {} (end);
-\draw[edge] (no) |- node[lbl] {} (end);
+\begin{tikzpicture}[diagbase]
+  \node[dinitial] (start) at (0,0.9) {};
+  \node[dgreen,text width=4.4cm] (s0) at (0,-0.4) {Chọn xe, khoảng ngày [From, To] và nhóm chi phí};
+  \node[dnode,text width=4.4cm] (s1) at (0,-2.0) {Kiểm tra From $\le$ To và phạm vi thành viên xe};
+  \node[dnode,text width=4.4cm] (s2) at (0,-3.6) {Tổng hợp tách biệt FuelEntry và ServiceItem};
+  \node[ddecision,text width=2.7cm] (d) at (0,-5.6) {Có dữ liệu\\phù hợp?};
+  \node[dblue,text width=4.4cm] (yes) at (0,-7.9) {Hiển thị tổng, biểu đồ tháng \& bảng nguồn};
+  \node[dslate,text width=4.0cm] (no) at (5.6,-5.6) {Hiển thị tổng bằng 0 và\\trạng thái rỗng (giữ bộ lọc)};
+  \node[dfinal] (end) at (0,-9.6) {};
 
+  \draw[dedge] (start) -- (s0);
+  \draw[dedge] (s0) -- (s1);
+  \draw[dedge] (s1) -- (s2);
+  \draw[dedge] (s2) -- (d);
+  \draw[dedge] (d) -- node[dlbl,left=2pt] {Có} (yes);
+  \draw[dedge] (d) -- node[dlbl,above=2pt] {Không} (no);
+  \draw[dedge] (yes) -- (end);
+  \draw[dedge] (no.south) |- (end);
 \end{tikzpicture}

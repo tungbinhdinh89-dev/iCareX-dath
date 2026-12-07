@@ -1,0 +1,50 @@
+\begin{tikzpicture}[diagbase]
+  % Hàng trên: OdometerReading, FuelEntry, Domain Rules
+  \umlclass[ICDarkGreen]{odo}{0,0.4}{3.9cm}{OdometerReading}
+    {+ Id, AccountId, VehicleId\\+ CreatedByUserId, DriverUserId?\\+ FuelEntryId?, MaintenanceRecordId?\\+ Date: DateOnly, Odo: decimal\\+ Note: string(500), Version}
+    {+ IsManual(): bool}
+
+  \umlclass[DiagAmberLine]{fuel}{5.6,0.6}{3.9cm}{FuelEntry : AuditedEntity}
+    {+ Id, AccountId, VehicleId\\+ CreatedByUserId, DriverUserId?\\+ Date: DateOnly, Odo: decimal\\+ Cost: decimal, Liters: decimal\\+ Note: string(500), Version}
+    {+ ValidateFuel() qua Rules}
+
+  \umlclass[DiagTealLine]{rules}{11.4,0.6}{3.9cm}{Domain Rules (Thuần)}
+    {GarageRules\\CostRecordRules\\VehicleRegistrationRules\\VehiclePermissionRules}
+    {+ ValidateOdoChain()\\+ CalculatePlan()\\+ Allows(role, perm, actor)}
+
+  % Hàng giữa: MaintenancePlan, MaintenanceRecord, ServiceItem
+  \umlclass[DiagPurpleLine]{plan}{0,-4.6}{3.9cm}{MaintenancePlan}
+    {+ Id, AccountId, VehicleId\\+ Title, DueDate, DueOdo\\+ IntervalKm, IntervalMonths\\+ [Mở rộng: Mode, Baseline]}
+    {+ Evaluate() qua Rules}
+
+  \umlclass[DiagAmberLine]{maint}{5.6,-4.2}{3.9cm}{MaintenanceRecord}
+    {+ Id, AccountId, VehicleId\\+ CreatedByUserId, PlanId?\\+ Title: string(100), Date, Odo\\+ Cost: decimal (tổng suy ra)\\+ Note, Version}
+    {+ RecalculateTotal()}
+
+  \umlclass[DiagAmberLine]{item}{11.4,-4.2}{3.9cm}{ServiceItem}
+    {+ Id, MaintenanceRecordId\\+ Type: Repair / Maintenance\\+ Title: string(100)\\+ Cost: decimal, PlanId?}
+    {1..50 dòng / hóa đơn}
+
+  % Hàng dưới: Reminder, Notification, IdempotencyRecord
+  \umlclass[DiagPurpleLine]{rem}{0,-9.6}{3.9cm}{Reminder : AuditedEntity}
+    {+ Id, VehicleId, CreatedByUserId\\+ AssignedToUserId?\\+ Title, DueAtUtc?, DueOdo?\\+ Status: Pending/Done/Cancel}
+    {+ Complete(actor)}
+
+  \umlclass[DiagPurpleLine]{noti}{5.6,-9.6}{3.9cm}{Notification}
+    {+ Id, RecipientUserId, VehicleId?\\+ ReferenceType, ReferenceId?\\+ Snapshot, DeduplicationKey\\+ ReadAtUtc?}
+    {Chống trùng theo key}
+
+  \umlclass[DiagSlateLine]{idemp}{11.4,-9.6}{3.9cm}{IdempotencyRecord}
+    {+ AccountId, Key (PK)\\+ RequestHash: string(64)\\+ ResponseStatus, ResponseBody\\+ ExpiresAtUtc (7 ngày)}
+    {Replay an toàn}
+
+  % Quan hệ UML sạch không cắt hộp
+  \draw[ink,thick] (odo.east) -- node[dlbl,above] {0..1 : 1} (fuel.west);
+  \draw[ink,thick] (odo.south east) to[out=-30,in=155] node[dlbl,sloped,above] {0..1 : 1} (maint.north west);
+  \draw[ink,thick] (maint.east) -- node[dlbl,above] {1 : 1..50} (item.west);
+  \draw[ink,thick] (plan.east) -- node[dlbl,above] {0..1 : 0..*} (maint.west);
+  \draw[ink,thick] (plan.south east) to[out=-22,in=202] node[dlbl,pos=0.52,below=2pt] {0..1 : 0..* (Completion)} (item.south west);
+  \draw[ink,thick,dashed] (rem.east) -- node[dlbl,above] {sinh} (noti.west);
+  \draw[ink,thick,dashed] (rules.west) -- node[dlbl,above] {validate} (fuel.east);
+  \draw[ink,thick,dashed] (rules.south west) -- node[dlbl,sloped,above] {validate} (maint.north east);
+\end{tikzpicture}

@@ -1,28 +1,21 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[initial] (start) at (0,1) {};
-\node[box] (s0) at (0,-0.5) {Nhập dịch vụ và từng dòng tiền};
-\node[box] (s1) at (0,-2.0) {Chọn plan cùng xe nếu Maintenance};
-\node[box] (s2) at (0,-3.5) {Guard xe; validate; ghi transaction};
-\node[box] (s3) at (0,-5.0) {Tìm completion mới nhất, tính nhắc};
-\node[decision] (d) at (0,-6.8) {Commit được?};
-\node[box] (yes) at (0,-9.4) {Hiện tổng và kỳ kế tiếp};
-\node[box] (no) at (5,-6.8) {Rollback mọi phần};
-\node[final] (end) at (0,-11.1) {};
-\draw[edge] (start) -- node[lbl] {} (s0);
-\draw[edge] (s0) -- node[lbl] {} (s1);
-\draw[edge] (s1) -- node[lbl] {} (s2);
-\draw[edge] (s2) -- node[lbl] {} (s3);
-\draw[edge] (s3) -- node[lbl] {} (d);
-\draw[edge] (d) -- node[lbl] {Có} (yes);
-\draw[edge] (d) -- node[lbl] {Không} (no);
-\draw[edge] (yes) -- node[lbl] {} (end);
-\draw[edge] (no) |- node[lbl] {sửa / thử lại} (s0);
+\begin{tikzpicture}[diagbase]
+  \node[dinitial] (start) at (0,0.9) {};
+  \node[dgreen,text width=4.5cm] (s0) at (0,-0.4) {Nhập ngày, ODO và 1--50 dòng Repair/Maintenance};
+  \node[dgreen,text width=4.5cm] (s1) at (0,-2.0) {Gắn Plan cùng xe cho dòng Maintenance (tùy chọn)};
+  \node[dnode,text width=4.5cm] (s2) at (0,-3.6) {Khóa xe; kiểm tổng $>0$, chuỗi ODO, ghi giao dịch};
+  \node[dpurple,text width=4.5cm] (s3) at (0,-5.2) {[Mở rộng] Tìm latest completion \& Tính nhắc};
+  \node[ddecision,text width=2.7cm] (d) at (0,-7.2) {Toàn bộ\\Commit OK?};
+  \node[dblue,text width=4.5cm] (yes) at (0,-9.5) {Hiện tổng chi phí suy ra và kỳ tiếp theo};
+  \node[drose,text width=3.9cm] (no) at (5.8,-7.2) {Rollback 100\%; chỉ rõ\\dòng lỗi trên biểu mẫu};
+  \node[dfinal] (end) at (0,-11.2) {};
 
+  \draw[dedge] (start) -- (s0);
+  \draw[dedge] (s0) -- (s1);
+  \draw[dedge] (s1) -- (s2);
+  \draw[dedge] (s2) -- (s3);
+  \draw[dedge] (s3) -- (d);
+  \draw[dedge] (d) -- node[dlbl,left=2pt] {Có} (yes);
+  \draw[dedge] (d) -- node[dlbl,above=2pt] {Không} (no);
+  \draw[dedge] (yes) -- (end);
+  \draw[dedge] (no.north) |- node[dlbl,pos=0.25,right=2pt] {Sửa dòng lỗi} (s0.east);
 \end{tikzpicture}

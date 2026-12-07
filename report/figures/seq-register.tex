@@ -1,10 +1,37 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box,text width=2.7cm,font=\scriptsize] (l0) at (0.0,0) {Browser};\draw[dashed,ink] (0.0,-.5) -- (0.0,-8.409999999999998);\node[box,text width=2.7cm,font=\scriptsize] (l1) at (3.3,0) {AuthController};\draw[dashed,ink] (3.3,-.5) -- (3.3,-8.409999999999998);\node[box,text width=2.7cm,font=\scriptsize] (l2) at (6.6,0) {AuthService / Identity};\draw[dashed,ink] (6.6,-.5) -- (6.6,-8.409999999999998);\node[box,text width=2.7cm,font=\scriptsize] (l3) at (9.899999999999999,0) {PostgreSQL};\draw[dashed,ink] (9.899999999999999,-.5) -- (9.899999999999999,-8.409999999999998);\draw[->,ink] (0.0,-1.21) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {1. register + CSRF} (3.3,-1.21);\draw[->,ink] (3.3,-2.4299999999999997) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {2. validate name/email/phone} (6.6,-2.4299999999999997);\draw[->,ink] (6.6,-3.6499999999999995) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {3. BEGIN; CreateUser(password)} (9.899999999999999,-3.6499999999999995);\draw[->,ink] (6.6,-4.869999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {4. role User + Account + Settings} (9.899999999999999,-4.869999999999999);\draw[->,ink] (6.6,-5.729999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {5. COMMIT} (9.899999999999999,-5.729999999999999);\draw[dashed,->,ink] (6.6,-6.589999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {6. AccountResponse} (3.3,-6.589999999999998);\draw[dashed,->,ink] (3.3,-7.809999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {7. 201; chuyển form đăng nhập} (0.0,-7.809999999999998);\node[box,text width=9.899999999999999cm,font=\scriptsize] at (4.949999999999999,-9.409999999999998) {Email trùng: 409. Lỗi trước commit: hoàn tác toàn bộ tài khoản, hồ sơ và cài đặt.};
+\begin{tikzpicture}[diagbase]
+  % Participants
+  \node[seqhead=DiagGreenLine] (p0) at (0,0) {Trình duyệt};
+  \node[seqhead=DiagBlueLine]  (p1) at (3.8,0) {AuthController};
+  \node[seqhead=DiagTealLine]  (p2) at (7.6,0) {AuthService};
+  \node[seqhead=DiagSlateLine] (p3) at (11.2,0) {PostgreSQL};
+  \node[seqhead=DiagAmberLine] (p4) at (14.6,0) {SMTP Mail};
+
+  \foreach \p/\x in {p0/0,p1/3.8,p2/7.6,p3/11.2,p4/14.6} {
+    \draw[seqlife] (\p.south) -- (\x,-10.2);
+  }
+
+  % Activation bars
+  \fill[DiagBlueFill,draw=DiagBlueLine] (3.68,-1.1) rectangle (3.92,-9.5);
+  \fill[DiagTealFill,draw=DiagTealLine] (7.48,-1.8) rectangle (7.72,-8.8);
+  \fill[DiagSlateFill,draw=DiagSlateLine] (11.08,-2.5) rectangle (11.32,-5.4);
+  \fill[DiagAmberFill,draw=DiagAmberLine] (14.48,-6.6) rectangle (14.72,-7.9);
+
+  % Messages
+  \draw[dedge] (0,-1.2) -- node[dlbl,above=2pt] {1. POST /auth/register + CSRF} (3.68,-1.2);
+  \draw[dedge] (3.92,-1.9) -- node[dlbl,above=2pt] {2. RegisterAsync(request)} (7.48,-1.9);
+  \draw[dedge] (7.72,-2.6) -- node[dlbl,above=2pt] {3. BEGIN; kiểm tra email duy nhất} (11.08,-2.6);
+  \draw[dedge] (7.72,-3.6) -- node[dlbl,above=2pt] {4. Tạo User (Unconfirmed), Account, Settings} (11.08,-3.6);
+  \draw[dedge] (7.72,-4.6) -- node[dlbl,above=2pt] {5. COMMIT giao dịch tạo tài khoản} (11.08,-4.6);
+  \draw[ddashed] (11.08,-5.3) -- node[dlbl,above=2pt] {6. Thành công} (7.72,-5.3);
+
+  % Alt frame cho SMTP
+  \draw[seqframe] (6.3,-5.8) rectangle (15.7,-8.3);
+  \node[seqtab] at (6.3,-5.8) {alt [Gửi thư xác thực]};
+  \draw[dedge] (7.72,-6.7) -- node[dlbl,above=2pt] {7. Gửi liên kết 1h (timeout 10s)} (14.48,-6.7);
+  \draw[ddashed] (14.48,-7.4) -- node[dlbl,above=2pt] {8a. Gửi thành công} (7.72,-7.4);
+  \draw[DiagSlateLine,dashed] (6.3,-7.7) -- (15.7,-7.7);
+  \node[font=\sffamily\scriptsize\itshape,text=DiagRoseLine,anchor=west] at (6.5,-8.0) {[SMTP lỗi]: Giữ tài khoản, trả cờ verificationEmailSent = false};
+
+  \draw[ddashed] (7.48,-8.7) -- node[dlbl,above=2pt] {9. RegistrationResponse} (3.92,-8.7);
+  \draw[ddashed] (3.68,-9.4) -- node[dlbl,above=2pt] {10. 201 Created (chưa tự đăng nhập)} (0,-9.4);
 \end{tikzpicture}

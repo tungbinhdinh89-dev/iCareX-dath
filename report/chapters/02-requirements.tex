@@ -1,118 +1,138 @@
 \chapter{Đặc tả yêu cầu hệ thống}\label{chap:requirements}
-\section{Danh sách use case}
-Các yêu cầu được chia thành yêu cầu chức năng (FR), yêu cầu phi chức năng (NFR) và quy tắc nghiệp vụ (BR). Mỗi use case (UC) mô tả một mục tiêu của người sử dụng; các thao tác con được đánh số để thuận tiện đối chiếu với kế hoạch kiểm thử.
 
-\paragraph{DEC07 -- Xác thực và quản lý phiên.}
-iCareX sử dụng cookie HttpOnly để duy trì đăng nhập và lưu phiên trong cơ sở dữ liệu. Mỗi yêu cầu được kiểm tra theo tài khoản, thời hạn và trạng thái thu hồi của phiên. Các thao tác thay đổi dữ liệu phải có CSRF token hợp lệ. Khi tải lại trang, ứng dụng gọi \code{/api/v1/auth/me} để khôi phục thông tin tài khoản nếu phiên còn hiệu lực. Đăng xuất thu hồi phiên tương ứng và xóa cookie trên trình duyệt~\cite{csrf}.
+Chương này đặc tả các quyết định kiến trúc yêu cầu, danh mục Use Case, yêu cầu chức năng (FR), quy tắc nghiệp vụ cốt lõi (BR), ma trận kiểm tra dữ liệu đầu vào và yêu cầu phi chức năng (NFR).
 
-\begin{smalltable}\begin{longtable}{L{1.3cm}L{3.5cm}L{5.7cm}L{1.8cm}L{2cm}}
-\caption{Danh mục use case và phạm vi}\label{tab:uc-list}\\
-\toprule ID & Tên & Phân rã thao tác & FR & Ưu tiên\\\midrule\endfirsthead
-\toprule ID & Tên & Phân rã thao tác & FR & Ưu tiên\\\midrule\endhead
-UC01 & Tài khoản và phiên & .1 Đăng ký; .2 Đăng nhập; .3 Đăng xuất & FR01 & Cao\\
-UC02 & Quản lý xe & .1 Thêm; .2 Sửa; .3 Archive/restore & FR02 & Cao\\
-UC03 & Quản lý ODO & .1 Thêm manual; .2 Sửa/xóa manual & FR03 & Cao\\
-UC04 & Nhiên liệu & .1 Thêm; .2 Sửa/xóa & FR04 & Cao\\
-UC05 & Dịch vụ / completion & .1 Thêm nhiều dòng; .2 Sửa/xóa và tính lại & FR05,08 & Cao\\
-UC06 & Kế hoạch & .1 Tạo/sửa; .2 Pause/resume/xóa có điều kiện & FR06 & Cao\\
-UC07 & Trạng thái và nhắc & .1 Xem hạn; .2 Đọc inbox & FR07,09 & Cao\\
-UC08 & Lịch sử & .1 Tra cứu, lọc, mở nguồn & FR10 & Cao\\
-UC09 & Dashboard / báo cáo & .1 Tổng quan; .2 Báo cáo & FR11 & Cao\\
-UC10 & Hồ sơ / cài đặt & .1 Hồ sơ; .2 Mật khẩu; .3 Cài đặt & FR01,12 & Cao\\
-UC11 & Catalog & .1 Đọc cascade; .2 Quản trị metadata & FR02 mở rộng & Bổ sung\\\bottomrule
+\section{Quyết định xác thực và danh mục Use Case}
+
+\paragraph{DEC07 -- Xác thực bằng Cookie HttpOnly, Phiên DB và Bảo vệ CSRF.}
+Để tránh lộ token trong \code{localStorage} và bảo đảm thu hồi phiên tức thì khi đăng xuất hoặc đổi/đặt lại mật khẩu, iCareX dùng cookie \code{HttpOnly} (\code{icarex-session}, \code{SameSite=Lax}, hạn 8 giờ không trượt) đối chiếu với bảng phiên \code{auth\_sessions} trong PostgreSQL. Mọi API ghi bắt buộc kèm cặp cookie và header \code{X-CSRF-TOKEN}~\cite{csrf}; trình duyệt gọi \code{GET /api/v1/auth/me} để khôi phục ngữ cảnh khi tải lại trang. (Chi tiết thư viện và pipeline xác thực trình bày tại Mục~\ref{chap:architecture}.)
+
+Bảng~\ref{tab:uc-list} tổng hợp 12 nhóm Use Case (phân rã thành 30 thao tác chi tiết) trong phạm vi hệ thống.
+
+\begin{smalltable}\begin{longtable}{L{1.1cm}L{3.0cm}L{4.8cm}L{2.3cm}L{1.75cm}L{1.35cm}}
+\caption{Danh mục Use Case tổng thể của hệ thống iCareX}\label{tab:uc-list}\\
+\toprule ID & Tên Use Case & Phân rã thao tác chính & Tác nhân & FR & Ưu tiên\\\midrule\endfirsthead
+\toprule ID & Tên Use Case & Phân rã thao tác chính & Tác nhân & FR & Ưu tiên\\\midrule\endhead
+UC01 & Tài khoản \& Bảo mật & .1 Đăng ký; .2 Xác thực email; .3 Đăng nhập \& khôi phục phiên; .4 Đăng xuất; .5 Quên/đặt lại mật khẩu & Khách, Thành viên & FR01, FR13 & Cao\\
+UC02 & Quản lý xe & .1 Thêm xe mới; .2 Sửa thông tin \& ODO gốc; .3 Lưu trữ/khôi phục xe & Owner, Manager & FR02 & Cao\\
+UC03 & Quản lý ODO & .1 Ghi ODO thủ công; .2 Sửa/xóa ODO thủ công & Owner, Manager, Contributor & FR03 & Cao\\
+UC04 & Nhật ký nhiên liệu & .1 Ghi đổ nhiên liệu; .2 Sửa/xóa bản ghi nhiên liệu & Owner, Manager, Contributor & FR04 & Cao\\
+UC05 & Dịch vụ nhiều dòng & .1 Ghi dịch vụ 1--50 dòng; .2 Sửa/xóa dịch vụ và tính lại kỳ & Owner, Manager, Contributor & FR05, FR08 & Cao\\
+UC06 & Kế hoạch bảo dưỡng & .1 Tạo/sửa kế hoạch; .2 Tạm dừng/tiếp tục/xóa có điều kiện & Owner, Manager & FR06 & Cao\\
+UC07 & Trạng thái \& Nhắc việc & .1 Xem hạn và giải thích trạng thái; .2 Đọc hộp thư thông báo & 4 vai trò đọc xe & FR07, FR09 & Cao\\
+UC08 & Lịch sử thống nhất & .1 Tìm kiếm, lọc đa điều kiện, phân trang và mở nguồn & Thành viên đọc xe & FR10 & Cao\\
+UC09 & Dashboard \& Báo cáo & .1 Xem tổng quan; .2 Thống kê báo cáo chi phí VNĐ & Thành viên đọc xe & FR11 & Cao\\
+UC10 & Hồ sơ \& Cài đặt & .1 Sửa hồ sơ; .2 Đổi mật khẩu; .3 Cài đặt nhắc \& ODO cũ & Tài khoản xác thực & FR01, FR12 & Cao\\
+UC11 & Danh mục xe & .1 Đọc loại--hãng--dòng cascade; .2 Quản trị hãng/dòng xe & Khách, SystemAdmin & FR02 & Bổ sung\\
+UC12 & Chia sẻ \& Chuyển chủ & .1 Mời qua email; .2 Xem trước \& phản hồi mời; .3 Đổi vai trò/thu hồi; .4 Chuyển quyền sở hữu hai bước & Owner, Manager, Người nhận & FR14 & Cao\\\bottomrule
 \end{longtable}\end{smalltable}
 
-\section{Sơ đồ use case tổng quát và phân hệ}
-\diagram{uc-overall.tex}{Use case tổng thể: actor ngoài ranh giới, các chức năng trong iCareX}{uc-overall}
-Khách thực hiện đăng ký và đăng nhập. Chủ xe sử dụng các chức năng quản lý dữ liệu cá nhân, còn quản trị danh mục duy trì thông tin loại xe, hãng và dòng xe.
-\diagram{uc-vehicle.tex}{Use case xe/ODO; kiểm tra chuỗi là hành vi bắt buộc khi ghi reading}{uc-vehicle}
-\diagram{uc-records.tex}{Use case hoạt động: liên kết completion mở rộng việc ghi dịch vụ}{uc-records}
-Liên kết completion là tùy chọn tại extension point chọn hạng mục Maintenance; mũi tên extend đi từ hành vi tùy chọn về ghi dịch vụ. Khi không chọn plan, dịch vụ vẫn ghi lịch sử và chi phí. Transaction là hành vi nội bộ bắt buộc của việc ghi dịch vụ trong thiết kế đích.
-\diagram{uc-plans.tex}{Use case kế hoạch/nhắc: đọc nhắc độc lập với ghi việc đã làm}{uc-plans}
+\section{Sơ đồ Use Case tổng quát và các phân hệ}
+Hình~\ref{fig:uc-overall} thể hiện tổng quan ranh giới 12 nhóm chức năng của iCareX; các Hình~\ref{fig:uc-auth-sharing}--\ref{fig:uc-plans} phân rã chi tiết từng phân hệ nghiệp vụ kèm quan hệ bắt buộc (\code{<<include>>}) và mở rộng tùy chọn (\code{<<extend>>}).
+
+\diagram{uc-overall.tex}{Sơ đồ Use Case tổng quát: các tác nhân và 12 nhóm chức năng trong ranh giới iCareX}{uc-overall}
+\diagram{uc-auth-sharing.tex}{Sơ đồ Use Case phân hệ Tài khoản, Bảo mật email và Chia sẻ phương tiện}{uc-auth-sharing}
+\diagram{uc-vehicle.tex}{Sơ đồ Use Case phân hệ Quản lý phương tiện và chỉ số ODO}{uc-vehicle}
+\diagram{uc-records.tex}{Sơ đồ Use Case phân hệ Ghi nhận nhiên liệu và dịch vụ nhiều hạng mục}{uc-records}
+\diagram{uc-plans.tex}{Sơ đồ Use Case phân hệ Kế hoạch bảo dưỡng, Nhắc việc và Báo cáo}{uc-plans}
 
 \section{Yêu cầu chức năng}
-\begin{smalltable}\begin{longtable}{L{1.2cm}L{3.1cm}L{10.3cm}}
-\caption{Yêu cầu chức năng và điều kiện hoàn thành}\label{tab:fr}\\
-\toprule Mã & Nhóm & Hành vi yêu cầu\\\midrule\endfirsthead
-\toprule Mã & Nhóm & Hành vi yêu cầu\\\midrule\endhead
-FR01 & Tài khoản & Đăng ký không tự login; phiên riêng; logout thu hồi; xem/sửa tên, email chỉ đọc; đổi password cần password cũ và thu hồi phiên.\\
-FR02 & Phương tiện & Thêm/xem/sửa; archive/restore giữ lịch sử. Chọn model thuộc brand/type active; plate unique theo owner kể cả archive.\\
-FR03 & ODO & Thêm/sửa/xóa manual; giữ chuỗi theo ngày; reading từ nguồn phải sửa qua nguồn; current ODO không lùi khi nhập quá khứ.\\
-FR04 & Nhiên liệu & Ngày, ODO, lít, tiền, ghi chú; tạo có RequestId; sửa/xóa có version; nguồn và reading cùng transaction.\\
-FR05 & Dịch vụ & Ít nhất một dòng Repair/Maintenance, tổng dương; mỗi Maintenance có thể liên kết plan cùng xe. Lỗi một dòng rollback cả dịch vụ.\\
-FR06 & Kế hoạch & Time/Distance/Either; baseline có ý nghĩa rõ, chu kỳ/ngưỡng; pause/resume; chỉ xóa nếu chưa completion.\\
-FR07 & Trạng thái & Unknown/NotDue/Soon/Due/Overdue; reason, ngày/km còn lại, ngày cập nhật ODO và cờ dữ liệu cũ.\\
-FR08 & Completion & Chỉ dòng Maintenance liên kết mới chuyển kỳ; sửa/xóa phải tìm latest hợp lệ còn lại; không cộng chi phí hai lần.\\
-FR09 & Notification & Inbox DB, đọc, badge, Superseded; unique plan/kỳ/mức; worker startup/định kỳ; browser permission fallback.\\
-FR10 & Lịch sử & Lọc xe/ngày/loại/từ khóa, phân trang ổn định; một nguồn không thành hai hoạt động do reading tự sinh.\\
-FR11 & Tổng hợp & Dashboard và báo cáo chung filter; fuel amount + service item amount; nhóm tháng/xe/loại; số liệu đối chiếu được.\\
-FR12 & Cài đặt / UX & Nhắc, ngưỡng ODO cũ, trạng thái loading/error/empty/conflict; responsive và thao tác bàn phím.\\\bottomrule
+Bảng~\ref{tab:fr} tóm tắt 14 nhóm yêu cầu chức năng (FR01--FR14) làm cơ sở đối chiếu giữa Use Case và kiểm thử tại Chương~\ref{chap:testing}.
+
+\begin{smalltable}\begin{longtable}{L{1.15cm}L{3.0cm}L{9.9cm}}
+\caption{Danh mục yêu cầu chức năng (FR01--FR14) và điều kiện hoàn thành}\label{tab:fr}\\
+\toprule Mã & Nhóm chức năng & Mô tả yêu cầu cốt lõi\\\midrule\endfirsthead
+\toprule Mã & Nhóm chức năng & Mô tả yêu cầu cốt lõi\\\midrule\endhead
+FR01 & Tài khoản \& Phiên & Đăng ký giao dịch đồng bộ (chưa cấp phiên); đăng nhập cookie \code{HttpOnly} + phiên DB; đăng xuất thu hồi phiên; sửa họ tên/SĐT (email chỉ đọc); đổi mật khẩu thu hồi toàn bộ phiên.\\
+FR02 & Quản lý phương tiện & CRUD xe theo danh mục 3 tầng, biển số chuẩn hóa duy nhất theo tài khoản gốc; lưu trữ/khôi phục mềm bảo toàn trọn vẹn lịch sử.\\
+FR03 & Chuỗi ODO thủ công & CRUD ODO thủ công bảo đảm tăng không giảm theo ngày VN; chặn sửa/xóa trực tiếp reading sinh từ nhiên liệu/dịch vụ; chèn quá khứ không làm tụt \code{CurrentOdo}.\\
+FR04 & Nhật ký nhiên liệu & CRUD lần đổ xăng (lít $\le 3$ số lẻ, VNĐ nguyên dương) kèm \code{RequestId} chống trùng và \code{Version}; cập nhật đồng bộ reading nguồn.\\
+FR05 & Dịch vụ nhiều dòng & Hóa đơn 1--50 hạng mục (\code{Repair}/\code{Maintenance}), tổng dương $\le 10$ tỷ VNĐ; gắn kế hoạch cho dòng \code{Maintenance}; lỗi một dòng hoàn tác toàn bộ.\\
+FR06 & Kế hoạch bảo dưỡng & Cấu hình 3 chế độ (\code{Time}/\code{Distance}/\code{Either}), mốc ban đầu (\code{LAST\_SERVICE}/\code{TRACKING\_START}); tạm dừng/tiếp tục; chỉ xóa nếu chưa có lịch sử hoàn thành.\\
+FR07 & Đánh giá trạng thái & Tính 5 trạng thái (\code{Unknown}, \code{NotDue}, \code{Soon}, \code{Due}, \code{Overdue}) kèm lý do, ngày/km còn lại và cờ cảnh báo ODO cũ.\\
+FR08 & Chuyển kỳ (Completion) & Chỉ dòng \code{Maintenance} gắn kế hoạch hợp lệ mới chuyển kỳ; sửa/xóa hóa đơn quét lại toàn bộ kế hoạch liên quan để tìm mốc mới nhất hợp lệ.\\
+FR09 & Hộp thư \& Worker & Lưu thông báo vào DB, phân biệt đã đọc với \code{Superseded}, đếm huy hiệu chưa đọc; worker nền chạy lúc khởi động và định kỳ chống trùng theo kỳ/mức.\\
+FR10 & Lịch sử thống nhất & Lọc theo xe, khoảng ngày, loại hoạt động, từ khóa và phân trang ổn định; không hiển thị lặp reading nguồn của nhiên liệu/dịch vụ.\\
+FR11 & Dashboard \& Báo cáo & Thống kê theo xe, khoảng ngày \code{[From, To]}, nhóm chi phí và tùy chọn xe lưu trữ; đồng nhất số tổng giữa thẻ, bảng và biểu đồ.\\
+FR12 & Cài đặt \& UX & Bật/tắt nhắc và cấu hình \code{StaleOdoDays} (mặc định 30); phân biệt loading/empty/error/conflict; responsive 3 kích thước và điều hướng bàn phím.\\
+FR13 & Xác thực email \& Khôi phục & Tài khoản mới ở trạng thái chờ xác thực (\code{PendingVerification}) cho tới khi xác nhận token SHA-256 1 giờ; gửi lại thư/quên mật khẩu có rate limit và trả \code{202} chống dò email.\\
+FR14 & Chia sẻ xe \& Chuyển chủ & RBAC 4 vai trò theo từng xe; mời email qua token 7 ngày; đổi vai trò/thu hồi mềm giữ nguyên lịch sử; chuyển quyền sở hữu hai bước có xác nhận người nhận.\\\bottomrule
 \end{longtable}\end{smalltable}
 
-\subsection{Tiền điều kiện và hậu điều kiện chung}
-Các thao tác dữ liệu lấy account từ phiên server và kiểm tra quan hệ owner/vehicle; không dùng accountId trong payload làm nguồn phân quyền. Xe archived chỉ đọc. Query không thay dữ liệu nghiệp vụ. Thành công mutation chỉ được báo sau commit; lỗi phải giữ bản ghi nhất quán. Validation phía UI hỗ trợ trải nghiệm, không thay kiểm tra server. Version cũ trả 409 để tải lại; form đang nhập được giữ khi lỗi mạng, không báo lưu thành công từ dữ liệu trong memory.
+Mọi yêu cầu nghiệp vụ đều tuân thủ ba bất biến nền: (1) Danh tính tác nhân (\code{ActorUserId}) luôn lấy từ phiên máy chủ, không nhận từ body client; (2) Xe \code{Archived} khóa mọi thao tác ghi trừ khôi phục của \code{Owner}, còn \code{Contributor} chỉ sửa/xóa bản ghi do chính mình tạo; và (3) UI giữ lại dữ liệu đang nhập khi lỗi mạng hoặc \code{409 Conflict}.
 
-\subsection{Đặc tả chi tiết từng thao tác}
-Mỗi bảng use case trình bày tác nhân, điều kiện bắt đầu, luồng xử lý, ngoại lệ và kết quả mong đợi. Các mã AT liên kết use case với tiêu chí nghiệm thu tương ứng.
+\subsection{Đặc tả chi tiết 30 Use Case}
+Phần dưới đây trình bày gọn các đặc tả của 30 thao tác Use Case tương ứng 12 nhóm trong Bảng~\ref{tab:uc-list} để đội phát triển và kiểm thử đối chiếu trực tiếp.
+
 \input{chapters/02-usecase-details}
 
-\section{Quy tắc nghiệp vụ}\label{sec:business-rules}
-\subsection{BR01 -- Quyền sở hữu}
-Account là từ claim đã xác thực. Mọi lookup theo tài nguyên riêng có điều kiện owner; activity, reading, plan và từng item liên kết phải cùng xe. ID tồn tại ở tài khoản khác trả 404 như không tồn tại, không trả tên xe hoặc metadata. Catalog dùng chung có scope khác; Admin catalog không được bỏ kiểm tra owner ở API xe.
-\subsection{BR02 -- Ngày và chuỗi ODO}
-Ngày nghiệp vụ không sau ngày hiện tại Việt Nam, độc lập timezone OS. Timestamp audit dùng UTC. Số km được ghi bằng số nguyên không âm; chuỗi tăng không giảm giữa các ngày; cùng ngày cho bằng nhau và sắp ODO tăng, thêm ID để ổn định. Khi chèn/sửa, loại chính reading đang sửa rồi kiểm tra max ngày trước và min ngày sau. Current ODO là ODO lớn nhất ở ngày mới nhất; với chuỗi hợp lệ không giảm, cũng bằng max toàn chuỗi và baseline.
+\section{Hệ thống quy tắc nghiệp vụ cốt lõi}\label{sec:business-rules}
 
-Baseline xe không xóa bằng endpoint manual; đổi qua sửa xe và kiểm tra toàn chuỗi. Xóa reading max làm current ODO giảm về reading còn lại nếu hợp lệ. Fuel/service reading chỉ sửa/xóa qua nguồn.
-\subsection{BR03 -- Baseline và cấu hình plan}
-Time cần ngày baseline, chu kỳ tháng nguyên dương và ngưỡng ngày không âm. Distance cần baseline ODO, chu kỳ km nguyên dương và ngưỡng km không âm. Either cần cả hai. Baseline phân biệt ``lần bảo dưỡng đã biết'' với ``bắt đầu theo dõi''; không tạo chi phí giả. Ngày không tương lai; ODO không vượt current và phải phù hợp lịch sử.
+\subsection{BR01 -- Quyền theo phương tiện và chống dò ID}
+Quyền dựa trên bản ghi \code{VehicleMember} chưa thu hồi (\code{RevokedAtUtc IS NULL}) trên chính \code{VehicleId}. Người ngoài cuộc hoặc đã bị thu hồi nhận \code{404 Not Found} để chống dò mã xe; thành viên thiếu quyền nhận \code{403 Forbidden}. Mọi bản ghi con phải trùng \code{VehicleId} và được kiểm quyền lại bên trong khóa giao dịch ghi.
 
-Ngưỡng km không vượt chu kỳ km. Ngưỡng ngày không vượt độ dài kỳ tương ứng tính theo tháng lịch; nếu đổi baseline/chu kỳ khiến ngưỡng không phù hợp phải báo lỗi, không silently clamp. Đối với chiều không dùng, field phải null/absent theo kiểu kế hoạch, tránh giữ giá trị ẩn ảnh hưởng evaluator.
-\subsection{BR04 -- Hạn và mốc hoàn thành}
-Chọn completion hợp lệ mới nhất theo ngày của plan; chưa có thì dùng baseline. Hạn ngày = ngày mốc cộng số tháng lịch, ngày cuối tháng chặn về ngày hợp lệ. Hạn ODO = ODO mốc + chu kỳ km. Không liên kết completion trước baseline ở chiều cấu hình. Dịch vụ cũ vẫn có thể lưu không liên kết. Không có hai completion của một plan cùng ngày; ràng buộc này được kiểm tra khi lưu dữ liệu.
-\subsection{BR05 -- Trạng thái có thể giải thích}
-Từng chiều dùng thứ tự: vượt hạn là Overdue; bằng hạn là Due; chưa đến nhưng còn trong ngưỡng là Soon; xa hơn là NotDue; thiếu dữ liệu là Unknown. Either ưu tiên Overdue $>$ Due $>$ Soon $>$ NotDue. Nếu thiếu một chiều, chiều còn lại Soon/Due/Overdue đủ để kết luận mức cần chú ý; nếu chỉ NotDue thì kết quả Unknown kèm lý do thiếu. Pause, archive và ODO cũ là các cờ riêng. Không coi ODO cũ là chứng cứ xe vẫn chưa đến hạn.
-\subsection{BR06 -- Tính lại sau sửa/xóa}
-Chỉ Maintenance có plan mới chuyển kỳ. Repair hoặc Maintenance không liên kết chỉ đóng góp lịch sử/chi phí. Sửa/xóa dịch vụ tìm lại latest completion của toàn bộ plan bị ảnh hưởng, gồm cả plan bị bỏ liên kết. Không lấy bản vừa sửa làm mốc chỉ vì nó được gửi gần nhất. Thay nguồn, reading, kỳ và notification phải nhất quán trong transaction; lỗi rollback.
-\subsection{BR07 -- Tiền và báo cáo}
-Tiền được ghi bằng VNĐ nguyên dưới dạng decimal/numeric; fuel amount dương, liters dương tối đa ba số lẻ. Dịch vụ có ít nhất một item, mỗi tiền không âm và tổng dương. Tổng bằng fuel amount cộng từng service item amount; không cộng thêm header total. Khoảng ngày bao gồm hai đầu; from $>$ to bị từ chối. Mặc định loại archive, có tùy chọn đưa vào. Biểu đồ, bảng và số tổng lấy cùng tập dữ liệu.
-\subsection{BR08 -- Vòng đời nhắc}
-Tối đa một notification cho plan/kỳ/mức. Kỳ định danh bằng mốc baseline/completion ổn định, không dùng tên plan hoặc thời điểm quét. Đổi tên/đọc không tạo kỳ. Nhắc cũ Superseded không tính badge. Pause/archive/tắt nhắc dừng tạo nhắc chủ động; resume/restore/bật lại đánh giá hiện hành. Đọc không hoàn thành plan.
+\subsection{BR02 -- Ngày nghiệp vụ Việt Nam và tính đơn điệu chuỗi ODO}
+Ngày nghiệp vụ không vượt quá hôm nay theo múi giờ \code{Asia/Ho\_Chi\_Minh} (dấu vết hệ thống lưu UTC). Tại ngày $d$, giá trị ODO mới phải nằm giữa ODO lớn nhất của các ngày $< d$ và nhỏ nhất của các ngày $> d$ (loại trừ chính dòng đang sửa); cùng một ngày được trùng ODO và sắp xếp theo \code{(Date, Odo, Id)}. \code{CurrentOdo} lấy giá trị lớn nhất giữa ODO gốc và toàn bộ reading còn lại; xóa reading lớn nhất sẽ tự lùi \code{CurrentOdo}. Reading sinh từ nhiên liệu/dịch vụ chỉ sửa được qua bản ghi nguồn.
 
-Khi cùng một thông báo được kích hoạt lại, hệ thống giữ trạng thái đã đọc. Nếu kế hoạch chuyển sang mức cần chú ý cao hơn, hệ thống tạo thông báo cho mức mới và đánh dấu chưa đọc. Thông báo trình duyệt chỉ được phát khi có thay đổi phù hợp và người dùng đã cấp quyền.
-\subsection{BR09 -- Retry và cạnh tranh}
-Fuel/service create có RequestId theo owner; cùng ID và canonical payload trả tài nguyên đã tạo, payload khác trả 409. Kiểm tra replay trước điều kiện version để retry thành công không thành stale error. Khóa yêu cầu được lưu cùng kết quả của giao dịch để hỗ trợ việc thử lại sau khi mất kết nối. Thời gian lưu khóa được quy định trong hợp đồng của từng chức năng.
+\subsection{BR03 -- Mốc ban đầu và cấu hình kế hoạch bảo dưỡng}
+Chế độ \code{Time} yêu cầu ngày mốc, chu kỳ 1--120 tháng và ngưỡng ngày $\ge 0$; \code{Distance} yêu cầu ODO mốc, chu kỳ 1--1.000.000 km và ngưỡng km $\ge 0$; \code{Either} cần cả hai chiều. Hai loại mốc ban đầu \code{LAST\_SERVICE} và \code{TRACKING\_START} tuyệt đối không tự tạo hóa đơn chi phí giả. Ngưỡng nhắc không vượt chu kỳ và các trường thuộc chiều không dùng phải đặt \code{NULL}.
 
-Update/delete có version. Mutation ảnh hưởng chuỗi và kỳ cần guard cấp xe trong transaction bằng concurrency token của xe hoặc cơ chế khóa phù hợp. Version từng reading chỉ chống ghi đè cùng reading, chưa ngăn hai create khác ID tạo chuỗi sai. Mức isolation/locking phải được kiểm thử bằng hai DbContext/connection thật.
+\subsection{BR04 -- Tính hạn tiếp theo và mốc hoàn thành hợp lệ}
+Hạn tính từ bản ghi hoàn thành (\emph{completion}) hợp lệ có ngày nghiệp vụ mới nhất, hoặc từ mốc ban đầu nếu chưa từng hoàn thành. Cộng tháng lịch bảo toàn ngày cuối tháng (31/01 + 1 tháng $\rightarrow$ 28/02 hoặc 29/02). Hệ thống cấm gắn completion trước mốc ban đầu và mỗi kế hoạch chỉ có tối đa một completion trong cùng ngày.
 
-\section{Validation và hợp đồng dữ liệu đầu vào}
-Các trường dữ liệu được kiểm tra ở máy chủ trước khi lưu. Biểu mẫu hiển thị lỗi tại trường liên quan và giữ nội dung đã nhập để người dùng sửa lại.
-\begin{smalltable}\begin{longtable}{L{2.1cm}L{8.6cm}L{3.8cm}}
-\caption{Ma trận validation và phản hồi người dùng}\label{tab:validation}\\\toprule Đối tượng & Ràng buộc kiểm tra tại server & Lỗi / phục hồi\\\midrule\endfirsthead
-\toprule Đối tượng & Ràng buộc kiểm tra tại server & Lỗi / phục hồi\\\midrule\endhead
-Đăng ký & Email hợp lệ/unique; tên 2--60 ký tự; phone rỗng hoặc 10 số bắt đầu 0; password theo chính sách mật khẩu. & Lỗi theo trường, không log password; đăng ký xong đăng nhập riêng.\\
-Xe & Tên 2--60; biển số 2--20 và chuẩn hóa unique theo owner; năm 1980--2100 và danh mục loại--hãng--dòng xe còn hoạt động; ngày và số km ban đầu hợp lệ. & Giữ input; đổi type/brand phải xóa lựa chọn con không còn hợp lệ.\\
-Reading & Ngày không tương lai theo Việt Nam; ODO nguyên 0--9.999.999; phù hợp reading trước/sau; baseline và nguồn được bảo vệ. & Giải thích khoảng hợp lệ; đọc nguồn để sửa fuel/service reading.\\
-Nhiên liệu & Title 2--100; note tối đa 500; lít dương, tối đa 500, không quá ba số lẻ; VNĐ nguyên dương tối đa 10 tỷ; RequestId khi tạo. & Một payload sai không tạo nguồn/reading; không tự suy tiền từ giá thị trường.\\
-Dịch vụ & Ít nhất một item; mỗi item loại hợp lệ, có tên, tiền nguyên không âm tối đa 10 tỷ; tổng dương. Chỉ Maintenance link plan cùng xe. & Chỉ đúng dòng lỗi nhưng rollback toàn yêu cầu; không báo đã lưu một phần.\\
-Kế hoạch & Mode và meaning đóng; trường đủ theo mode; chu kỳ dương; ngưỡng không âm/không vượt kỳ; baseline tương thích lịch sử; tên unique trong xe. & Chỉ rõ field lỗi; không để giá trị ẩn của mode trước ảnh hưởng evaluator.\\
-Cài đặt & remindersEnabled là boolean; staleOdoDays nguyên dương, mặc định 30 ngày; kiểm tra phiên bản khi cập nhật. & Giữ giá trị thật khi save lỗi; phân biệt ODO cũ với ngưỡng sắp hạn.\\
-Query & from không sau to; IDs thuộc owner; loại/nhóm/page/pageSize hợp lệ. Mỗi trang mặc định 20 bản ghi, tối đa 100 bản ghi. & Giữ filter khi empty/error; lỗi tải không thành tổng 0.\\\bottomrule
+\subsection{BR05 -- Năm trạng thái bảo dưỡng có thể giải thích}
+Mức độ nghiêm trọng xếp theo \code{Overdue} ($\Delta < 0$) $>$ \code{Due} ($\Delta = 0$) $>$ \code{Soon} ($0 < \Delta \le t$) $>$ \code{NotDue} ($\Delta > t$). Ở chế độ \code{Either}, ưu tiên mức nặng hơn nếu một chiều đã cảnh báo (\code{Soon}/\code{Due}/\code{Overdue}), còn nếu chiều có dữ liệu mới chỉ \code{NotDue} mà chiều kia thiếu thì kết luận \code{Unknown}. Các cờ \code{IsPaused}, \code{IsArchived} và \code{StaleOdo} hiển thị tách biệt.
+
+\subsection{BR06 -- Tính lại đồng bộ khi sửa hoặc xóa lịch sử}
+Chỉ hạng mục \code{Maintenance} gắn \code{PlanId} mới dịch chuyển kỳ. Khi sửa hoặc xóa hóa đơn dịch vụ, máy chủ gom tập kế hoạch gắn \emph{trước} và \emph{sau} thao tác để quét lại completion mới nhất hợp lệ cho từng kế hoạch trong cùng một transaction.
+
+\subsection{BR07 -- Tiền tệ VNĐ và công thức tổng hợp báo cáo}
+Tiền nhiên liệu và tổng dịch vụ là số nguyên VNĐ dương ($\le 10$ tỷ); số lít $> 0$, $\le 500$ và tối đa 3 số lẻ (không làm tròn ngầm). Tổng báo cáo luôn bằng $\sum \text{FuelEntry.Cost} + \sum \text{ServiceItem.Cost}$ trong khoảng \code{[From, To]} (gồm cả hai đầu), mặc định loại trừ xe lưu trữ.
+
+\subsection{BR08 -- Vòng đời thông báo nhắc việc}
+Mỗi bộ \code{(PlanId, CycleKey, Level)} chỉ sinh tối đa một thông báo cho mỗi người nhận; \code{CycleKey} bám theo mốc ban đầu hoặc completion gần nhất. Đánh dấu đã đọc chỉ đặt \code{ReadAtUtc}; thông báo chuyển kỳ/mức được gán \code{SupersededAtUtc} và loại khỏi huy hiệu chưa đọc.
+
+\subsection{BR09 -- Idempotency và kiểm soát đồng thời}
+Tạo nhiên liệu/dịch vụ kèm \code{RequestId} (UUID): máy chủ dùng \code{pg\_advisory\_xact\_lock} trên \code{(ActorUserId, RequestId)} kết hợp bảng \code{idempotency\_records} để phát lại kết quả nếu trùng payload + xe, hoặc trả \code{409 Conflict} nếu sai khác. Sửa/xóa kiểm tra \code{Version}; mọi ghi nhận ODO, thành viên và lời mời đều khóa hàng \code{vehicles ... FOR UPDATE} và kiểm lại quyền sau khi lấy khóa.
+
+\subsection{BR10 -- Xác thực email, khôi phục mật khẩu và giới hạn tần suất}
+Tài khoản mới ở trạng thái \code{PendingVerification} tới khi xác nhận token SHA-256 1 giờ (tiêu thụ một lần dưới khóa hàng user). Nếu SMTP gián đoạn lúc đăng ký, vẫn tạo tài khoản (\code{201} kèm \code{verificationEmailSent=false}) để gửi lại sau. Nhóm API auth/invite giới hạn 20 req/phút/IP.
+
+\subsection{BR11 -- Chia sẻ 4 vai trò và chuyển chủ hai bước}
+Mỗi xe luôn có \textbf{đúng một Owner hoạt động} (bảo đảm bởi partial unique index và deferred constraint trigger). Lời mời dùng token 32B lưu SHA-256, hạn 7 ngày, chỉ nhận vai trò \code{Manager}/\code{Contributor}/\code{Viewer} và cần người nhận đăng nhập đúng email bấm \code{POST /accept}. Chuyển quyền sở hữu là quy trình hai bước: Owner khởi tạo và quyền chỉ chuyển kèm \code{AuditLog} khi người nhận xác nhận đồng ý.
+
+\section{Ma trận kiểm tra hợp lệ dữ liệu đầu vào}
+Mọi ràng buộc ở Bảng~\ref{tab:validation} được kiểm tra tại máy chủ (và kiểm tra sớm qua React Hook Form/Zod); DTO bật \code{JsonUnmappedMemberHandling.Disallow} để từ chối trường lạ.
+
+\begin{smalltable}\begin{longtable}{L{2.2cm}L{8.5cm}L{3.9cm}}
+\caption{Ma trận kiểm tra dữ liệu đầu vào (Validation Matrix)}\label{tab:validation}\\
+\toprule Đối tượng & Ràng buộc kiểm tra tại máy chủ & Phản hồi lỗi / phục hồi\\\midrule\endfirsthead
+\toprule Đối tượng & Ràng buộc kiểm tra tại máy chủ & Phản hồi lỗi / phục hồi\\\midrule\endhead
+Đăng ký \& Hồ sơ & Email hợp lệ, duy nhất; tên 2--60 ký tự; SĐT rỗng hoặc 10 số bắt đầu \code{0}; mật khẩu $\ge 12$ ký tự (hoa/thường/số/đặc biệt). & 400 theo trường hoặc 409 trùng email; không ghi mật khẩu vào log.\\
+Phương tiện & 9 enum \code{VehicleType}, 11 enum \code{FuelType}, 3 \code{OdometerUnit}; hãng/dòng active; tên $\le 150$, biển số $\le 30$ (duy nhất theo tài khoản gốc); năm 1..hiện tại+1; ODO gốc $\ge 0$ ($\le 2$ lẻ); VIN $\le 50$; giá $\ge 0$. & Giữ form; đổi loại/hãng xóa lựa chọn con không khớp; giữ danh mục cũ khi sửa xe.\\
+ODO thủ công & Ngày $\le$ hôm nay (VN); ODO $0..9.999.999.999,99$ không phá thứ tự trước/sau; không sửa reading tự sinh. & Báo rõ khoảng ODO hợp lệ; dẫn về bản ghi nguồn nếu là reading nguồn.\\
+Nhiên liệu & \code{RequestId} UUID; ngày và chuỗi ODO hợp lệ; lít $>0, \le 500$ ($\le 3$ lẻ); tiền VNĐ nguyên dương $\le 10$ tỷ; ghi chú $\le 500$. & 400 nếu sai precision (không làm tròn ngầm); 409 nếu trùng key khác payload.\\
+Dịch vụ nhiều dòng & \code{RequestId} UUID; 1--50 items (\code{Repair}/\code{Maintenance}), tiêu đề 2--100, tiền $\ge 0$; tổng đơn $>0, \le 10$ tỷ VNĐ; \code{PlanId} chỉ gắn \code{Maintenance} cùng xe. & Chỉ rõ dòng lỗi nhưng hoàn tác 100\% transaction; tổng do server cộng lại.\\
+Kế hoạch bảo dưỡng & Tên 2--100 duy nhất trong xe; đủ trường theo mode (ngoài mode phải null); chu kỳ $> 0$; $0 \le$ ngưỡng $\le$ chu kỳ; mốc hợp lịch sử. & Tự ẩn và xóa giá trị ngoài chế độ đang chọn trên UI.\\
+Lời mời chia sẻ xe & Email hợp lệ; vai trò khác \code{Owner}; chưa là member active/chưa có mời \code{Pending}; resend cooldown 60 giây. & 409 trùng/đang chờ; 410 hết hạn 7 ngày; 403 sai email nhận.\\
+Cài đặt \& Truy vấn & \code{RemindersEnabled} boolean; \code{StaleOdoDays} nguyên dương; lọc ngày \code{From <= To}; \code{PageSize} 1--100 (mặc định 20). & Giữ nguyên bộ lọc khi rỗng hoặc lỗi tải, không gán 0 giả.\\\bottomrule
 \end{longtable}\end{smalltable}
-Ngày nghiệp vụ dùng \code{YYYY-MM-DD}; timestamp kỹ thuật UTC; JSON camelCase. Không nhận owner từ payload làm quyền truy cập. Số lẻ vượt precision bị từ chối, không âm thầm làm tròn.
 
 \section{Yêu cầu phi chức năng}
-Bên cạnh chức năng nghiệp vụ, nhóm xác định các yêu cầu về bảo mật, tính toàn vẹn, khả năng sử dụng và vận hành. Các tiêu chí sau là cơ sở xây dựng bài kiểm tra nghiệm thu.
-\begin{smalltable}\begin{longtable}{L{1.3cm}L{3cm}L{6.2cm}L{4cm}}
-\caption{NFR và phương pháp chứng minh}\label{tab:nfr}\\\toprule Mã & Thuộc tính & Tiêu chí có thể kiểm tra & Minh chứng cần có\\\midrule\endfirsthead
-\toprule Mã & Thuộc tính & Tiêu chí có thể kiểm tra & Minh chứng cần có\\\midrule\endhead
-NFR01 & Auth/ownership & Chưa auth: 401. Hai user không xem/sửa/xóa/link chéo ở mọi API dữ liệu riêng. & HTTP integration bằng A/B và DB assert.\\
-NFR02 & Bảo mật web & Theo DEC07: cookie HttpOnly và Secure trên HTTPS; phiên lưu DB, kiểm tra hết hạn và thu hồi; CSRF bảo vệ mọi thao tác thay đổi dữ liệu. & AT16; kiểm thuộc tính cookie, CSRF, đăng xuất, hết hạn và đổi mật khẩu.\\
-NFR03 & Toàn vẹn & FK/unique/check, rollback, idempotency và 409 version; không dữ liệu một phần. & PostgreSQL riêng; fault injection và concurrent writes.\\
-NFR04 & Khả dụng UI & 360/768/1440px; keyboard/focus/label; trạng thái có chữ; không tràn toàn trang. & Checklist trình duyệt, ảnh và ghi nhận thao tác.\\
-NFR05 & Hiệu năng & 10.000 hoạt động, 10 user đồng thời; p95 danh sách/báo cáo không quá 1 giây sau warmup. & Script tải, dữ liệu seed, raw samples, máy và DB/network.\\
-NFR06 & Nhắc / phục hồi & Khi server bình thường, tạo nhắc thời gian trong 120 giây; tab active nhận trong 60 giây tiếp; restart không trùng/mất. & Controlled clock, worker logs và DB unique assertions.\\
-NFR07 & Bảo trì & Các tầng tuân thủ hướng phụ thuộc; quy tắc nghiệp vụ có thể kiểm thử độc lập; quy trình build và kiểm tra được thống nhất. & Kết quả kiểm tra kiến trúc và các bước build, test.\\
-NFR08 & Tái lập / bền vững & Checkout sạch, migration rõ ràng, restart giữ dữ liệu, restore trên DB riêng. & Runbook, log cài đặt/build và backup/restore drill.\\
-NFR09 & Độ đúng & Cuối tháng/năm nhuận/VN date, tiền/ODO, ngày biên và sửa lịch sử cho kết quả đúng. & Test vectors có expected tính tay.\\
-NFR10 & Quan sát / lỗi & ProblemDetails có code/traceId trong phản hồi lỗi; log không secret; ready phản ánh DB, worker hồi phục vòng sau. & Gây lỗi có kiểm soát, đối chiếu response/log/health.\\\bottomrule
+Bảng~\ref{tab:nfr} xác định 10 yêu cầu phi chức năng cốt lõi kèm tiêu chí định lượng và phương pháp kiểm chứng.
+
+\begin{smalltable}\begin{longtable}{L{1.2cm}L{2.7cm}L{6.4cm}L{4.3cm}}
+\caption{Danh mục yêu cầu phi chức năng (NFR01--NFR10) và phương pháp kiểm chứng}\label{tab:nfr}\\
+\toprule Mã & Thuộc tính & Tiêu chí có thể kiểm chứng & Phương pháp chứng minh\\\midrule\endfirsthead
+\toprule Mã & Thuộc tính & Tiêu chí có thể kiểm chứng & Phương pháp chứng minh\\\midrule\endhead
+NFR01 & Xác thực \& Phân quyền & Thiếu phiên trả \code{401}; chưa verify email nhận \code{403}; đúng ma trận 29 quyền/xe; ngoài phạm vi trả \code{404}. & Host/Integration test cho 4 vai trò và Outsider.\\
+NFR02 & Bảo mật web & Cookie \code{HttpOnly}, \code{SameSite=Lax}, \code{Secure}; CSRF cho mọi ghi; hash SHA-256 token 1h/7d; \code{no-store}; 20 req/phút/IP. & Kiểm thử thuộc tính cookie, CSRF, phát lại token và rate limit.\\
+NFR03 & Toàn vẹn dữ liệu & Khóa ngoại ghép, 1 Owner/xe, transaction nguyên tử, idempotency \code{RequestId} và concurrency \code{Version} (\code{409}). & PostgreSQL Testcontainers với 2 kết nối song song và chèn lỗi.\\
+NFR04 & Khả dụng UI & Không tràn ngang tại 360/768/1440 px; điều hướng bàn phím rõ focus; nhãn trạng thái kèm icon + chữ Việt. & Kiểm tra trình duyệt 3 kích thước và checklist tiếp cận.\\
+NFR05 & Hiệu năng truy vấn & Với 10.000 hoạt động và 10 người dùng đồng thời, p95 API lịch sử và báo cáo $\le 1$ giây sau warmup. & Đo tải (load test) kèm log phần cứng và số câu SQL.\\
+NFR06 & Nhắc việc \& Phục hồi & Worker tạo nhắc $\le 120$ giây; tab mở cập nhật $\le 60$ giây tiếp theo; restart không mất/nhân đôi nhắc. & Controlled clock test và ràng buộc duy nhất DB.\\
+NFR07 & Kiến trúc \& Hợp đồng & Clean Architecture (\code{Domain}/\code{Shared} thuần); schema C\# và TypeScript khớp 100\%. & Architecture UnitTests và \code{generate\_typescript.py --check}.\\
+NFR08 & Tái lập \& Bền vững & Build sạch, migration chủ động (không tự chạy startup), khôi phục đầy đủ từ bản sao lưu DB. & Diễn tập checkout, migration và backup/restore riêng.\\
+NFR09 & Độ chính xác & Đúng ngày 28/02, 29/02, múi giờ VN, phép cộng nguyên VNĐ, biên ngày \code{[From, To]} và quét lại mốc quá khứ. & Vector Unit Test đối chiếu kết quả tính tay.\\
+NFR10 & Khả năng quan sát & Lỗi chuẩn \code{ProblemDetails} kèm \code{traceId}; Serilog không lộ bí mật; \code{/health/ready} báo \code{503} khi mất DB; worker tự hồi phục. & Gây lỗi DB/worker có kiểm soát và kiểm tra log/health.\\\bottomrule
 \end{longtable}\end{smalltable}

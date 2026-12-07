@@ -1,41 +1,34 @@
-\chapter{Kiểm thử}\label{chap:testing}
-\section{Mục tiêu và phạm vi}
-Nhóm xây dựng kế hoạch kiểm thử để đánh giá các chức năng của iCareX và phát hiện những tình huống có thể làm sai dữ liệu. Trọng tâm gồm quyền truy cập theo tài khoản, tính đúng của chuỗi số km, cách tổng hợp chi phí và việc chuyển kỳ bảo dưỡng sau khi thay đổi lịch sử.
+\chapter{Kế hoạch và kết quả kiểm thử}\label{chap:testing}
 
-Kiểm thử đơn vị tập trung vào các quy tắc có thể đánh giá độc lập, như kiểm tra số km và tính hạn theo tháng. Kiểm thử API xem xét xác thực, CSRF, dữ liệu đầu vào và mã phản hồi. Kiểm thử tích hợp sử dụng PostgreSQL để kiểm tra quan hệ dữ liệu, giao dịch và cập nhật đồng thời. Kiểm thử toàn trình theo dõi thao tác từ trình duyệt đến dữ liệu đã lưu.
+\section{Chiến lược, dữ liệu và môi trường kiểm thử}
+Hoạt động kiểm thử tập trung xác minh năm rủi ro trọng yếu: (1) Cô lập dữ liệu và phân quyền 4 vai trò/xe; (2) Tính đơn điệu chuỗi ODO dưới truy cập đồng thời; (3) Idempotency \code{RequestId} và tổng hợp VNĐ từ hai nguồn; (4) Thuật toán 5 trạng thái bảo dưỡng và tính lại khi sửa lịch sử; (5) Bảo mật cookie \code{HttpOnly} theo DEC07, CSRF, SHA-256 token và rate limit. Hệ thống được kiểm chứng ở bốn lớp:
+\begin{enumerate}
+  \item \textbf{Unit Testing (xUnit):} Kiểm các hàm thuần trong \code{Domain} (\code{GarageRules}, \code{CostRecordRules}, \code{VehiclePermissionRules}, \code{VehicleInvitationRules}) và quy tắc hướng phụ thuộc kiến trúc.
+  \item \textbf{Host API Testing (WebApplicationFactory):} Kiểm định tuyến, phiên, bắt buộc CSRF, DTO strict, mã \code{401}/\code{403}/\code{404}, \code{no-store} và \code{rate limiting}.
+  \item \textbf{PostgreSQL Integration (Testcontainers):} Kiểm migration, trigger 1 \code{Owner}/xe, \code{pg\_advisory\_xact\_lock}, rollback lỗi và tranh chấp 2 kết nối song song.
+  \item \textbf{Frontend \& Browser (Vitest + Chrome):} Kiểm helper/form RHF+Zod, luồng E2E và hiển thị ở 1440 / 768 / 360 px.
+\end{enumerate}
 
-\section{Dữ liệu và môi trường kiểm thử}
-\subsection{Bộ dữ liệu}
-Nhóm sử dụng hai tài khoản A và B để kiểm tra phân quyền. Tài khoản A có chiếc xe trong kịch bản minh họa ở chương 1, với khoản nhiên liệu 200.000 VNĐ và dịch vụ 250.000 VNĐ. Tổng tiền cần đối chiếu là 450.000 VNĐ. Các trường hợp tính ngày dùng thời điểm kiểm thử cố định để kết quả có thể lặp lại.
+Dữ liệu mẫu tách biệt gồm tài khoản A (Minh Anh --- Owner), B (Contributor), Manager, Viewer và Outsider với kịch bản chi phí \textbf{450.000 VNĐ} (200.000 xăng + 250.000 dịch vụ) cùng đồng hồ giả lập \code{IBusinessClock} cho khả năng tái lập 100\%. Các bài test chạy độc lập hoàn toàn, không dùng cơ sở dữ liệu trực tiếp để thử nghiệm phá hủy; kiểm thử cờ \code{Secure} thực hiện qua HTTPS giả lập. Các bài kiểm thử phi chức năng (hiệu năng p95 $\le 1$ giây trên 10.000 hoạt động, độ trễ worker $\le 120$ giây, serilog sạch bí mật và backup/restore DB riêng) đối chiếu trực tiếp theo tiêu chí tại Bảng~\ref{tab:nfr}.
 
-Các trường hợp bổ sung gồm ngày cuối tháng, năm nhuận, ngày trong tương lai, số km bằng nhau, lịch sử nhập bổ sung và dữ liệu không hợp lệ. Mỗi kiểm thử tích hợp sử dụng dữ liệu riêng để tránh ảnh hưởng đến kết quả của trường hợp khác.
+\section{Danh sách các trường hợp kiểm thử chi tiết}
+Bảng~\ref{tab:testcases} liệt kê đầy đủ \textbf{68 ca kiểm thử (TC01--TC68)} bao phủ 14 yêu cầu chức năng và 10 yêu cầu phi chức năng.
 
-\subsection{Điều kiện thực hiện}
-Cơ sở dữ liệu kiểm thử được tách biệt với dữ liệu đang sử dụng. Các bài kiểm tra cookie Secure được thực hiện qua HTTPS. Đối với kiểm thử hiệu năng, nhóm ghi nhận cấu hình máy, phiên bản phần mềm, số lượng bản ghi và tải đồng thời cùng kết quả đo.
-
-\section{Các trường hợp kiểm thử}
-Mỗi ca kiểm thử có mã TC, tiêu chí nghiệm thu liên quan, dữ liệu đầu vào, các bước thực hiện và kết quả mong đợi. Những ca dưới đây thuộc kế hoạch kiểm thử; kết quả thực tế được ghi nhận sau khi thực hiện, kèm trạng thái đạt, không đạt hoặc chưa thực hiện.
 \input{chapters/06-testcase-details}
 
-\section{Kiểm thử phi chức năng}
-\subsection{Hiệu năng}
-Bộ dữ liệu gồm 10.000 hoạt động và tải đồng thời 10 người dùng. Sau giai đoạn khởi động, nhóm đo thời gian phản hồi của danh sách và báo cáo. Phân vị 95 được đối chiếu với mục tiêu không quá 1 giây; số yêu cầu lỗi được thống kê riêng.
+\section{Hiện trạng kết quả kiểm thử tự động}
+Bảng~\ref{tab:test-actual} tổng hợp trung thực kết quả đã chạy trên giải pháp \code{iCareX.slnx} cùng giới hạn môi trường hiện tại (hệ thống chỉ nghiệm thu hoàn chỉnh khi toàn bộ 68 ca đều \emph{Passed} trên PostgreSQL thực tế và lỗi nghiêm trọng/cao đều có ca hồi quy kèm theo).
 
-\subsection{Độ trễ nhắc bảo dưỡng}
-Nhóm ghi thời điểm kế hoạch thỏa điều kiện nhắc, thời điểm thông báo được lưu và thời điểm xuất hiện trên trang đang mở. Mục tiêu là tạo thông báo trong 120 giây và hiển thị trên trang trong 60 giây tiếp theo khi hệ thống hoạt động bình thường. Các vòng quét lặp và lần khởi động lại phải giữ số lượng thông báo đúng theo khóa kế hoạch, kỳ và mức nhắc.
-
-\subsection{Bảo mật và quản lý phiên}
-Theo DEC07, các bài kiểm tra xác thực tập trung vào cookie HttpOnly, Secure, trạng thái phiên trong DB và CSRF. Nhóm kiểm tra yêu cầu thiếu hoặc sai CSRF token, phiên đã hết hạn, phiên đã thu hồi và thao tác đổi mật khẩu. Việc tải lại trang phải giữ đăng nhập khi phiên còn hợp lệ. Khi chuyển từ tài khoản A sang B, giao diện xóa dữ liệu tạm của tài khoản trước.
-
-Quyền truy cập được kiểm tra bằng yêu cầu API trực tiếp. Tài khoản khác không thể đọc, sửa, xóa hoặc liên kết tài nguyên ngoài phạm vi của mình. Nhật ký ứng dụng và phản hồi lỗi không chứa mật khẩu, cookie hoặc thông tin kết nối cơ sở dữ liệu.
-
-\subsection{Khả năng sử dụng}
-Nhóm kiểm tra các màn hình tại chiều rộng 360, 768 và 1440 px; thao tác bằng bàn phím; thứ tự focus; nhãn trường và thông báo lỗi. Các tình huống đang tải, chưa có dữ liệu, mất kết nối và xung đột phiên bản cần được phân biệt rõ.
-
-\subsection{Sao lưu và phục hồi}
-Trên môi trường kiểm thử, nhóm phục hồi bản sao lưu vào một cơ sở dữ liệu riêng. Kết quả được đối chiếu theo số phương tiện, số hoạt động, tổng tiền và quyền truy cập của hai tài khoản. Thời gian thực hiện được ghi nhận để đánh giá quy trình phục hồi.
-
-\section{Tiêu chí đánh giá}
-Các chức năng được chấp nhận khi luồng chính và những ngoại lệ liên quan cho kết quả đúng, không xảy ra truy cập chéo tài khoản, ghi trùng chi phí hoặc lưu dữ liệu một phần. Lỗi mất dữ liệu và sai quyền truy cập được ưu tiên xử lý trước; tiếp theo là lỗi tính hạn, số km, báo cáo và các vấn đề giao diện.
-
-Mỗi lỗi được ghi kèm dữ liệu, bước tái hiện, kết quả mong đợi và kết quả thực tế. Sau khi sửa, nhóm chạy lại ca kiểm thử liên quan và kiểm tra những chức năng chịu ảnh hưởng trước khi tổng hợp kết quả.
+\begin{smalltable}\begin{longtable}{L{2.8cm}L{3.1cm}L{2.0cm}L{3.3cm}L{3.4cm}}
+\caption{Tổng hợp kết quả kiểm thử tự động đã thực thi trên mã nguồn}\label{tab:test-actual}\\
+\toprule Hạng mục kiểm tra & Lệnh / Công cụ & Kết quả & Phạm vi & Ghi chú môi trường\\\midrule\endfirsthead
+\toprule Hạng mục kiểm tra & Lệnh / Công cụ & Kết quả & Phạm vi & Ghi chú môi trường\\\midrule\endhead
+Biên dịch .NET 10 & \code{dotnet build iCareX.slnx} & \textbf{Đạt} (0 warning) & Toàn bộ 8 dự án solution. & Không lỗi tham chiếu tầng.\\
+Unit Tests & \code{dotnet test iCareX.UnitTests} & \textbf{60 / 60 Đạt} & ODO, tính hạn, CostRecordRules, 29 quyền RBAC, kiến trúc. & Độc lập, không phụ thuộc DB.\\
+Host API Tests & \code{dotnet test ... --filter Category=Host} & \textbf{22 / 22 Đạt} & CSRF, \code{401/403/404}, DTO strict, \code{no-store}, rate limit, Fuel/Service. & \code{WebApplicationFactory} + doubles.\\
+Frontend Tests & \code{pnpm typecheck/test/build} & \textbf{27 / 27 Đạt} & Capability UI, Form RHF/Zod, \code{RequestId} retry. & Build đạt (còn cảnh báo chunk $>500$ kB).\\
+Hợp đồng DTO & \code{generate\_typescript.py --check} & \textbf{Đạt} & Toàn bộ DTO C\# và TS trong \code{iCareX.Shared}. & Khớp 100\% schema.\\
+EF Core Model & \code{scripts/check.ps1} & \textbf{Đạt} & Đối chiếu \code{GarageDbContext} và snapshot. & Không pending changes.\\
+PostgreSQL Integration & \code{dotnet test iCareX.IntegrationTests} & \textbf{Bị chặn (Blocked)} & Testcontainers Auth, RBAC, Invite race, CostRecords replay. & Chưa bật Docker daemon (\code{docker\_engine}) trên máy test.\\
+Browser Check & Chrome (1440/768/360 px) & \textbf{Đạt một phần} & Trang công khai, login/register, validation, responsive. & Chưa xong E2E full với DB và SMTP thật.\\\bottomrule
+\end{longtable}\end{smalltable}

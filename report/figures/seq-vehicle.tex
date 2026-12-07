@@ -1,10 +1,26 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box,text width=2.7cm,font=\scriptsize] (l0) at (0.0,0) {Browser};\draw[dashed,ink] (0.0,-.5) -- (0.0,-9.99);\node[box,text width=2.7cm,font=\scriptsize] (l1) at (3.3,0) {VehiclesController};\draw[dashed,ink] (3.3,-.5) -- (3.3,-9.99);\node[box,text width=2.7cm,font=\scriptsize] (l2) at (6.6,0) {VehicleService};\draw[dashed,ink] (6.6,-.5) -- (6.6,-9.99);\node[box,text width=2.7cm,font=\scriptsize] (l3) at (9.899999999999999,0) {PostgreSQL};\draw[dashed,ink] (9.899999999999999,-.5) -- (9.899999999999999,-9.99);\draw[->,ink] (0.0,-1.5699999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {1. POST vehicles + modelId} (3.3,-1.5699999999999998);\draw[->,ink] (3.3,-2.79) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {2. CreateAsync(account từ claim)} (6.6,-2.79);\draw[->,ink] (6.6,-4.01) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {3. load model/brand/type active} (9.899999999999999,-4.01);\draw[->,ink] (6.6,-5.2299999999999995) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {4. check unique owner + plate} (9.899999999999999,-5.2299999999999995);\draw[->,ink] (6.6,-6.449999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {5. SaveChanges vehicle} (9.899999999999999,-6.449999999999999);\draw[dashed,->,ink] (9.899999999999999,-7.309999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {6. saved entity} (6.6,-7.309999999999999);\draw[dashed,->,ink] (6.6,-8.529999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {7. DTO loại/hãng/dòng suy ra} (3.3,-8.529999999999998);\draw[dashed,->,ink] (3.3,-9.389999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {8. 201 Created} (0.0,-9.389999999999999);\node[box,text width=9.899999999999999cm,font=\scriptsize] at (4.949999999999999,-10.99) {Biển số trùng trong cùng tài khoản được phản hồi bằng mã 409; dữ liệu xe không hợp lệ không được lưu.};
+\begin{tikzpicture}[diagbase]
+  \node[seqhead=DiagGreenLine] (p0) at (0,0) {Trình duyệt};
+  \node[seqhead=DiagBlueLine]  (p1) at (4.2,0) {VehiclesController};
+  \node[seqhead=DiagTealLine]  (p2) at (8.4,0) {VehicleService};
+  \node[seqhead=DiagSlateLine] (p3) at (12.6,0) {PostgreSQL};
+
+  \foreach \p/\x in {p0/0,p1/4.2,p2/8.4,p3/12.6} {
+    \draw[seqlife] (\p.south) -- (\x,-9.8);
+  }
+
+  \fill[DiagBlueFill,draw=DiagBlueLine] (4.08,-1.0) rectangle (4.32,-9.2);
+  \fill[DiagTealFill,draw=DiagTealLine] (8.28,-1.7) rectangle (8.52,-8.5);
+  \fill[DiagSlateFill,draw=DiagSlateLine] (12.48,-2.4) rectangle (12.72,-7.7);
+
+  \draw[dedge] (0,-1.1) -- node[dlbl,above=2pt] {1. POST /vehicles (Type, BrandId, ModelId, Odometer, Plate...)} (4.08,-1.1);
+  \draw[dedge] (4.32,-1.8) -- node[dlbl,above=2pt] {2. CreateAsync(actorId từ phiên, request)} (8.28,-1.8);
+  \draw[dedge] (8.52,-2.5) -- node[dlbl,above=2pt] {3. Kiểm tra Brand/Model active và khớp VehicleType} (12.48,-2.5);
+  \draw[dedge] (8.52,-3.5) -- node[dlbl,above=2pt] {4. Chuẩn hóa biển số \& VIN; kiểm trùng biển số} (12.48,-3.5);
+  \draw[dedge] (8.52,-4.7) -- node[dlbl,above=2pt] {5. BEGIN; INSERT Vehicle + VehicleMember(Owner)} (12.48,-4.7);
+  \draw[dedge] (8.52,-5.8) -- node[dlbl,above=2pt] {6. INSERT AuditLog; Trigger kiểm đúng 1 Owner} (12.48,-5.8);
+  \draw[ddashed] (12.48,-7.2) -- node[dlbl,above=2pt] {7. COMMIT thành công} (8.52,-7.2);
+  \draw[ddashed] (8.28,-8.2) -- node[dlbl,above=2pt] {8. VehicleResponse (Type/Brand/Model suy ra)} (4.32,-8.2);
+  \draw[ddashed] (4.08,-9.0) -- node[dlbl,above=2pt] {9. 201 Created} (0,-9.0);
+
+  \node[seqnote,text width=12.6cm] at (6.3,-10.3) {Nếu biển số chuẩn hóa trùng trên cùng tài khoản hoặc danh mục ngừng kích hoạt, giao dịch rollback và trả \code{409} hoặc \code{400}.};
 \end{tikzpicture}

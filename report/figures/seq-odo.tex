@@ -1,10 +1,28 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box,text width=2.7cm,font=\scriptsize] (l0) at (0.0,0) {Browser};\draw[dashed,ink] (0.0,-.5) -- (0.0,-9.13);\node[box,text width=2.7cm,font=\scriptsize] (l1) at (3.3,0) {VehiclesController};\draw[dashed,ink] (3.3,-.5) -- (3.3,-9.13);\node[box,text width=2.7cm,font=\scriptsize] (l2) at (6.6,0) {VehicleService / Rules};\draw[dashed,ink] (6.6,-.5) -- (6.6,-9.13);\node[box,text width=2.7cm,font=\scriptsize] (l3) at (9.899999999999999,0) {PostgreSQL};\draw[dashed,ink] (9.899999999999999,-.5) -- (9.899999999999999,-9.13);\draw[->,ink] (0.0,-1.5699999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {1. PUT reading + version} (3.3,-1.5699999999999998);\draw[->,ink] (3.3,-2.79) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {2. owner + active + version} (6.6,-2.79);\draw[->,ink] (6.6,-4.01) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {3. load manual reading và history} (9.899999999999999,-4.01);\draw[->,ink] (6.6,-5.2299999999999995) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {4. SaveChanges với concurrency token} (9.899999999999999,-5.2299999999999995);\draw[dashed,->,ink] (9.899999999999999,-6.449999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {5. commit / concurrency failure} (6.6,-6.449999999999999);\draw[dashed,->,ink] (6.6,-7.669999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {6. DTO hoặc VehicleConflict} (3.3,-7.669999999999999);\draw[dashed,->,ink] (3.3,-8.53) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {7. 200 hoặc 409} (0.0,-8.53);\node[box,text width=9.899999999999999cm,font=\scriptsize] at (4.949999999999999,-10.13) {Kiểm tra chuỗi số km trước khi lưu. Các thao tác ghi cùng xe được kiểm soát đồng thời để giữ lịch sử nhất quán.};
+\begin{tikzpicture}[diagbase]
+  \node[seqhead=DiagGreenLine] (p0) at (0,0) {Trình duyệt};
+  \node[seqhead=DiagBlueLine]  (p1) at (4.2,0) {VehiclesController};
+  \node[seqhead=DiagTealLine]  (p2) at (8.4,0) {VehicleService / Rules};
+  \node[seqhead=DiagSlateLine] (p3) at (12.6,0) {PostgreSQL};
+
+  \foreach \p/\x in {p0/0,p1/4.2,p2/8.4,p3/12.6} {
+    \draw[seqlife] (\p.south) -- (\x,-9.6);
+  }
+
+  \fill[DiagBlueFill,draw=DiagBlueLine] (4.08,-1.0) rectangle (4.32,-9.0);
+  \fill[DiagTealFill,draw=DiagTealLine] (8.28,-1.7) rectangle (8.52,-8.3);
+  \fill[DiagSlateFill,draw=DiagSlateLine] (12.48,-2.4) rectangle (12.72,-7.6);
+
+  \draw[dedge] (0,-1.1) -- node[dlbl,above=2pt] {1. PUT /vehicles/\{id\}/odometer-readings/\{rId\} + Version} (4.08,-1.1);
+  \draw[dedge] (4.32,-1.8) -- node[dlbl,above=2pt] {2. Kiểm chính sách Owner (odometer.update)} (8.28,-1.8);
+  \draw[dedge] (8.52,-2.5) -- node[dlbl,above=2pt] {3. BEGIN; SELECT vehicle FOR UPDATE; recheck quyền} (12.48,-2.5);
+  \draw[dedge] (8.52,-3.6) -- node[dlbl,above=2pt] {4. Đọc toàn bộ readings; loại trừ chính rId đang sửa} (12.48,-3.6);
+  \draw[dedge] (8.52,-4.7) -- node[dlbl,above=2pt] {5. GarageRules kiểm ngày VN và chuỗi trước/sau} (8.52,-5.4) -- (8.52,-5.4);
+
+  \draw[seqframe] (3.1,-5.5) rectangle (13.8,-8.1);
+  \node[seqtab] at (3.1,-5.5) {alt [Chuỗi hợp lệ \& đúng Version]};
+  \draw[dedge] (8.52,-6.4) -- node[dlbl,above=2pt] {6a. UPDATE reading, tăng Version, COMMIT} (12.48,-6.4);
+  \draw[DiagSlateLine,dashed] (3.1,-7.1) -- (13.8,-7.1);
+  \node[font=\sffamily\scriptsize\itshape,text=DiagRoseLine,anchor=west] at (3.3,-7.6) {[Phá chuỗi $\rightarrow$ 400] | [Sai Version / Reading nguồn $\rightarrow$ 409]};
+
+  \draw[ddashed] (4.08,-8.8) -- node[dlbl,above=2pt] {7. 200 OdometerReadingResponse (làm mới CurrentOdo)} (0,-8.8);
 \end{tikzpicture}

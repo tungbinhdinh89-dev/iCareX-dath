@@ -1,19 +1,33 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.5cm,minimum height=1.1cm,inner sep=6pt},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box] (fe) at (0,0) {React SPA\\UI, forms, Query};
-\node[box] (api) at (5,0) {API\\Controller, composition};
-\node[box] (shared) at (0,-3) {Shared\\DTO public + TypeScript\\không EF/HTTP/Identity};
-\node[box] (app) at (5,-3) {Application\\service contracts, lỗi, ports};
-\node[box] (domain) at (5,-6) {Domain\\entity, enum, rule thuần};
-\node[box] (infra) at (10,-3) {Infrastructure\\service, repository, EF};
-\draw[edge] (fe) -- node[lbl] {HTTP DTO} (api);
-\draw[edge] (fe) -- node[lbl] {generated types} (shared);
-\draw[edge] (api) -- node[lbl] {dùng DTO} (shared);
-\draw[edge] (api) -- node[lbl] {gọi interface} (app);
-\draw[edge] (app) -- node[lbl] {transport contracts} (shared);
-\draw[edge] (app) -- node[lbl] {domain contracts} (domain);
-\draw[edge] (infra) -- node[lbl] {implements ports} (app);
-\draw[edge] (infra) -- node[lbl] {entity/rules} (domain);
-\draw[edge] (api.east) -- (10,0) -- node[lbl] {đăng ký DI} (infra);
+\begin{tikzpicture}[diagbase]
+  % Khung Clean Architecture bên phải (mở rộng để đường HTTPS + DTO đi ngoài vùng Application)
+  \draw[DiagBlueLine!60,thick,rounded corners=8pt,fill=DiagBlueFill!35] (4.6,2.75) rectangle (14.8,-7.6);
+  \node[font=\sffamily\footnotesize\bfseries,text=DiagBlueLine,anchor=north west] at (4.8,2.58) {Web API \& Infrastructure (Tầng ngoài)};
+
+  \draw[DiagTealLine!70,thick,rounded corners=7pt,fill=DiagTealFill!45] (5.2,1.72) rectangle (14.2,-4.7);
+  \node[font=\sffamily\footnotesize\bfseries,text=DiagTealLine,anchor=north west] at (5.4,1.56) {Application (Giao diện dịch vụ, Ports, Ngoại lệ)};
+
+  \draw[ICGreen,thick,rounded corners=6pt,fill=ICMintPale] (5.9,0.62) rectangle (13.5,-2.6);
+  \node[font=\sffamily\footnotesize\bfseries,text=ICDarkGreen,anchor=north west] at (6.1,0.46) {Domain (Lõi nghiệp vụ thuần)};
+
+  % Nội dung từng tầng
+  \node[dgreen,text width=6.1cm,minimum height=1.3cm] (dom) at (9.7,-1.35) {\textbf{iCareX.Domain}\\Entities, Enums (VehicleType, FuelType...),\\29 Quyền RBAC, GarageRules, CostRecordRules};
+
+  \node[dnode,text width=6.6cm,minimum height=0.95cm] (app) at (9.7,-3.85) {\textbf{iCareX.Application}\\IAuthService, IVehicleService, IRecordService, IBusinessClock};
+
+  \node[dblue,text width=4.0cm,minimum height=1.15cm] (api) at (7.3,-6.35) {\textbf{iCareX.Web.Api}\\Controllers, Policy, CSRF, DI};
+  \node[dblue,text width=4.1cm,minimum height=1.15cm] (infra) at (12.1,-6.35) {\textbf{iCareX.Infrastructure}\\EF Core, Npgsql, SMTP, Worker};
+
+  % Phía Frontend và Shared
+  \node[dgreen,text width=3.3cm,minimum height=1.8cm] (fe) at (0.3,-1.35) {\textbf{React 19 SPA}\\Giao diện MUI / Astra\\TanStack Query\\RHF + Zod};
+  \node[damber,text width=3.3cm,minimum height=1.8cm] (shared) at (0.3,-6.55) {\textbf{iCareX.Shared}\\DTO C\# (record)\\Sinh tự động sang\\TypeScript (\code{@shared/*})};
+
+  % Đường phụ thuộc rõ ràng, không đè chữ hay cắt tầng
+  \draw[dedge,rounded corners=6pt] (fe.east) -- (3.25,-1.35) -- (3.25,-5.5) -- node[dlbl,above=2pt] {HTTPS + JSON DTO} (api.165);
+  \draw[dedge] (fe.south) -- node[dlbl,left=2pt] {import types} (shared.north);
+  \draw[dedge] (shared.east) -- node[dlbl,below=2pt] {dùng DTO} (api.190);
+  \draw[dedge,rounded corners=6pt] (shared.north east) -- (3.9,-5.2) -- (3.9,-3.85) -- node[dlbl,above=2pt] {contract} (app.west);
+  \draw[dedge] (infra.north) -- node[dlbl,right=2pt] {cài đặt interface} (app.south east);
+  \draw[dedge] (api.north) -- node[dlbl,left=2pt] {gọi port} (app.south west);
+  \draw[dedge] (app.north) -- (dom.south);
+  \draw[dedge] (api.east) -- node[dlbl,above=2pt] {DI} (infra.west);
 \end{tikzpicture}

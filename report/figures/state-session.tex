@@ -1,18 +1,14 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[state] (none) at (0,0) {Chưa xác thực};
-\node[state] (valid) at (5,0) {Phiên hợp lệ};
-\node[state] (revoked) at (5,-3) {Đã thu hồi};
-\node[state] (expired) at (0,-3) {Đã hết hạn};
-\draw[edge] (none) -- node[lbl] {login đúng\\lưu session} (valid);
-\draw[edge] (valid) -- node[lbl] {logout / revoke} (revoked);
-\draw[edge] (valid) -- node[lbl] {đủ 8 giờ} (expired);
-\draw[edge] (expired) -- node[lbl] {request tiếp => 401} (none);
-\draw[edge] (revoked.east) -- (8,-3) -- (8,1.8) -- node[lbl] {request tiếp => 401} (0,1.8) -- (none.north);
+\begin{tikzpicture}[diagbase]
+  \node[dinitial] (init) at (-2.8,0) {};
+  \node[dstate,fill=DiagSlateFill,draw=DiagSlateLine] (none) at (0,0) {\textbf{Chưa xác thực}\\(Anonymous)};
+  \node[dstate,fill=DiagGreenFill,draw=DiagGreenLine] (valid) at (7.4,0) {\textbf{Phiên hợp lệ}\\(Active Session)};
+  \node[dstate,fill=DiagAmberFill,draw=DiagAmberLine] (expired) at (0,-3.6) {\textbf{Đã hết hạn}\\(Expired)};
+  \node[dstate,fill=DiagRoseFill,draw=DiagRoseLine] (revoked) at (7.4,-3.6) {\textbf{Đã thu hồi}\\(Revoked)};
+
+  \draw[dedge] (init) -- (none);
+  \draw[dedge] (none) -- node[dlbl,above=2pt] {login đúng / lưu \code{AuthSession}} (valid);
+  \draw[dedge] (valid) -- node[dlbl,right=2pt] {logout / đổi \& reset MK} (revoked);
+  \draw[dedge] (valid) -- node[dlbl,sloped,above=2pt] {quá 8 giờ} (expired);
+  \draw[dedge] (expired) -- node[dlbl,left=2pt] {request $\rightarrow$ 401} (none);
+  \draw[dedge] (revoked.east) -- (10.8,-3.6) -- (10.8,1.8) -- node[dlbl,above=2pt] {request tiếp $\rightarrow$ 401, xóa cache UI} (0,1.8) -- (none.north);
 \end{tikzpicture}

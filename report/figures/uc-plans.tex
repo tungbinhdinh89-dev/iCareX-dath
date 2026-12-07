@@ -1,15 +1,31 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\draw[ink] (0,-2.6) circle (.16);
-\draw[ink] (0,-2.7600000000000002) -- (0,-3.3);
-\draw[ink] (-0.35,-2.95) -- (0.35,-2.95);
-\draw[ink] (0,-3.3) -- (-0.3,-3.6500000000000004);
-\draw[ink] (0,-3.3) -- (0.3,-3.6500000000000004);
-\node[align=center,font=\small] (owner) at (0,-4.0) {Chủ xe};\draw[ink] (2,1.1) rectangle (12.2,-6.8);\node[font=\bfseries] at (7.1,.7) {Kế hoạch và nhắc};\node[uc,text width=3cm] (a) at (5,-0.5) {UC06 -- Cấu hình kế hoạch};\draw[ink] (owner.east) -- (a.west);\node[uc,text width=3cm] (b) at (5,-2.3) {UC07.1 -- Xem hạn};\draw[ink] (owner.east) -- (b.west);\node[uc,text width=3cm] (c) at (5,-4.1) {UC07.2 -- Đọc nhắc};\draw[ink] (owner.east) -- (c.west);\node[uc,text width=3cm] (d) at (5,-5.9) {UC05 -- Ghi việc đã làm};\draw[ink] (owner.east) -- (d.west);\node[uc,text width=2.1cm,font=\scriptsize] (inc0) at (10,-1.5) {Tính trạng thái};\draw[dashed,->] (b) -- node[lbl,sloped,above] {$\langle\!\langle$include$\rangle\!\rangle$} (inc0);
+\begin{tikzpicture}[diagbase]
+  \draw[ink,thick,rounded corners=6pt,fill=DiagPurpleFill!25] (3.4,1.8) rectangle (15.0,-9.5);
+  \fill[DiagPurpleLine,rounded corners=4pt] (3.4,1.8) rectangle (15.0,1.02);
+  \node[font=\sffamily\normalsize\bfseries,text=white] at (9.2,1.41) {Phân hệ Kế hoạch bảo dưỡng, Nhắc việc \& Báo cáo};
+
+  \node[ducpurple,text width=3.3cm] (p1) at (6.4,-0.1) {\textbf{UC06}\\Cấu hình \& Tạm dừng kế hoạch};
+  \node[ducpurple,text width=3.3cm] (p2) at (6.4,-2.5) {\textbf{UC07.1}\\Xem hạn \& Lý do trạng thái};
+  \node[ducpurple,text width=3.3cm] (p3) at (6.4,-5.0) {\textbf{UC07.2}\\Đọc hộp thư thông báo};
+  \node[ducpurple,text width=3.3cm] (p4) at (6.4,-7.7) {\textbf{UC08 / UC09}\\Tra cứu lịch sử \& Báo cáo};
+  \node[duc,text width=3.4cm] (p5) at (12.2,-2.2) {Đánh giá 5 trạng thái\\từ nguồn thực tế};
+  \node[ducamber,text width=3.4cm] (p6) at (12.2,-6.6) {Đồng bộ thông báo\\chống trùng chu kỳ};
+
+  \umlactor[ICGreen]{owner}{0.0}{-2.5}{Owner /\\Manager}
+  \umlactor[DiagBlueLine]{viewer}{0.0}{-6.7}{Contributor /\\Viewer}
+  \umlactor[DiagPurpleLine]{worker}{17.0}{-4.4}{Tác vụ nền\\(Worker)}
+
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (1.8,-2.5) -- (1.8,-0.1) -- (p1.west);
+  \draw[ICGreen,thick] (owner.east) -- (p2.170);
+  \draw[ICGreen,thick,rounded corners=5pt] (owner.east) -- (1.8,-2.5) -- (1.8,-4.85) -- (p3.168);
+
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (viewer.east) -- (2.5,-6.7) -- (2.5,-2.7) -- (p2.192);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (viewer.east) -- (2.5,-6.7) -- (2.5,-5.18) -- (p3.192);
+  \draw[DiagBlueLine,thick,rounded corners=5pt] (viewer.east) -- (2.5,-6.7) -- (2.5,-7.7) -- (p4.west);
+
+  \draw[DiagPurpleLine,thick,dashed,rounded corners=5pt] (worker.west) -- (15.5,-4.4) -- (15.5,-2.2) -- (p5.east);
+  \draw[DiagPurpleLine,thick,dashed,rounded corners=5pt] (worker.west) -- (15.5,-4.4) -- (15.5,-6.6) -- (p6.east);
+
+  \draw[ddashed] (p1.east) -- node[dlbl,sloped,above=1pt] {$\langle\!\langle$include$\rangle\!\rangle$} (p5.north west);
+  \draw[ddashed] (p2.east) -- node[dlbl,sloped,below=1pt] {$\langle\!\langle$include$\rangle\!\rangle$} (p5.west);
+  \draw[ddashed] (p5.south) -- node[dlbl,right=2pt] {tạo/cập nhật} (p6.north);
 \end{tikzpicture}

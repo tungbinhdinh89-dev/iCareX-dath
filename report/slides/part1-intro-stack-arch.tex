@@ -1,0 +1,322 @@
+% =====================================================================
+% SLIDE 1: TRANG BÌA (TITLE SLIDE)
+% =====================================================================
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  % Dải nền xanh rừng đậm bên trái và dải nhạt bên phải
+  \fill[ICDarkGreen] (current page.north west) rectangle ([xshift=5.6cm]current page.south west);
+  \fill[ICLeaf] ([xshift=5.6cm]current page.north west) rectangle ([xshift=5.72cm]current page.south west);
+  \fill[ICBg] ([xshift=5.72cm]current page.north west) rectangle (current page.south east);
+
+  % Trang trí nhẹ khối tròn góc phải trên
+  \fill[ICSoft,opacity=0.7] ([xshift=-1.2cm,yshift=-1.0cm]current page.north east) circle (2.6cm);
+
+  % Cột trái: Logo trường, Logo iCareX và thông tin môn học
+  \node[anchor=north west] at ([xshift=0.5cm,yshift=-0.7cm]current page.north west)
+    {\includegraphics[height=1.1cm]{hcmut.png}};
+  \node[anchor=north west,text=white,font=\sffamily\scriptsize\bfseries,align=left]
+    at ([xshift=1.75cm,yshift=-0.72cm]current page.north west)
+    {ĐẠI HỌC QUỐC GIA TP.HCM\\TRƯỜNG ĐH BÁCH KHOA\\{\normalfont\scriptsize Khoa KH\&KTMT}};
+
+  \node[anchor=west,fill=white,rounded corners=6pt,inner sep=8pt]
+    at ([xshift=0.65cm,yshift=0.6cm]current page.west)
+    {\includegraphics[height=1.15cm]{logo-light.png}};
+
+  \node[anchor=south west,text=ICSoft,font=\sffamily\footnotesize,align=left]
+    at ([xshift=0.65cm,yshift=0.75cm]current page.south west)
+    {\textbf{ĐỒ ÁN TỔNG HỢP}\\[4pt]
+     GVHD: \textbf{Phan Trung Hiếu}\\[4pt]
+     TP. Hồ Chí Minh, ngày 03/12/2026};
+
+  % Cột phải: Tiêu đề đề tài, tóm tắt giá trị, danh sách thành viên
+  \node[anchor=north west,text=ICGreen,font=\sffamily\footnotesize\bfseries]
+    at ([xshift=6.35cm,yshift=-1.0cm]current page.north west)
+    {BÁO CÁO THUYẾT TRÌNH HỆ THỐNG PHẦN MỀM};
+
+  \node[anchor=north west,text=ICText,font=\sffamily\Huge\bfseries]
+    at ([xshift=6.3cm,yshift=-1.55cm]current page.north west) {iCareX};
+
+  \node[anchor=north west,text=ICDarkGreen,font=\sffamily\normalsize\bfseries,text width=9.0cm,align=left]
+    at ([xshift=6.35cm,yshift=-2.65cm]current page.north west)
+    {Hệ thống Quản lý Phương tiện Cá nhân,\\Nhật ký Vận hành \& Chia sẻ Quyền truy cập};
+
+  \draw[ICLeaf,line width=1.2pt]
+    ([xshift=6.35cm,yshift=-3.75cm]current page.north west) --
+    ([xshift=14.8cm,yshift=-3.75cm]current page.north west);
+
+  \node[anchor=north west,text=ICMuted,font=\sffamily\footnotesize,text width=9.0cm,align=left]
+    at ([xshift=6.35cm,yshift=-4.0cm]current page.north west)
+    {Kiến trúc \textbf{Clean Architecture (.NET 10 + PostgreSQL 18 + React 19)}, bảo mật phiên \textbf{Cookie HttpOnly + CSRF}, phân quyền theo xe \textbf{4 vai trò / 29 quyền} và chống trùng giao dịch chi phí qua \textbf{PostgreSQL Advisory Lock}.};
+
+  \node[anchor=south west,draw=ICBorder,fill=white,rounded corners=5pt,inner sep=8pt]
+    at ([xshift=6.35cm,yshift=0.75cm]current page.south west) {%
+    \begin{tabular}{@{}ll@{}}
+      \multicolumn{2}{@{}l@{}}{\sffamily\footnotesize\bfseries\color{ICDarkGreen}Thành viên Nhóm 2 thực hiện}\\[3pt]
+      \sffamily\footnotesize Nguyễn Thanh Tùng & \sffamily\footnotesize\color{ICMuted} MSSV: 2449106\\[2pt]
+      \sffamily\footnotesize Ngô Minh Triết & \sffamily\footnotesize\color{ICMuted} MSSV: 2313562\\[2pt]
+      \sffamily\footnotesize Nông Thế Vinh & \sffamily\footnotesize\color{ICMuted} MSSV: 2115302
+    \end{tabular}};
+\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+% SLIDE 2: NỘI DUNG TRÌNH BÀY (AGENDA)
+% =====================================================================
+\begin{frame}{Nội dung trình bày}{Lộ trình báo cáo tổng quan kiến trúc, hiện trạng cài đặt và kiểm thử iCareX}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\scard[ICDarkGreen]{1. Bài toán \& Công nghệ áp dụng (Slides 3--5)}{%
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item Bối cảnh thực tế quản lý xe cá nhân \& ranh giới hệ thống.
+    \item Stack công nghệ chi tiết (React 19, .NET 10, PostgreSQL 18).
+    \item Lý do kỹ thuật đằng sau các lựa chọn kiến trúc (Trade-offs).
+  \end{itemize}
+}
+\vspace{0.22cm}
+\scard[DiagBlueLine]{2. Kiến trúc \& Cấu trúc Dữ liệu (Slides 6--12)}{%
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item Clean Architecture 4 tầng + cầu nối hợp đồng \code{iCareX.Shared}.
+    \item Sơ đồ triển khai (Trust Zones) \& Cấu trúc module mã nguồn.
+    \item 3 Sơ đồ Use Case \& Lược đồ ERD đã triển khai trên PostgreSQL.
+  \end{itemize}
+}
+
+\column{0.48\textwidth}
+\scard[ICGreen]{3. Auth, RBAC \& Flows Nghiệp vụ (Slides 13--20)}{%
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item Kiến trúc Authentication (\code{Identity}, Cookie + \code{AuthSession}, CSRF).
+    \item Kiến trúc Authorization \& RBAC (29 Policies, 4 Vai trò, Anti-IDOR).
+    \item Catalog 3 tầng, Xe, Chuỗi ODO \& Nhiên liệu/Dịch vụ chống trùng.
+  \end{itemize}
+}
+\vspace{0.22cm}
+\scard[DiagAmberLine]{4. Design System, Phi chức năng \& Demo (Slides 21--30)}{%
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item Hệ thống thiết kế iCareX, Component Library \& ảnh giao diện thật.
+    \item Bảo mật, Đồng thời (\code{Version}, Advisory Lock), Hiệu năng.
+    \item Kết quả kiểm thử (60 Unit, 22 Host, 27 FE), Demo 3 phút \& Hướng mở rộng.
+  \end{itemize}
+}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 3: BỐI CẢNH, VẤN ĐỀ & PHẠM VI THỰC TẾ
+% =====================================================================
+\begin{frame}{Bối cảnh bài toán \& Phạm vi đã cài đặt}{Tập trung vào dữ liệu vận hành nhất quán, chống ghi trùng và phân quyền chia sẻ theo từng phương tiện}
+\begin{columns}[T,onlytextwidth]
+\column{0.47\textwidth}
+\scard[DiagRoseLine]{Vấn đề thực tế của chủ phương tiện}{%
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Ghi chép rời rạc:} Hóa đơn xăng, thay dầu, sửa chữa lưu rải rác qua tin nhắn/giấy tờ, khó đối chiếu theo ODO.
+    \item \textbf{Sai lệch chuỗi km \& trùng bản ghi:} Nhập sai ngày/ODO làm đảo ngược chỉ số; mạng yếu bấm gửi lại tạo 2 hóa đơn trùng tiền.
+    \item \textbf{Dùng chung xe gia đình/nhóm:} Chưa có cơ chế mời qua email và giới hạn quyền (người lái được nhập xăng nhưng không được xóa xe).
+  \end{itemize}
+}
+
+\column{0.50\textwidth}
+\scard[ICDarkGreen]{Phạm vi iCareX -- Đối chiếu trung thực theo Source Code}{%
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \taglive\ \textbf{Xác thực \& Tài khoản:} Đăng ký, xác thực email, quên/đổi mật khẩu, hồ sơ, phiên Cookie + CSRF.
+    \item \taglive\ \textbf{Xe \& Danh mục 3 tầng:} Type--Brand--Model, CRUD xe, Archive/Restore, kiểm chuỗi ODO có khóa hàng DB.
+    \item \taglive\ \textbf{Nhiên liệu \& Dịch vụ nhiều dòng:} CRUD giao dịch nguyên tử (\code{FuelEntry}, \code{MaintenanceRecord} + \code{1..50 ServiceItems}) + \code{RequestId}.
+    \item \taglive\ \textbf{Chia sẻ theo xe:} Mời email bảo mật SHA-256, 4 vai trò / 29 quyền (\code{Owner/Manager/Contributor/Viewer}).
+    \item \tagext\ \textbf{Đang nối tiếp:} Động cơ 3 chế độ \code{MaintenancePlan}, Background \code{Reminder Worker}, Báo cáo tổng hợp từ API.
+  \end{itemize}
+}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 4: CÔNG NGHỆ ÁP DỤNG (TECH STACK)
+% =====================================================================
+\begin{frame}{Tech Stack áp dụng trong dự án}{Tổng hợp công nghệ và phiên bản thực tế trích xuất từ \code{package.json} và \code{Directory.Packages.props}}
+\begin{columns}[T,onlytextwidth]
+\column{0.24\textwidth}
+\scard[DiagBlueLine]{Frontend SPA}{%
+  \begin{itemize}\setlength{\itemsep}{2.5pt}
+    \item \textbf{React 19.0} + \textbf{TypeScript 5.7}
+    \item \textbf{Vite 8.0.5} (proxy \code{/api} cùng origin)
+    \item \textbf{React Router 7.13} (Guards theo phiên \& quyền xe)
+    \item \textbf{TanStack Query 5.90} (Cache invalidation)
+    \item \textbf{React Hook Form 7.55} + \textbf{Zod 4.1}
+    \item \textbf{MUI 7.3.5} + \textbf{AstraUI 1.0} + \textbf{Tailwind v4}
+    \item \textbf{Chart.js 4.5.1}
+  \end{itemize}
+}
+
+\column{0.24\textwidth}
+\scard[ICDarkGreen]{Backend API (.NET)}{%
+  \begin{itemize}\setlength{\itemsep}{2.5pt}
+    \item \textbf{.NET 10 / ASP.NET Core 10}
+    \item \textbf{ASP.NET Core Identity} (Hash PBKDF2, Lockout)
+    \item \textbf{Cookie AuthSession} + \textbf{DataProtection CSRF}
+    \item \textbf{FluentValidation 12.1}
+    \item \textbf{Rate Limiter} (\code{"auth-actions"})
+    \item \textbf{Serilog 9.0} (Console/File)
+    \item \textbf{OpenAPI + Scalar 2.18.6}
+  \end{itemize}
+}
+
+\column{0.24\textwidth}
+\scard[DiagTealLine]{Database \& Shared}{%
+  \begin{itemize}\setlength{\itemsep}{2.5pt}
+    \item \textbf{PostgreSQL 18} (Row lock \code{FOR UPDATE}, \code{pg\_advisory\_xact\_lock})
+    \item \textbf{EF Core 10.0.14} + \textbf{Npgsql 10.0.3}
+    \item \textbf{Shared DTO Generator}: \code{generate\_typescript.py} ánh xạ C\# sang \code{@shared/*}
+    \item \textbf{SMTP / MailKit}: Xác thực email \& lời mời
+  \end{itemize}
+}
+
+\column{0.24\textwidth}
+\scard[DiagAmberLine]{Quality \& Testing}{%
+  \begin{itemize}\setlength{\itemsep}{2.5pt}
+    \item \textbf{xUnit 2.9.3}: Kiểm thử Domain Rules thuần
+    \item \textbf{Host API Tests}: \code{WebApplicationFactory} (Auth, CSRF, RBAC)
+    \item \textbf{DB Integration}: Testcontainers PostgreSQL 4.16.0
+    \item \textbf{Node test runner}: \code{tests/data.test.ts} (27 cases)
+    \item \textbf{pnpm 10.34.3}, \code{tsc --noEmit}
+  \end{itemize}
+}
+\end{columns}
+
+\vspace{0.18cm}
+\begin{center}
+\pill[DiagGreen]{Đồng bộ FE--BE không lệch kiểu: \code{python tools/contracts/generate_typescript.py --check}} \quad
+\pill[DiagBlue]{Mỗi thành phần đều kiểm định qua build/test tự động}
+\end{center}
+\end{frame}
+
+% =====================================================================
+% SLIDE 5: TẠI SAO CHỌN STACK NÀY? (DESIGN TRADE-OFFS)
+% =====================================================================
+\begin{frame}{Lý do chọn Stack \& Các quyết định kỹ thuật (Trade-offs)}{Tối ưu độ an toàn xác thực, nhất quán hợp đồng API và tính đúng đắn giao dịch}
+{\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash\bfseries\color{ICDarkGreen}}p{3.4cm} >{\RaggedRight\arraybackslash}p{4.6cm} >{\RaggedRight\arraybackslash}X@{}}
+\toprule
+\textbf{Quyết định kỹ thuật} & \textbf{Phương án thay thế đã cân nhắc} & \textbf{Lý do nhóm chọn trong iCareX} \\
+\midrule
+Cookie \code{HttpOnly} + \code{AuthSession} + CSRF & Lưu JWT Access/Refresh Token trong \code{localStorage} & Chống lộ token qua XSS; khi user đăng xuất, đổi mật khẩu hoặc reset mật khẩu có thể thu hồi phiên ngay tại DB. \\[3pt]
+Single-source Shared DTO C\# $\rightarrow$ TS & Tự định nghĩa \code{interface} thủ công ở cả React và .NET & Loại bỏ lệch tên trường/kiểu dữ liệu khi đổi schema xe hay hóa đơn nhiều dòng; \code{--check} phát hiện ngay sai khác. \\[3pt]
+Domain Rules thuần (No EF/HTTP) & Viết rule kiểm tra trực tiếp trong Controller hoặc DB Trigger & Tách \code{GarageRules}, \code{CostRecordRules}, \code{VehiclePermissionRules} thành hàm thuần giúp 60 Unit Test chạy tức thì. \\[3pt]
+\code{FOR UPDATE} + Advisory Lock + \code{Version} & Chỉ kiểm tra ODO ở tầng giao diện hoặc dùng khóa toàn bảng & Ngăn 2 request song song đảo ngược chuỗi ODO trên cùng 1 xe mà không khóa chéo các xe khác; chống double-submit an toàn. \\[3pt]
+MUI 7 + AstraUI + Tailwind CSS v4 & Tự viết toàn bộ DatePicker, Dialog, Table từ đầu & Giữ chuẩn truy cập WCAG (focus ring 3px, touch $\ge 44$px), đồng thời tùy biến toàn bộ token màu xanh lá và font \textbf{Inter} của iCareX. \\
+\bottomrule
+\end{tabularx}}
+\end{frame}
+
+% =====================================================================
+% SLIDE 6: KIẾN TRÚC PHÂN TẦNG (CLEAN ARCHITECTURE + SHARED)
+% =====================================================================
+\begin{frame}{Kiến trúc hệ thống: Clean Architecture + Shared Contracts}{Quy tắc phụ thuộc hướng tâm bảo vệ Domain Rules khỏi thay đổi Framework và Database}
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=6.45cm,keepaspectratio}
+\begin{tikzpicture}[sdiag]
+  % Khung Shared bên trên
+  \node[samber,text width=13.2cm,minimum height=0.85cm] (shared) at (6.8,4.7)
+    {\textbf{iCareX.Shared} (\code{Contracts/Identity}, \code{Contracts/Vehicles}, \code{Contracts/Records}) $\xrightarrow{\text{generate\_typescript.py}}$ \textbf{TypeScript \code{@shared/*}}};
+
+  % Hai phía Presentation (mở rộng khe giữa cho HTTPS + Cookie + CSRF)
+  \node[sblue,text width=5.3cm,minimum height=1.25cm] (client) at (2.85,2.9)
+    {\textbf{iCareX.Web.Client} (React 19 SPA)\\Routes, Guards, TanStack Query,\\RHF + Zod, MUI/AstraUI};
+  \node[sgreen,text width=5.3cm,minimum height=1.25cm] (api) at (10.75,2.9)
+    {\textbf{iCareX.Web.Api} (ASP.NET Core 10)\\Controllers, \code{VehicleCsrfFilter},\\Policy RBAC, RateLimiter, Scalar};
+
+  % Application & Infrastructure
+  \node[steal,text width=5.3cm,minimum height=1.25cm] (app) at (10.75,1.0)
+    {\textbf{iCareX.Application}\\Interfaces: \code{IAuthService}, \code{IVehicleService},\\ \code{IRecordService}, \code{IVehicleAccessService}};
+  \node[sslate,text width=5.3cm,minimum height=1.25cm] (infra) at (2.85,1.0)
+    {\textbf{iCareX.Infrastructure}\\EF Core \code{GarageDbContext}, Migrations,\\PostgreSQL Locks, SMTP MailKit};
+
+  % Domain ở đáy trung tâm
+  \node[sbox=ICDarkGreen,fill=ICSoft,text width=13.2cm,minimum height=1.2cm] (domain) at (6.8,-0.8)
+    {\textbf{iCareX.Domain} (Lõi thuần -- Zero EF / HTTP / Identity)\\Entities (\code{Vehicle}, \code{VehicleMember}, \code{FuelEntry}, \code{MaintenanceRecord}, \code{ServiceItem}, ...)\\Pure Rules (\code{GarageRules}, \code{CostRecordRules}, \code{VehiclePermissionRules}, \code{VehicleRegistrationRules})};
+
+  % Mũi tên chiều phụ thuộc sạch, không đè chữ
+  \draw[sedge,DiagBlueLine] (client.east) -- node[slbl,above=2pt] {HTTPS + Cookie + CSRF} (api.west);
+  \draw[sdashed,DiagAmberLine] (client.north) -- node[slbl,left] {@shared/*} (client.north |- shared.south);
+  \draw[sdashed,DiagAmberLine] (api.north) -- node[slbl,right] {DTOs} (api.north |- shared.south);
+  \draw[sedge] (api.south) -- node[slbl,right] {gọi Use Case} (app.north);
+  \draw[sedge] (api.south west) -- node[slbl,pos=0.5,sloped,below=2pt] {DI Composition} (infra.north east);
+  \draw[sedge] (infra.east) -- node[slbl,above=2pt] {implements} (app.west);
+  \draw[sedge,ICDarkGreen] (app.south) -- (app.south |- domain.north);
+  \draw[sedge,ICDarkGreen] (infra.south) -- (infra.south |- domain.north);
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+% =====================================================================
+% SLIDE 7: SƠ ĐỒ TRIỂN KHAI & RANH GIỚI TIN CẬY
+% =====================================================================
+\begin{frame}{Kiến trúc triển khai \& Phân vùng tin cậy (Trust Zones)}{Cô lập kết nối database, bí mật mã hóa và giao tiếp Same-Origin giữa Frontend và Backend}
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=6.45cm,keepaspectratio}
+\begin{tikzpicture}[sdiag]
+  % Zones
+  \draw[DiagSlateLine!55,dashed,rounded corners=5pt,fill=DiagSlateFill!45] (-0.3,2.1) rectangle (3.5,-1.5);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagSlateLine,anchor=north] at (1.6,1.98) {Public (Thiết bị người dùng)};
+
+  \draw[DiagTealLine!55,dashed,rounded corners=5pt,fill=DiagTealFill!35] (4.3,2.1) rectangle (8.3,-1.5);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagTealLine,anchor=north] at (6.3,1.98) {Biên ứng dụng (Same-Origin)};
+
+  \draw[DiagBlueLine!55,dashed,rounded corners=5pt,fill=DiagBlueFill!25] (-0.3,-2.0) rectangle (13.9,-5.8);
+  \node[font=\sffamily\scriptsize\bfseries,text=DiagBlueLine,anchor=south west] at (-0.1,-5.68) {Mạng nội bộ / Private Infrastructure};
+
+  % Nodes
+  \node[sgreen,text width=3.1cm] (browser) at (1.6,0.2)
+    {\textbf{Trình duyệt Web}\\React 19 SPA\\TanStack Query Cache};
+  \node[steal,text width=3.2cm] (proxy) at (6.3,0.2)
+    {\textbf{Vite / Reverse Proxy}\\Port \code{8443} (dev)\\Proxy \code{/api/*}, TLS};
+  \node[samber,text width=3.1cm] (smtp) at (11.7,0.2)
+    {\textbf{SMTP Relay}\\MailKit / STARTTLS\\Xác thực \& Lời mời};
+
+  \node[sslate,text width=3.1cm] (secrets) at (1.6,-3.6)
+    {\textbf{User Secrets / Keys}\\DataProtection KeyRing\\Serilog (No secrets)};
+  \node[sblue,text width=3.3cm] (api) at (6.3,-3.4)
+    {\textbf{iCareX.Web.Api}\\ASP.NET Core 10 (\code{:5080})\\Cookie Auth + CSRF + RBAC};
+  \node[splanned,text width=3.3cm] (worker) at (6.3,-5.0)
+    {\textbf{Reminder Worker}\\ \textit{[Mở rộng]} Quét định kỳ};
+  \node[sdb,text width=3.0cm] (db) at (11.7,-3.6)
+    {\textbf{PostgreSQL 18}\\ \code{iCareX} DB\\Sessions + Business Data};
+
+  % Arrows
+  \draw[sedge] (browser.east) -- node[slbl,above] {HTTPS / Cookie} (proxy.west);
+  \draw[sedge] (proxy.south) -- node[slbl,right] {HTTP :5080} (api.north);
+  \draw[sedge] (secrets.east) -- node[slbl,above] {Config} (api.west);
+  \draw[sedge] (api.east) -- node[slbl,above] {Npgsql :5432} (db.west);
+  \draw[sedge] (api.north east) -- node[slbl,pos=0.52,sloped,above] {STARTTLS :587} (smtp.south west);
+  \draw[sdashed] (worker.east) to[out=0,in=-145] node[slbl,above] {Evaluate / Notify} (db.south west);
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+% =====================================================================
+% SLIDE 8: CẤU TRÚC MÃ NGUỒN & MODULE HỆ THỐNG
+% =====================================================================
+\begin{frame}{Cấu trúc mã nguồn \& Tổ chức module}{Phân tách rõ ranh giới theo Feature và Layer giúp bảo trì và kiểm thử độc lập}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\scard[ICDarkGreen]{Backend Solution (\code{iCareX.slnx})}{%
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \code{src/iCareX.Domain/}: \code{Entities/} (13 entity), \code{Authorization/VehiclePermissionRules.cs} (29 quyền), \code{Rules/} (\code{GarageRules}, \code{CostRecordRules}, \code{VehicleRegistrationRules}).
+    \item \code{src/iCareX.Shared/}: \code{Contracts/Identity}, \code{Vehicles}, \code{Records} + \code{typescript/*.ts} sinh tự động.
+    \item \code{src/iCareX.Application/}: Ports \& interfaces cho Identity, Vehicles, Records, Authorization.
+    \item \code{src/iCareX.Infrastructure/}: \code{GarageDbContext}, 11 EF Migrations, Repositories \& Services.
+    \item \code{src/iCareX.Web.Api/}: 8 Controllers + \code{VehicleCsrfFilter} + Policies.
+    \item \code{src/iCareX.UnitTests/} \& \code{IntegrationTests/}.
+  \end{itemize}
+}
+
+\column{0.49\textwidth}
+\scard[DiagBlueLine]{Frontend Client (\code{iCareX.Web.Client/src})}{%
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \code{app/}: \code{Application.tsx} (Composition root) \& \code{routes.tsx} (Route phân cấp kèm Session/Permission guards).
+    \item \code{features/auth/}: Đăng nhập, Đăng ký, Xác thực email, Quên/Đặt lại/Đổi mật khẩu.
+    \item \code{features/access/}: \code{MembersPage}, \code{InvitationPage}, \code{InvitationInboxPage}.
+    \item \code{features/garage/}: \code{pages.tsx} (Dashboard, Vehicles, VehicleDetail, Records, Plans, Reports, Settings).
+    \item \code{components/}: \code{CostRecordForm}, \code{Dialogs}, \code{AuthorizationGuards}, \code{Layout}, \code{shared.tsx}.
+    \item \code{lib/}: \code{apis/iCareXApi.ts}, \code{models/}, \code{state/store.tsx}, \code{theme/theme.ts}, \code{index.css}.
+  \end{itemize}
+}
+\end{columns}
+\end{frame}

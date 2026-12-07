@@ -1,0 +1,33 @@
+\begin{tikzpicture}[diagbase]
+  \node[seqhead=DiagGreenLine] (p0) at (0,0) {Trình duyệt};
+  \node[seqhead=DiagBlueLine]  (p1) at (4.0,0) {AccountSecurity\\Controller};
+  \node[seqhead=DiagTealLine]  (p2) at (8.0,0) {SecurityService};
+  \node[seqhead=DiagSlateLine] (p3) at (12.0,0) {PostgreSQL};
+  \node[seqhead=DiagAmberLine] (p4) at (15.2,0) {SMTP};
+
+  \foreach \p/\x in {p0/0,p1/4.0,p2/8.0,p3/12.0,p4/15.2} {
+    \draw[seqlife] (\p.south) -- (\x,-10.2);
+  }
+
+  \fill[DiagBlueFill,draw=DiagBlueLine] (3.88,-1.0) rectangle (4.12,-4.0);
+  \fill[DiagTealFill,draw=DiagTealLine] (7.88,-1.6) rectangle (8.12,-3.4);
+  \fill[DiagBlueFill,draw=DiagBlueLine] (3.88,-5.0) rectangle (4.12,-9.6);
+  \fill[DiagTealFill,draw=DiagTealLine] (7.88,-5.6) rectangle (8.12,-9.0);
+  \fill[DiagSlateFill,draw=DiagSlateLine] (11.88,-6.2) rectangle (12.12,-8.4);
+
+  % Giai đoạn 1: Gửi yêu cầu quên mật khẩu / gửi lại xác thực
+  \draw[dedge] (0,-1.1) -- node[dlbl,above=2pt] {1. POST /forgot-password (hoặc verification-email)} (3.88,-1.1);
+  \draw[dedge] (4.12,-1.7) -- node[dlbl,above=2pt] {2. Sinh token 1h, lưu SHA-256} (7.88,-1.7);
+  \draw[dedge] (8.12,-2.4) -- node[dlbl,above=2pt] {3. Ghi AspNetUserTokens} (12.0,-2.4);
+  \draw[dedge] (8.12,-3.1) -- node[dlbl,above=2pt] {4. Gửi link \#email\&token} (15.2,-3.1);
+  \draw[ddashed] (3.88,-3.9) -- node[dlbl,above=2pt] {5. 202 Accepted (không tiết lộ email tồn tại)} (0,-3.9);
+
+  % Giai đoạn 2: Người dùng mở liên kết và xác nhận
+  \draw[dedge] (0,-5.1) -- node[dlbl,above=2pt] {6. Lấy token vào memory, xóa URL fragment; POST /reset-password} (3.88,-5.1);
+  \draw[dedge] (4.12,-5.7) -- node[dlbl,above=2pt] {7. ResetPasswordAsync(email, token, newPwd)} (7.88,-5.7);
+  \draw[dedge] (8.12,-6.3) -- node[dlbl,above=2pt] {8. Khóa hàng user, đối chiếu SHA-256 hash} (11.88,-6.3);
+  \draw[dedge] (8.12,-7.3) -- node[dlbl,above=2pt] {9. Đổi mật khẩu, tiêu thụ token, thu hồi MỌI AuthSession} (11.88,-7.3);
+  \draw[ddashed] (11.88,-8.3) -- node[dlbl,above=2pt] {10. COMMIT} (8.12,-8.3);
+  \draw[ddashed] (7.88,-8.9) -- node[dlbl,above=2pt] {11. SignOut cookie} (4.12,-8.9);
+  \draw[ddashed] (3.88,-9.5) -- node[dlbl,above=2pt] {12. 204 No Content (yêu cầu đăng nhập lại)} (0,-9.5);
+\end{tikzpicture}

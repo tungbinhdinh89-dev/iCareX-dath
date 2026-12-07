@@ -1,10 +1,29 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-box/.style={draw=ink,fill=pale,rounded corners=2pt,align=center,text width=3.3cm,minimum height=.85cm,inner sep=6pt},
-decision/.style={diamond,draw=ink,fill=white,aspect=2.3,align=center,text width=2.6cm,inner sep=2pt},
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-initial/.style={circle,fill=ink,minimum size=.22cm,inner sep=0pt},
-final/.style={circle,draw=ink,double,fill=ink,minimum size=.28cm,inner sep=0pt},
-uc/.style={ellipse,draw=ink,fill=pale,align=center,text width=3.5cm,minimum height=1.1cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[box,text width=2.7cm,font=\scriptsize] (l0) at (0.0,0) {Browser};\draw[dashed,ink] (0.0,-.5) -- (0.0,-10.71);\node[box,text width=2.7cm,font=\scriptsize] (l1) at (3.3,0) {Service API (đích)};\draw[dashed,ink] (3.3,-.5) -- (3.3,-10.71);\node[box,text width=2.7cm,font=\scriptsize] (l2) at (6.6,0) {Service / Evaluator};\draw[dashed,ink] (6.6,-.5) -- (6.6,-10.71);\node[box,text width=2.7cm,font=\scriptsize] (l3) at (9.899999999999999,0) {PostgreSQL};\draw[dashed,ink] (9.899999999999999,-.5) -- (9.899999999999999,-10.71);\draw[->,ink] (0.0,-1.5699999999999998) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {1. POST service + items + RequestId} (3.3,-1.5699999999999998);\draw[->,ink] (3.3,-2.79) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {2. validate owner / plan / money} (6.6,-2.79);\draw[->,ink] (6.6,-4.01) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {3. BEGIN; guard vehicle / key} (9.899999999999999,-4.01);\draw[->,ink] (6.6,-5.2299999999999995) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {4. insert service/items/reading} (9.899999999999999,-5.2299999999999995);\draw[->,ink] (6.6,-6.449999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {5. find latest completion for each plan} (9.899999999999999,-6.449999999999999);\draw[->,ink] (6.6,-7.669999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {6. update cycle / supersede reminders} (9.899999999999999,-7.669999999999999);\draw[->,ink] (6.6,-8.889999999999999) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {7. save idempotency; COMMIT} (9.899999999999999,-8.889999999999999);\draw[dashed,->,ink] (3.3,-10.11) -- node[midway,above,font=\scriptsize,fill=white,align=center,text width=3.0999999999999996cm] {8. 201; current due + costs} (0.0,-10.11);\node[box,text width=9.899999999999999cm,font=\scriptsize] at (4.949999999999999,-11.71) {Thiết kế đích. Maintenance có plan mới chuyển kỳ. Một lỗi item khiến cả dịch vụ không được ghi.};
+\begin{tikzpicture}[diagbase]
+  \node[seqhead=DiagGreenLine] (p0) at (0,0) {Trình duyệt};
+  \node[seqhead=DiagBlueLine]  (p1) at (4.2,0) {RecordsController};
+  \node[seqhead=DiagTealLine]  (p2) at (8.4,0) {RecordService / Rules};
+  \node[seqhead=DiagSlateLine] (p3) at (12.6,0) {PostgreSQL};
+
+  \foreach \p/\x in {p0/0,p1/4.2,p2/8.4,p3/12.6} {
+    \draw[seqlife] (\p.south) -- (\x,-11.0);
+  }
+
+  \fill[DiagBlueFill,draw=DiagBlueLine] (4.08,-1.0) rectangle (4.32,-10.4);
+  \fill[DiagTealFill,draw=DiagTealLine] (8.28,-1.7) rectangle (8.52,-9.7);
+  \fill[DiagSlateFill,draw=DiagSlateLine] (12.48,-2.4) rectangle (12.72,-9.0);
+
+  \draw[dedge] (0,-1.1) -- node[dlbl,above=2pt] {1. POST /service-records (RequestId, Date, Odo, Items[1..50])} (4.08,-1.1);
+  \draw[dedge] (4.32,-1.8) -- node[dlbl,above=2pt] {2. WriteServiceAsync(actorId, vehicleId, request)} (8.28,-1.8);
+  \draw[dedge] (8.52,-2.5) -- node[dlbl,above=2pt] {3. BEGIN; Advisory lock RequestId + FOR UPDATE xe} (12.48,-2.5);
+  \draw[dedge] (8.52,-3.6) -- node[dlbl,above=2pt] {4. Kiểm 1..50 dòng, tổng VNĐ $>0 \le 10$ tỷ, chuỗi ODO} (12.48,-3.6);
+  \draw[dedge] (8.52,-4.7) -- node[dlbl,above=2pt] {5. INSERT MaintenanceRecord + ServiceItems + Reading} (12.48,-4.7);
+  \draw[dedge] (8.52,-5.8) -- node[dlbl,above=2pt] {6. [Mở rộng] Cập nhật Completion các Plan liên kết \& Nhắc} (12.48,-5.8);
+
+  \draw[seqframe] (3.0,-6.4) rectangle (14.4,-9.3);
+  \node[seqtab] at (3.0,-6.4) {alt [Kết quả giao dịch]};
+  \draw[dedge] (8.52,-7.3) -- node[dlbl,above=2pt] {7a. INSERT AuditLog + Idempotency; COMMIT} (12.48,-7.3);
+  \draw[DiagSlateLine,dashed] (3.0,-8.1) -- (14.4,-8.1);
+  \node[font=\sffamily\scriptsize\itshape,text=DiagRoseLine,anchor=west] at (3.2,-8.65) {[Bất kỳ dòng item nào sai / lỗi giữa chừng]: ROLLBACK toàn bộ, không lưu một phần};
+
+  \draw[ddashed] (4.08,-10.2) -- node[dlbl,above=2pt] {8. 201 ServiceResponse (tổng suy ra); làm mới lịch sử} (0,-10.2);
 \end{tikzpicture}

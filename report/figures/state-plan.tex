@@ -1,21 +1,22 @@
-\begin{tikzpicture}[font=\small,>=Stealth,
-state/.style={draw=ink,rounded corners=7pt,fill=pale,align=center,text width=2.7cm,minimum height=.9cm},
-edge/.style={->,draw=ink,thick},lbl/.style={font=\scriptsize,fill=white,inner sep=2pt,align=center}]
-\node[state,fill=white,text width=4cm] (evaluate) at (5,-3) {Evaluate(plan, completion,\\reading, today)};
-\node[state] (unknown) at (0,0) {Unknown};
-\node[state] (notdue) at (5,0) {NotDue};
-\node[state] (soon) at (10,0) {Soon};
-\node[state] (due) at (10,-6) {Due};
-\node[state] (over) at (0,-6) {Overdue};
-\draw[edge] (evaluate) -- node[lbl,pos=.78,text width=3cm] {thiếu dữ liệu\\quyết định} (unknown);
-\draw[edge] (evaluate) -- node[lbl,pos=.78,text width=3cm] {đủ dữ liệu,\\mọi chiều còn xa} (notdue);
-\draw[edge] (evaluate) -- node[lbl,pos=.78,text width=3cm] {trong ngưỡng,\\chưa tới hạn} (soon);
-\draw[edge] (evaluate) -- node[lbl,pos=.68,text width=3cm] {bằng hạn,\\chưa chiều nào quá} (due);
-\draw[edge] (evaluate) -- node[lbl,pos=.68,text width=3cm] {ít nhất một chiều\\vượt hạn} (over);
-\draw[edge,dashed] (unknown.west) -- (-2,0) -- (-2,-3) -- (evaluate.west);
-\draw[draw=ink,dashed] (notdue.north) -- (5,1.2) -- (-2,1.2) -- (-2,0);
-\draw[edge,dashed] (soon.east) -- (12,0) -- (12,-3) -- (evaluate.east);
-\draw[draw=ink,dashed] (due.east) -- (12,-6) -- (12,-3);
-\draw[draw=ink,dashed] (over.west) -- (-2,-6) -- (-2,-3);
-\node[align=flush left,text width=13cm,font=\scriptsize] at (5,-8.7) {Trạng thái được tính lại khi ngày, số km, lịch sử dịch vụ hoặc cấu hình thay đổi. EITHER ưu tiên Overdue, Due, Soon; nếu chỉ NotDue nhưng thiếu dữ liệu ở chiều còn lại thì Unknown. Tạm dừng, lưu trữ và độ cũ số km được theo dõi riêng.};
+\begin{tikzpicture}[diagbase]
+  \node[dstate,fill=white,draw=ink,thick,text width=4.3cm] (eval) at (5.6,-3.6) {\textbf{Evaluate}\\(plan, completion/baseline,\\currentOdo, todayVN)};
+
+  \node[dstate,fill=DiagSlateFill,draw=DiagSlateLine] (unk) at (-0.6,0.4) {\textbf{Unknown}\\Thiếu dữ liệu};
+  \node[dstate,fill=DiagGreenFill,draw=DiagGreenLine] (notdue) at (5.6,0.4) {\textbf{NotDue}\\Còn xa hạn};
+  \node[dstate,fill=DiagAmberFill,draw=DiagAmberLine] (soon) at (11.8,0.4) {\textbf{Soon}\\Trong ngưỡng nhắc};
+  \node[dstate,fill=DiagOrangeFill,draw=DiagOrangeLine] (due) at (11.8,-7.4) {\textbf{Due}\\Đúng bằng hạn};
+  \node[dstate,fill=DiagRoseFill,draw=DiagRoseLine] (over) at (-0.6,-7.4) {\textbf{Overdue}\\Vượt quá hạn};
+
+  \draw[dedge] (eval.north west) -- node[dlbl,pos=0.5] {thiếu input quyết định} (unk.south east);
+  \draw[dedge] (eval.north) -- node[dlbl,pos=0.5] {$\Delta > t$} (notdue.south);
+  \draw[dedge] (eval.north east) -- node[dlbl,pos=0.5] {$0 < \Delta \le t$} (soon.south west);
+  \draw[dedge] (eval.south east) -- node[dlbl,pos=0.5] {$\Delta = 0$} (due.north west);
+  \draw[dedge] (eval.south west) -- node[dlbl,pos=0.5] {$\Delta < 0$} (over.north east);
+
+  % Vòng phản hồi khi dữ liệu thay đổi
+  \draw[ddashed] (unk.west) -- (-3.0,0.4) -- (-3.0,-3.6) -- node[dlbl,pos=0.35,left=2pt,text width=1.8cm] {ngày / ODO /\\dịch vụ đổi} (eval.west);
+  \draw[ddashed] (over.west) -- (-3.0,-7.4) -- (-3.0,-3.6);
+  \draw[ddashed] (notdue.north) -- (5.6,1.6) -- (-3.0,1.6) -- (-3.0,0.4);
+  \draw[ddashed] (soon.east) -- (14.2,0.4) -- (14.2,-3.6) -- node[dlbl,pos=0.35,right=2pt,text width=1.8cm] {ngày / ODO /\\dịch vụ đổi} (eval.east);
+  \draw[ddashed] (due.east) -- (14.2,-7.4) -- (14.2,-3.6);
 \end{tikzpicture}
