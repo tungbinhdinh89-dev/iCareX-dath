@@ -70,6 +70,7 @@ public sealed partial class DatabaseTests
         var account = (await register.Content.ReadFromJsonAsync<AccountResponse>())!;
         Assert.Equal("PendingVerification", account.AccountStatus);
         Assert.False(account.EmailVerified);
+        Assert.Equal("/verify-email", mail.Link(email).AbsolutePath);
         var verification = mail.Token(email);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = original })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/vehicles")).StatusCode);
@@ -83,6 +84,7 @@ public sealed partial class DatabaseTests
         Assert.False(mail.Contains(unknown));
         Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email })).StatusCode);
         var reset = mail.Token(email);
+        Assert.Equal("/reset-password", mail.Link(email).AbsolutePath);
         await using (var db = Context())
             Assert.DoesNotContain(reset, await db.UserTokens.Where(x => x.UserId == account.Id).Select(x => x.Value).ToArrayAsync());
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/auth/reset-password", new { email, token = reset, newPassword = "weak" })).StatusCode);

@@ -4,6 +4,7 @@
     <UserSecretsId>VehicleCare.Api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Seed/demo-data.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/iCareX.Infrastructure/iCareX.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
     <PackageReference Include="Serilog.AspNetCore" />

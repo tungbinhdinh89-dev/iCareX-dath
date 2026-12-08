@@ -34,7 +34,7 @@ public sealed class AccountSecurityService(GarageDbContext db, UserManager<Appli
         if (!reset && user.EmailConfirmed) return;
         var token = reset ? await users.GeneratePasswordResetTokenAsync(user) : await users.GenerateEmailConfirmationTokenAsync(user);
         Check(await users.SetAuthenticationTokenAsync(user, Provider, reset ? Reset : Verification, Hash(token)));
-        var link = options.Value.Link(reset ? "dat-lai-mat-khau" : "xac-thuc-email",
+        var link = options.Value.Link(reset ? "reset-password" : "verify-email",
             $"email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(token)}");
         await email.SendAsync(user.Email!, reset ? "iCareX - Đặt lại mật khẩu" : "iCareX - Xác thực email",
             $"Mở liên kết sau để {(reset ? "đặt lại mật khẩu" : "xác thực email")}:\n{link}\nLiên kết có hiệu lực trong 1 giờ và chỉ dùng một lần. Nếu bạn không yêu cầu, hãy bỏ qua email này.", ct);

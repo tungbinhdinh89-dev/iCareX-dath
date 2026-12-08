@@ -39,7 +39,7 @@ export function RequireVehicleAccess({
         <Alert severity="warning">
           Phương tiện không còn khả dụng hoặc bạn không có quyền truy cập.
         </Alert>
-        <Button component={Link} to="/xe" sx={{ mt: 2 }}>
+        <Button component={Link} to="/vehicles" sx={{ mt: 2 }}>
           Về danh sách xe
         </Button>
       </Box>

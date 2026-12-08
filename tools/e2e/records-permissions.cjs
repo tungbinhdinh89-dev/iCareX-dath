@@ -29,9 +29,9 @@ async function main() {
  async function pageFor(role) {
   const context=await browser.newContext({viewport:{width:1440,height:1000}}); const page=await context.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', e=>console.log('PAGE ERROR',e.message));
-  await page.goto(base+'/dang-nhap'); await page.screenshot({path:'.tmp/t02-login.png'}); console.log('login page',role, await page.title()); await page.getByLabel(/^Email/).fill(actors[role].email); await page.getByLabel(/^Mật khẩu/).fill(pass);
+  await page.goto(base+'/login'); await page.screenshot({path:'.tmp/t02-login.png'}); console.log('login page',role, await page.title()); await page.getByLabel(/^Email/).fill(actors[role].email); await page.getByLabel(/^Mật khẩu/).fill(pass);
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-  await page.waitForURL(base+'/'); await page.goto(base+'/xe/'+car.id); await page.getByRole('heading',{name:'T02 Browser Car',exact:true}).waitFor(); console.log('vehicle page',role);
+  await page.waitForURL(base+'/'); await page.goto(base+'/vehicles/'+car.id); await page.getByRole('heading',{name:'T02 Browser Car',exact:true}).waitFor(); console.log('vehicle page',role);
   return page;
  }
  const page=await pageFor('Owner');
@@ -67,13 +67,13 @@ async function main() {
   const p=await pageFor(role);
   if(role==='Viewer') {assert.equal(await p.getByRole('button',{name:/^(Đổ nhiên liệu|Thêm nhiên liệu)$/}).count(),0); assert.equal(await p.getByRole('button',{name:'Thêm dịch vụ',exact:true}).count(),0);}
   else {await p.getByRole('button',{name:/^(Đổ nhiên liệu|Thêm nhiên liệu)$/}).click();await p.getByRole('dialog').waitFor();await p.getByRole('button',{name:'Hủy',exact:true}).click();}
-  await p.goto(base+'/lich-su'); await p.getByRole('heading',{name:'Lịch sử hoạt động',exact:true}).waitFor();
+  await p.goto(base+'/history'); await p.getByRole('heading',{name:'Lịch sử hoạt động',exact:true}).waitFor();
   if(role==='Contributor'||role==='Viewer') assert.equal(await p.getByRole('button',{name:'Sửa Nhiên liệu',exact:true}).count(),0);
   await p.screenshot({path:'.tmp/t02-'+role.toLowerCase()+'.png',fullPage:true}); results.push(role+' browser permission checks passed');
  }
  for(const role of ['Owner','Manager','Contributor']) {
   const p=await pageFor(role); const d=p.getByRole('dialog');
-  await p.goto(base+'/nhien-lieu'); await p.getByRole('button',{name:'Thêm nhiên liệu',exact:true}).click();
+  await p.goto(base+'/fuel'); await p.getByRole('button',{name:'Thêm nhiên liệu',exact:true}).click();
   await d.getByLabel('Chi phí (VNĐ)',{exact:true}).fill('123000'); await d.getByLabel('Lượng nhiên liệu (lít)',{exact:true}).fill('5'); await d.getByLabel('ODO (km)',{exact:true}).fill('9000');
   await d.getByRole('button',{name:'Lưu bản ghi',exact:true}).click(); await d.getByRole('alert').waitFor();
   assert.equal(await d.getByLabel('Chi phí (VNĐ)',{exact:true}).inputValue(),'123000');
@@ -82,7 +82,7 @@ async function main() {
   await d.getByLabel('Chi phí (VNĐ)',{exact:true}).fill('124000'); await d.getByRole('button',{name:'Lưu bản ghi',exact:true}).click(); await d.waitFor({state:'hidden'});
   await p.getByRole('button',{name:'Xóa Nhiên liệu',exact:true}).filter({visible:true}).first().click();
   await d.getByRole('button',{name:'Xác nhận xóa',exact:true}).click(); await d.waitFor({state:'hidden'});
-  await p.goto(base+'/bao-duong'); await p.getByRole('button',{name:'Thêm dịch vụ',exact:true}).click();
+  await p.goto(base+'/maintenance'); await p.getByRole('button',{name:'Thêm dịch vụ',exact:true}).click();
   await d.getByLabel('ODO (km)',{exact:true}).fill('10400'); await d.getByLabel('Nội dung 1',{exact:true}).fill(role+' Service'); await d.getByLabel('Chi phí 1 (VNĐ)',{exact:true}).fill('50000');
   await d.getByRole('button',{name:'Lưu bản ghi',exact:true}).click(); await d.waitFor({state:'hidden'});
   await p.getByRole('button',{name:'Sửa '+role+' Service',exact:true}).filter({visible:true}).click(); await d.getByLabel('Chi phí 1 (VNĐ)',{exact:true}).fill('60000'); await d.getByRole('button',{name:'Lưu bản ghi',exact:true}).click(); await d.waitFor({state:'hidden'});

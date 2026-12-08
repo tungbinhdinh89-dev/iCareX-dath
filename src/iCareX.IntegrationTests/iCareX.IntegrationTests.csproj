@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../tools/iCareX.DatabaseTool/iCareX.DatabaseTool.csproj" Aliases="DemoTool" />
     <ProjectReference Include="../iCareX.Web/iCareX.Web.Api/iCareX.Web.Api.csproj" />
     <ProjectReference Include="../iCareX.Infrastructure/iCareX.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

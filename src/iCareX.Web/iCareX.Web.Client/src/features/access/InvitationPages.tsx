@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+
 import {
   Alert,
   Box,
@@ -8,14 +10,23 @@ import {
   Stack,
   Typography,
 } from "@mui/material"
-import { useQuery } from "@tanstack/react-query"
+
+import useInvitationInbox from "@/lib/state/useInvitationInbox"
+
 import { Link, useParams } from "react-router"
+
 import type { VehicleInvitationResponse } from "@shared/vehicle-contracts"
+
 import { AuthShell } from "@/components/AuthenticationPage"
+
 import AuthForm from "@/components/AuthForm"
+
 import { api, ApiError } from "@/lib/apis/iCareXApi"
+
 import { useGarage } from "@/lib/state/store"
+
 import { useSecretFragment } from "@/features/auth/AuthPages"
+
 import { roleLabels } from "@/features/access/MembersPage"
 
 const invitationError = (error: unknown) =>
@@ -32,32 +43,16 @@ const invitationError = (error: unknown) =>
             : "Không thể mở lời mời. Vui lòng thử lại."
 
 export function InvitationInboxPage() {
-  const { session } = useGarage()
-  const query = useQuery({
-    queryKey: ["invitations", session?.id],
-    queryFn: ({ signal }) => api.invitationInbox(signal),
-    enabled: !!session?.emailVerified,
-    retry: false,
-    refetchOnWindowFocus: true,
-  })
+  const query = useInvitationInbox()
+
   return (
     <Box className="route-fade">
       <Stack spacing={3}>
-        <Box className="page-heading">
-          <Box>
-            <Typography variant="h4" component="h1">
-              Lời mời chia sẻ xe
-            </Typography>
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Những hành trình bạn được mời đồng hành.
-            </Typography>
-          </Box>
-        </Box>
         <Box className="panel">
           <Stack spacing={3}>
             <Alert severity="info">
-              Mỗi lời mời có xe và vai trò riêng. Chấp nhận một xe không tự động
-              chấp nhận các xe khác. Mở liên kết trong email tương ứng để phản hồi.
+              Mỗi lời mời áp dụng cho một xe và vai trò riêng. Mở liên kết trong
+              email tương ứng để xem chi tiết và phản hồi.
             </Alert>
             {query.isPending ? (
               <CircularProgress size={24} />
@@ -82,7 +77,8 @@ export function InvitationInboxPage() {
                       {invite.vehicleName}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {invite.vehiclePlate ?? "Chưa có biển số"} · Người mời: {invite.invitedByName}
+                      {invite.vehiclePlate ?? "Chưa có biển số"} · Người mời:{" "}
+                      {invite.invitedByName}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {roleLabels[invite.role] ?? invite.role} · Hết hạn{" "}
@@ -91,7 +87,12 @@ export function InvitationInboxPage() {
                       )}
                     </Typography>
                   </Box>
-                  <Chip label="Đang chờ phản hồi" size="small" color="warning" variant="outlined" />
+                  <Chip
+                    label="Đang chờ phản hồi"
+                    size="small"
+                    color="warning"
+                    variant="outlined"
+                  />
                 </Box>
               ))
             )}
@@ -103,26 +104,42 @@ export function InvitationInboxPage() {
 }
 
 export default function InvitationPage() {
+  const client = useQueryClient()
   const { id = "" } = useParams()
+
   const secret = useSecretFragment()
+
   const { session, sessionStatus, login, logout, refreshPermissions } =
     useGarage()
+
   const [invite, setInvite] = useState<VehicleInvitationResponse | null>(null)
+
   const [loading, setLoading] = useState(false)
+
   const [error, setError] = useState("")
+
   const [notice, setNotice] = useState("")
+
   const [pending, setPending] = useState(false)
+
   const [processed, setProcessed] = useState<"accepted" | "rejected" | null>(
     null,
   )
+
   const request = useRef(0)
+
   const preview = async () => {
     if (!secret?.token) return
+
     const sequence = ++request.current
+
     setLoading(true)
+
     setError("")
+
     try {
       const result = await api.previewInvitation(id, secret.token)
+
       if (sequence === request.current) setInvite(result)
     } catch (error) {
       if (sequence === request.current) setError(invitationError(error))
@@ -130,21 +147,31 @@ export default function InvitationPage() {
       if (sequence === request.current) setLoading(false)
     }
   }
+
   useEffect(() => {
     void preview()
+
     return () => {
       request.current += 1
     }
   }, [id, secret?.token])
+
   const respond = async (accept: boolean) => {
     if (!secret?.token || pending) return
+
     setPending(true)
+
     setError("")
+
     try {
       if (accept) {
         await api.acceptInvitation(id, secret.token)
+
         await refreshPermissions()
       } else await api.rejectInvitation(id, secret.token)
+
+      await client.invalidateQueries({ queryKey: ["invitations", session?.id] })
+
       setProcessed(accept ? "accepted" : "rejected")
     } catch (error) {
       setError(invitationError(error))
@@ -152,6 +179,7 @@ export default function InvitationPage() {
       setPending(false)
     }
   }
+
   return (
     <AuthShell>
       <Box className="auth-content">
@@ -188,7 +216,7 @@ export default function InvitationPage() {
                 component={Link}
                 to={
                   processed === "accepted" && invite
-                    ? `/xe/${invite.vehicleId}`
+                    ? `/vehicles/${invite.vehicleId}`
                     : "/"
                 }
               >
@@ -206,10 +234,12 @@ export default function InvitationPage() {
               <Box className="panel" sx={{ bgcolor: "background.default" }}>
                 <Typography variant="h6">{invite.vehicleName}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {invite.vehiclePlate ?? "Chưa có biển số"} · Người mời: {invite.invitedByName}
+                  {invite.vehiclePlate ?? "Chưa có biển số"} · Người mời:{" "}
+                  {invite.invitedByName}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Dành cho {invite.invitedEmail}. Lời mời này chỉ cấp quyền trên xe nêu trên.
+                  Dành cho {invite.invitedEmail}. Lời mời này chỉ cấp quyền trên
+                  xe nêu trên.
                 </Typography>
                 <Typography sx={{ mt: 1 }}>
                   Vai trò: {roleLabels[invite.role] ?? invite.role}
@@ -241,9 +271,12 @@ export default function InvitationPage() {
                     disabled={pending}
                     onClick={async () => {
                       setPending(true)
+
                       setError("")
+
                       try {
                         await api.requestVerification(session.email)
+
                         setNotice(
                           "Hãy kiểm tra email xác thực, sau đó quay lại trang này.",
                         )
@@ -260,9 +293,12 @@ export default function InvitationPage() {
                     disabled={pending}
                     onClick={async () => {
                       setPending(true)
+
                       setError("")
+
                       try {
                         const account = await api.me()
+
                         if (account.emailVerified) login(account)
                         else setError("Email chưa được xác thực.")
                       } catch (error) {

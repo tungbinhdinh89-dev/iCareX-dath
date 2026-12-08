@@ -5,6 +5,8 @@ using Serilog;
 using Serilog.Events;
 using iCareX.Domain.Entities;
 using iCareX.Infrastructure.Persistence;
+using iCareX.DatabaseTool.Seed;
+using System.Text.Json;
 
 var action = args.FirstOrDefault() ?? "check";
 Log.Logger = new LoggerConfiguration()
@@ -29,6 +31,43 @@ try
         ?? throw new InvalidOperationException(
             "Missing ConnectionStrings:iCareX. Configure it with dotnet user-secrets.");
     var settings = new NpgsqlConnectionStringBuilder(connectionString);
+    if (action == "seed-demo")
+    {
+        DemoDataSeeder.EnsureLocalTarget(connectionString);
+        var path = Path.Combine(AppContext.BaseDirectory, "Seed", "demo-data.json");
+        var linksPath = Path.GetFullPath(".tmp-demo-invitation-links.json");
+        for (var index = 1; index < args.Length; index += 2)
+        {
+            if (index + 1 >= args.Length) throw new InvalidOperationException("Usage: seed-demo [--file path] [--links-file path]");
+            switch (args[index])
+            {
+                case "--file": path = Path.GetFullPath(args[index + 1]); break;
+                case "--links-file": linksPath = Path.GetFullPath(args[index + 1]); break;
+                default: throw new InvalidOperationException("Unknown demo seed option.");
+            }
+        }
+        var previousLinks = File.Exists(linksPath)
+            ? JsonSerializer.Deserialize<List<DemoInvitationLink>>(await File.ReadAllTextAsync(linksPath)) ?? []
+            : [];
+        var data = await DemoDataSeeder.LoadAsync(path);
+        await using var db = new GarageDbContext(new DbContextOptionsBuilder<GarageDbContext>().UseNpgsql(connectionString).Options);
+        var result = await DemoDataSeeder.SeedAsync(db, data);
+        Log.Information("Demo seed committed: added {Users} users, {Vehicles} vehicles, {Members} memberships. Fixture: 200 users / 300 vehicles. Existing rows preserved.",
+            result.AddedUsers, result.AddedVehicles, result.AddedMembers);
+        if (result.Activity is { } activity)
+        {
+            Log.Information("Added demo activity: {Fuel} fuel, {Services} services, {Items} service items, {Readings} source readings, {Plans} plans, {Reminders} reminders, {Notifications} notifications, {Invitations} invitations; skipped {Skipped} modified vehicles.",
+                activity.Fuel, activity.Services, activity.ServiceItems, activity.Readings, activity.Plans,
+                activity.Reminders, activity.Notifications, activity.Invitations, activity.SkippedVehicles);
+            if (activity.Links.Count != 0)
+            {
+                var links = previousLinks.Concat(activity.Links).GroupBy(x => x.InvitationId).Select(x => x.Last()).ToArray();
+                await File.WriteAllTextAsync(linksPath, JsonSerializer.Serialize(links, new JsonSerializerOptions { WriteIndented = true }));
+                Log.Information("Pending invitation links saved to local file {File}; tokens were not logged. Keep this file private and outside Git.", Path.GetFileName(linksPath));
+            }
+        }
+        return;
+    }
     if (action == "provision")
     {
         var target = settings.Database;

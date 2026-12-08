@@ -23,6 +23,50 @@ test('numeric previews group thousands and respect currency, odometer units and 
   assert.equal(moneyPreview(0), '0 đ')
   for (const value of [null, undefined, NaN, Infinity, -Infinity]) assert.equal(moneyPreview(value), undefined)
 })
+
+import { navigationTitle, overview, systemNavigation, visibleNavigation } from '../src/lib/models/appNavigation.ts'
+
+test('grouped navigation filters capabilities and removes empty parent menus', () => {
+  const groups = visibleNavigation(permission => ['vehicle.read', 'fuel.read', 'maintenance.read'].includes(permission))
+  assert.deepEqual(groups.flatMap(group => group.items).find(item => item.id === 'maintenance')?.children?.map(item => item.id), ['services'])
+  assert.ok(!visibleNavigation(() => false).flatMap(group => group.items).some(item => item.id === 'maintenance'))
+  assert.equal(overview.to, '/')
+  assert.deepEqual(systemNavigation.map(item => item.to), ['/help', '/settings'])
+})
+test('account and attention pages stay out of the primary navigation', () => {
+  const routes = visibleNavigation(() => true).flatMap(group => group.items.flatMap(item => item.children ?? [item])).map(item => item.to)
+  assert.ok(routes.includes('/sharing'))
+  assert.ok(!routes.includes('/profile'))
+  assert.ok(!routes.includes('/reminders'))
+  assert.equal(navigationTitle('/maintenance-plans'), 'Kế hoạch bảo dưỡng')
+  assert.equal(navigationTitle('/maintenance'), 'Lịch sử dịch vụ')
+  assert.equal(navigationTitle('/vehicles/car/members'), 'Thành viên & quyền truy cập')
+})
+import { englishFrontendPath, legacyFrontendRoutes, matchesFrontendPath } from "../src/lib/models/navigation.ts"
+
+test("navigation matches complete segments so maintenance does not select maintenance-plans", () => {
+  assert.equal(matchesFrontendPath("/maintenance-plans", "/maintenance"), false)
+  assert.equal(matchesFrontendPath("/maintenance-plans", "/maintenance-plans"), true)
+  assert.equal(matchesFrontendPath("/vehicles/vehicle-1/members", "/vehicles"), true)
+  assert.equal(matchesFrontendPath("/vehicles", "/"), false)
+  assert.equal(matchesFrontendPath("/", "/"), true)
+})
+
+test("legacy frontend links use English paths without changing resource IDs", () => {
+  for (const [previous, current] of legacyFrontendRoutes) {
+    assert.equal(englishFrontendPath(previous.replace(":id", "vehicle-1")), current.replace(":id", "vehicle-1"))
+  }
+  assert.equal(englishFrontendPath("/vehicles/vehicle-1/members"), "/vehicles/vehicle-1/members")
+  assert.equal(englishFrontendPath("/xe-other"), "/xe-other")
+  assert.equal(englishFrontendPath("/XE/Vehicle-1/THANH-VIEN/"), "/vehicles/Vehicle-1/members")
+})
+
+test("login return normalizes bookmarks and blocks both old and English auth/token routes", () => {
+  assert.equal(sessionReturnPath("/xe/vehicle-1?tab=odo#history"), "/vehicles/vehicle-1?tab=odo#history")
+  for (const value of ["/dang-nhap", "/dang-ky", "/xac-thuc-email", "/quen-mat-khau", "/dat-lai-mat-khau", "/loi-moi/id", "/LOGIN", "/register/", "/forgot-password", "/reset-password", "/INVITATIONS/id", "/loi-moi/id#token=secret"]) {
+    assert.equal(sessionReturnPath(value), "/")
+  }
+})
 test('avatar upload uses only a multipart file and cookie CSRF; delete is current-account scoped', async () => {
   const original = globalThis.fetch
   const calls: {url:string, init?:RequestInit}[] = []
@@ -406,20 +450,20 @@ test("current ODO is derived from vehicle base and readings", () => {
 
 test("login return preserves internal filters and rejects external or recursive navigation", () => {
   assert.equal(
-    sessionReturnPath("/xe/vehicle-1?tab=odo#history"),
-    "/xe/vehicle-1?tab=odo#history",
+    sessionReturnPath("/vehicles/vehicle-1?tab=odo#history"),
+    "/vehicles/vehicle-1?tab=odo#history",
   )
   for (const value of [
     "https://example.com",
     "//example.com",
     "/\\example.com",
-    "/dang-nhap",
-    "/dang-nhap?from=/xe",
-    "/dang-ky",
-    "/xac-thuc-email",
-    "/loi-moi/123#token=secret",
-    "/xe?token=secret",
-    "/dat-lai-mat-khau#token=secret",
+    "/login",
+    "/login?from=/vehicles",
+    "/register",
+    "/verify-email",
+    "/invitations/123#token=secret",
+    "/vehicles?token=secret",
+    "/reset-password#token=secret",
     "/\nexample.com",
     null,
     {},

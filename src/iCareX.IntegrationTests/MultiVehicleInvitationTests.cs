@@ -44,6 +44,7 @@ public sealed partial class DatabaseTests
                 Assert.Equal(role, invitation.Role);
                 Assert.Equal("Husband", invitation.InvitedByName);
                 Assert.Equal(wife.Email, invitation.InvitedEmail);
+                Assert.Equal($"/invitations/{invitation.Id}", mail.Link(wife.Email).AbsolutePath);
                 invitations.Add((invitation, mail.Token(wife.Email)));
             }
             var first = invitations[0];

@@ -1,21 +1,34 @@
 import { createBrowserRouter } from "react-router"
+
 import Layout from "@/components/Layout"
+
+import LegacyRouteRedirect from "@/components/LegacyRouteRedirect"
+
+import { legacyFrontendRoutes } from "@/lib/models/navigation"
+
 import AuthenticationPage, {
   RequireSession,
 } from "@/components/AuthenticationPage"
+
 import {
   RequirePermission,
   RequireVehicleAccess,
 } from "@/components/AuthorizationGuards"
+
 import ChangePasswordPage, {
   ForgotPasswordPage,
   ResetPasswordPage,
   VerifyEmailPage,
 } from "@/features/auth/AuthPages"
+
 import MembersPage from "@/features/access/MembersPage"
-import InvitationPage, {
-  InvitationInboxPage,
-} from "@/features/access/InvitationPages"
+
+import InvitationPage from "@/features/access/InvitationPages"
+
+import SharingPage from "@/features/access/SharingPage"
+
+import HelpPage from "@/features/garage/HelpPage"
+
 import Dashboard, {
   NotFound,
   Plans,
@@ -26,68 +39,107 @@ import Dashboard, {
   VehicleDetail,
   Vehicles,
 } from "@/features/garage/pages"
+
 export const router = createBrowserRouter([
-  { path: "/dang-nhap", Component: AuthenticationPage },
-  { path: "/dang-ky", Component: AuthenticationPage },
-  { path: "/xac-thuc-email", Component: VerifyEmailPage },
-  { path: "/quen-mat-khau", Component: ForgotPasswordPage },
-  { path: "/dat-lai-mat-khau", Component: ResetPasswordPage },
-  { path: "/loi-moi/:id", Component: InvitationPage },
+  ...legacyFrontendRoutes.map(([path]) => ({
+    path,
+    Component: LegacyRouteRedirect,
+  })),
+
+  { path: "/login", Component: AuthenticationPage },
+
+  { path: "/register", Component: AuthenticationPage },
+
+  { path: "/verify-email", Component: VerifyEmailPage },
+
+  { path: "/forgot-password", Component: ForgotPasswordPage },
+
+  { path: "/reset-password", Component: ResetPasswordPage },
+
+  { path: "/invitations/:id", Component: InvitationPage },
+
   {
     Component: RequireSession,
+
     children: [
       {
         path: "/",
+
         Component: Layout,
+
         children: [
           { index: true, Component: Dashboard },
-          { path: "xe", Component: Vehicles },
+
+          { path: "vehicles", Component: Vehicles },
+
           {
             Component: RequireVehicleAccess,
-            children: [{ path: "xe/:id", Component: VehicleDetail }],
+
+            children: [{ path: "vehicles/:id", Component: VehicleDetail }],
           },
+
           {
             element: <RequireVehicleAccess permission="vehicle.member.read" />,
-            children: [{ path: "xe/:id/thanh-vien", Component: MembersPage }],
+
+            children: [
+              { path: "vehicles/:id/members", Component: MembersPage },
+            ],
           },
+
           {
-            path: "nhien-lieu",
+            path: "fuel",
+
             element: (
               <RequirePermission permission="fuel.read">
                 <Records key="fuel" kind="fuel" />
               </RequirePermission>
             ),
           },
+
           {
-            path: "bao-duong",
+            path: "maintenance",
+
             element: (
               <RequirePermission permission="maintenance.read">
                 <Records key="service" kind="service" />
               </RequirePermission>
             ),
           },
+
           {
-            path: "ke-hoach",
+            path: "maintenance-plans",
+
             element: (
               <RequirePermission permission="maintenance_plan.read">
                 <Plans key="plans" />
               </RequirePermission>
             ),
           },
+
           {
-            path: "nhac-bao-duong",
+            path: "reminders",
+
             element: (
               <RequirePermission permission="reminder.read">
                 <Plans key="reminders" reminders />
               </RequirePermission>
             ),
           },
-          { path: "lich-su", element: <Records key="history" /> },
-          { path: "bao-cao", Component: Reports },
-          { path: "ho-so", Component: Profile },
-          { path: "ho-so/doi-mat-khau", Component: ChangePasswordPage },
-          { path: "loi-moi", Component: InvitationInboxPage },
-          { path: "cai-dat", Component: Settings },
+
+          { path: "history", element: <Records key="history" /> },
+
+          { path: "reports", Component: Reports },
+
+          { path: "profile", Component: Profile },
+
+          { path: "profile/change-password", Component: ChangePasswordPage },
+
+          { path: "sharing", Component: SharingPage },
+
+          { path: "help", Component: HelpPage },
+
+          { path: "settings", Component: Settings },
+
           { path: "*", Component: NotFound },
         ],
       },

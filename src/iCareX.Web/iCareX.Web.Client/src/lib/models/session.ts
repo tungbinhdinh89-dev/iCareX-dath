@@ -1,4 +1,5 @@
 /** Only allow internal application paths when restoring navigation after login. */
+import { englishFrontendPath } from "./navigation.ts"
 
 export function sessionReturnPath(value: unknown): string {
   if (
@@ -8,21 +9,22 @@ export function sessionReturnPath(value: unknown): string {
     /[\\\u0000-\u0020]/.test(value)
   )
     return "/"
-  const pathname = value.split(/[?#]/, 1)[0]
+  const previousPath = value.split(/[?#]/, 1)[0]
+  const pathname = englishFrontendPath(previousPath)
   if (
     [
-      "/dang-nhap",
-      "/dang-ky",
-      "/quen-mat-khau",
-      "/dat-lai-mat-khau",
-      "/xac-thuc-email",
-    ].some((path) => pathname === path || pathname.startsWith(`${path}/`))
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/reset-password",
+      "/verify-email",
+    ].some((path) => pathname.toLowerCase() === path || pathname.toLowerCase().startsWith(`${path}/`))
   )
     return "/"
   if (
-    pathname.startsWith("/loi-moi/") ||
+    pathname.toLowerCase().startsWith("/invitations/") ||
     /[?&#](?:token|code|password)=/i.test(value)
   )
     return "/"
-  return value
+  return pathname + value.slice(previousPath.length)
 }

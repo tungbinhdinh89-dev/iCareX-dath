@@ -70,12 +70,12 @@ async function main() {
         buffer: data,
       })
   async function login(account) {
-    await page.goto(base + "/dang-nhap")
+    await page.goto(base + "/login")
     await page.getByLabel(/^Email/).fill(account.email)
     await page.getByLabel(/^Mật khẩu/).fill(account.password)
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click()
-    await page.waitForURL((url) => url.pathname !== "/dang-nhap")
-    await page.goto(base + "/ho-so")
+    await page.waitForURL((url) => url.pathname !== "/login")
+    await page.goto(base + "/profile")
     await page
       .getByRole("heading", { name: "Hồ sơ cá nhân", exact: true })
       .waitFor()
@@ -83,7 +83,7 @@ async function main() {
   async function logout() {
     await page.getByRole("button", { name: /Tài khoản/ }).click()
     await page.getByRole("menuitem", { name: "Đăng xuất", exact: true }).click()
-    await page.waitForURL(base + "/dang-nhap")
+    await page.waitForURL(base + "/login")
   }
   const profileImage = page.getByAltText("Ảnh đại diện của bạn"),
     topbar = page.locator(".topbar-avatar img")

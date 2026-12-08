@@ -200,7 +200,7 @@ public sealed class VehicleInvitationService(GarageDbContext db, IVehicleAccessS
 
     private Task SendAsync(VehicleInvitation invitation, VehicleInvitationResponse response, string token, CancellationToken ct)
     {
-        var link = settings.Value.Link($"loi-moi/{invitation.Id}", $"token={Uri.EscapeDataString(token)}");
+        var link = settings.Value.Link($"invitations/{invitation.Id}", $"token={Uri.EscapeDataString(token)}");
         return email.SendAsync(invitation.InvitedEmail, "iCareX - Lời mời chia sẻ xe",
             $"{response.InvitedByName} mời bạn tham gia xe {response.VehicleName} ({response.VehiclePlate ?? "không có biển số"}) với vai trò {response.Role}.\n{link}\nHết hạn lúc {invitation.ExpiresAtUtc:O}. Mỗi lời mời chỉ áp dụng cho xe và vai trò nêu trên. Bạn cần đăng nhập đúng email đã xác thực và chủ động chấp nhận lời mời. Khi nhận thư gửi lại, hãy dùng liên kết mới nhất.", ct);
     }

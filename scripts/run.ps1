@@ -1,12 +1,28 @@
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [ValidateSet('Both', 'Frontend', 'Backend')]
     [string]$Only = 'Both',
     [ValidateRange(1, 65535)][int]$FrontendPort = 8443,
     [ValidateRange(1, 65535)][int]$BackendPort = 5080,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$Frontend,
+    [switch]$Backend,
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$ServiceArguments
 )
 $ErrorActionPreference = 'Stop'
+foreach ($argument in $ServiceArguments) {
+    switch ($argument) {
+        '--frontend' { $Frontend = $true }
+        '--backend' { $Backend = $true }
+        default { throw "Unknown argument '$argument'. Use --frontend, --backend or -Only Both/Frontend/Backend." }
+    }
+}
+if ($Frontend -and $Backend) { throw 'Choose either --frontend or --backend, not both. Omit both to run both services.' }
+if (($Frontend -or $Backend) -and $PSBoundParameters.ContainsKey('Only')) {
+    throw 'Use --frontend/--backend or -Only, not both.'
+}
+if ($Frontend) { $Only = 'Frontend' }
+if ($Backend) { $Only = 'Backend' }
 $ProgressPreference = 'SilentlyContinue'
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $clientRoot = Join-Path $repositoryRoot 'src/iCareX.Web/iCareX.Web.Client'
@@ -47,7 +63,13 @@ function Start-ServiceProcess([string]$Name, [string]$Executable, [string[]]$Arg
     $deadline = [DateTime]::UtcNow.AddSeconds(45)
     while ([DateTime]::UtcNow -lt $deadline) {
         Write-ServiceLogs
-        if ($process.HasExited) { throw "$Name exited with code $($process.ExitCode). Logs: $logRoot" }
+        if ($process.HasExited) {
+            Write-ServiceLogs
+            $hint = if ($Name -eq 'Frontend' -and $process.ExitCode -eq 0) {
+                ' Vite stopped before becoming ready. Check node_modules/vite/bin/vite.js; restore dependencies with pnpm --dir src/iCareX.Web/iCareX.Web.Client install --frozen-lockfile --force.'
+            } else { '' }
+            throw "$Name exited with code $($process.ExitCode).$hint Logs: $logRoot"
+        }
         if (Test-Endpoint $Probe) { Write-Host "$Name ready: $Probe"; return }
         Start-Sleep -Milliseconds 400
     }
@@ -74,15 +96,23 @@ try {
             & $dotnetExecutable build (Join-Path $apiRoot 'iCareX.Web.Api.csproj') '-p:UseAppHost=false'
             if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
         }
-        $apiDll = Join-Path $apiRoot 'bin/Debug/net10.0/iCareX.Web.Api.dll'
-        if (-not (Test-Path -LiteralPath $apiDll)) { throw 'Backend DLL missing. Run without -NoBuild.' }
-        Start-ServiceProcess 'Backend' $dotnetExecutable @(('"' + $apiDll + '"')) $apiRoot "$env:ASPNETCORE_URLS/health/live"
+        if (Test-Endpoint "$env:ASPNETCORE_URLS/health/live") {
+            Write-Host "Backend already responds at $env:ASPNETCORE_URLS; reusing it (will not stop it on exit)."
+        } else {
+            $apiDll = Join-Path $apiRoot 'bin/Debug/net10.0/iCareX.Web.Api.dll'
+            if (-not (Test-Path -LiteralPath $apiDll)) { throw 'Backend DLL missing. Run without -NoBuild.' }
+            Start-ServiceProcess 'Backend' $dotnetExecutable @(('"' + $apiDll + '"')) $apiRoot "$env:ASPNETCORE_URLS/health/live"
+        }
     }
     if ($Only -ne 'Backend') {
-        $node = (Get-Command node -ErrorAction Stop).Source
-        $vite = Join-Path $clientRoot 'node_modules/vite/bin/vite.js'
-        if (-not (Test-Path -LiteralPath $vite)) { throw 'Frontend dependencies missing. Run pnpm install from the repository root.' }
-        Start-ServiceProcess 'Frontend' $node @(('"' + $vite + '"'), '--config', 'vite.config.ts') $clientRoot "http://localhost:$FrontendPort/@vite/client"
+        if (Test-Endpoint "http://localhost:$FrontendPort/@vite/client") {
+            Write-Host "Frontend already responds at http://localhost:$FrontendPort/; reusing it (will not stop it on exit)."
+        } else {
+            $node = (Get-Command node -ErrorAction Stop).Source
+            $vite = Join-Path $clientRoot 'node_modules/vite/bin/vite.js'
+            if (-not (Test-Path -LiteralPath $vite)) { throw 'Frontend dependencies missing. Run pnpm install from the repository root.' }
+            Start-ServiceProcess 'Frontend' $node @(('"' + $vite + '"'), '--config', 'vite.config.ts') $clientRoot "http://localhost:$FrontendPort/@vite/client"
+        }
         Write-Host "Client UI: http://localhost:$FrontendPort/"
         Write-Host "An existing frontend keeps its original API proxy. Restart it if BackendPort has changed."
     }
@@ -103,7 +133,8 @@ try {
 } finally {
     foreach ($service in $ownedProcesses) {
         if (-not $service.Process.HasExited) {
-            & taskkill.exe /PID $service.Process.Id /T /F 2>$null | Out-Null
+            try { & taskkill.exe /PID $service.Process.Id /T /F 2>$null | Out-Null }
+            catch { Write-Warning "Could not stop $($service.Name); check process $($service.Process.Id)." }
         }
     }
     foreach ($key in $environmentNames) { [Environment]::SetEnvironmentVariable($key, $savedEnvironment[$key], 'Process') }

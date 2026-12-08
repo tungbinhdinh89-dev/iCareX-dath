@@ -276,7 +276,7 @@ export default function Dashboard() {
           {vehicles.length > 4 && (
             <Button
               sx={{ mt: 2 }}
-              onClick={() => navigate("/xe")}
+              onClick={() => navigate("/vehicles")}
               endIcon={<ArrowForwardRounded />}
             >
               Xem tất cả phương tiện
@@ -345,7 +345,7 @@ export default function Dashboard() {
             <Button
               variant="outlined"
               sx={{ mt: 2 }}
-              onClick={() => navigate("/ke-hoach")}
+              onClick={() => navigate("/maintenance-plans")}
               endIcon={<ArrowForwardRounded />}
             >
               Xem kế hoạch
@@ -364,7 +364,7 @@ export default function Dashboard() {
             </Typography>
           </Box>
           <Button
-            onClick={() => navigate("/lich-su")}
+            onClick={() => navigate("/history")}
             endIcon={<ArrowForwardRounded />}
           >
             Xem lịch sử
@@ -511,7 +511,7 @@ export function VehicleDetail() {
         title="Không tìm thấy xe"
         description="Xe đã bị xóa hoặc không thuộc tài khoản này."
         action={
-          <Button onClick={() => navigate("/xe")}>Về danh sách xe</Button>
+          <Button onClick={() => navigate("/vehicles")}>Về danh sách xe</Button>
         }
       />
     )
@@ -524,7 +524,7 @@ export function VehicleDetail() {
       <Button
         startIcon={<ArrowBackRounded />}
         size="small"
-        onClick={() => navigate("/xe")}
+        onClick={() => navigate("/vehicles")}
         sx={{ mb: 2 }}
       >
         Phương tiện của tôi
@@ -537,7 +537,7 @@ export function VehicleDetail() {
           {can("vehicle.member.read", vehicle.id) && (
             <Button
               variant="outlined"
-              onClick={() => navigate(`/xe/${vehicle.id}/thanh-vien`)}
+              onClick={() => navigate(`/vehicles/${vehicle.id}/members`)}
             >
               Thành viên
             </Button>
@@ -1310,7 +1310,7 @@ export function Profile() {
             <Button
               variant="outlined"
               component={RouterLink}
-              to="/ho-so/doi-mat-khau"
+              to="/profile/change-password"
             >
               Đổi mật khẩu
             </Button>

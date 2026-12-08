@@ -47,7 +47,7 @@ export function RequireSession() {
   if (sessionStatus !== "authenticated") {
     return (
       <Navigate
-        to="/dang-nhap"
+        to="/login"
         replace
         state={{
           from: sessionReturnPath(
@@ -58,7 +58,7 @@ export function RequireSession() {
     )
   }
   if (!authUser?.emailVerified || authUser.accountStatus !== "Active")
-    return <Navigate to="/xac-thuc-email" replace />
+    return <Navigate to="/verify-email" replace />
   return <Outlet />
 }
 
@@ -78,7 +78,7 @@ export default function AuthenticationPage() {
         to={
           authUser?.emailVerified && authUser.accountStatus === "Active"
             ? sessionReturnPath(state?.from)
-            : "/xac-thuc-email"
+            : "/verify-email"
         }
         replace
       />
@@ -88,7 +88,7 @@ export default function AuthenticationPage() {
     <AuthShell>
       <LoginForm
         key={location.pathname}
-        initialMode={location.pathname === "/dang-ky" ? "register" : "login"}
+        initialMode={location.pathname === "/register" ? "register" : "login"}
       />
     </AuthShell>
   )

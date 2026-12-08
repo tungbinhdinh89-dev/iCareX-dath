@@ -203,7 +203,7 @@ async function main() {
     `INSERT INTO maintenance_records ("Id","AccountId","VehicleId","CreatedByUserId","Title","Date","Odo","Cost","Note","CreatedAtUtc","UpdatedAtUtc","Version") VALUES ('${record}','${owner.id}','${car.id}','${owner.id}','Completion fixture','${day}',10000,50000,'',now(),now(),0); INSERT INTO service_items ("Id","MaintenanceRecordId","Type","Title","Cost","PlanId") VALUES ('${item}','${record}','Maintenance','Completion',50000,'${completed.id}')`,
   )
   async function login(p, role) {
-    await p.goto(base + "/dang-nhap")
+    await p.goto(base + "/login")
     await p.getByLabel(/^Email/).fill(actors[role].email)
     await p.getByLabel(/^Mật khẩu/).fill(password)
     await p.getByRole("button", { name: "Đăng nhập", exact: true }).click()
@@ -229,7 +229,7 @@ async function main() {
     return p
   }
   const p = await pageFor("Owner")
-  await p.goto(base + "/ke-hoach")
+  await p.goto(base + "/maintenance-plans")
   await p
     .getByRole("heading", { name: "Kế hoạch bảo dưỡng", exact: true })
     .waitFor()
@@ -387,7 +387,7 @@ async function main() {
   )
   results.push("Per-vehicle Owner/Viewer grants respected in the same account")
   const manager = await pageFor("Manager")
-  await manager.goto(base + "/ke-hoach")
+  await manager.goto(base + "/maintenance-plans")
   await manager
     .getByRole("button", {
       name: "Sửa kế hoạch Bản nháp được giữ",
@@ -414,7 +414,7 @@ async function main() {
     q.on("request", (r) => {
       if (r.url().includes("maintenance-plans")) requests.push(r.url())
     })
-    await q.goto(base + "/ke-hoach")
+    await q.goto(base + "/maintenance-plans")
     await q
       .getByText("Mục này chưa khả dụng với quyền truy cập hiện tại.", {
         exact: true,

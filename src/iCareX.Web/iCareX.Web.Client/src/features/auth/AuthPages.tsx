@@ -93,7 +93,7 @@ export function VerifyEmailPage() {
               </Button>
             </>
           ) : done ? (
-            <Button component={Link} to="/dang-nhap" variant="contained">
+            <Button component={Link} to="/login" variant="contained">
               Đăng nhập để tiếp tục
             </Button>
           ) : (
@@ -195,7 +195,7 @@ export function VerifyEmailPage() {
               Đăng xuất
             </Button>
           ) : (
-            <Button component={Link} to="/dang-nhap">
+            <Button component={Link} to="/login">
               Về trang đăng nhập
             </Button>
           )}
@@ -263,7 +263,7 @@ export function ForgotPasswordPage() {
           <Button type="submit" variant="contained" disabled={isSubmitting}>
             {isSubmitting ? "Đang gửi…" : "Gửi hướng dẫn"}
           </Button>
-          <Button component={Link} to="/dang-nhap">
+          <Button component={Link} to="/login">
             Về trang đăng nhập
           </Button>
         </Stack>
@@ -313,7 +313,7 @@ export function ResetPasswordPage() {
                 Mật khẩu đã được cập nhật. Hãy đăng nhập lại trên các thiết bị
                 của bạn.
               </Alert>
-              <Button component={Link} to="/dang-nhap" variant="contained">
+              <Button component={Link} to="/login" variant="contained">
                 Đăng nhập
               </Button>
             </>
@@ -323,7 +323,7 @@ export function ResetPasswordPage() {
                 Liên kết đặt lại mật khẩu chưa đầy đủ. Hãy yêu cầu một liên kết
                 mới.
               </Alert>
-              <Button component={Link} to="/quen-mat-khau">
+              <Button component={Link} to="/forgot-password">
                 Gửi lại hướng dẫn
               </Button>
             </>
@@ -438,7 +438,7 @@ export default function ChangePasswordPage() {
             reset()
             await logout()
             notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.", "info")
-            navigate("/dang-nhap", { replace: true })
+            navigate("/login", { replace: true })
           } catch (error) {
             setError(message(error))
           }
@@ -488,7 +488,7 @@ export default function ChangePasswordPage() {
             disabled={isSubmitting}
           />
           <Box sx={{ display: "flex", gap: 2 }}>
-            <Button component={Link} to="/ho-so" disabled={isSubmitting}>
+            <Button component={Link} to="/profile" disabled={isSubmitting}>
               Hủy
             </Button>
             <Button variant="contained" type="submit" disabled={isSubmitting}>

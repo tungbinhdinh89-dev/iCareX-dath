@@ -181,7 +181,7 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const action = (run: () => void) => { setAnchor(null); run() }
   return (
     <Box className="vehicle-card vehicle-card-v2">
-      <CardActionArea onClick={() => navigate(`/xe/${vehicle.id}`)} aria-label={`Xem chi tiết ${vehicle.name}`}>
+      <CardActionArea onClick={() => navigate(`/vehicles/${vehicle.id}`)} aria-label={`Xem chi tiết ${vehicle.name}`}>
         <Box component="img" src={vehicle.image} alt={`Ảnh ${vehicle.name}`} className="vehicle-card-image" />
         <Box className="vehicle-body">
           <Box>
@@ -206,13 +206,13 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
         </Box>
       </CardActionArea>
       <Box className="vehicle-card-actions">
-        <Button onClick={() => navigate(`/xe/${vehicle.id}`)} endIcon={<ChevronRight />}>Xem chi tiết</Button>
+        <Button onClick={() => navigate(`/vehicles/${vehicle.id}`)} endIcon={<ChevronRight />}>Xem chi tiết</Button>
         {hasMenu && <IconButton aria-label={`Thao tác với ${vehicle.name}`} aria-haspopup="menu" aria-expanded={!!anchor} onClick={(event) => setAnchor(event.currentTarget)} sx={{ width: 44, height: 44 }}><MoreVertRounded /></IconButton>}
       </Box>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
         {canEdit && <MenuItem onClick={() => action(() => open({ type: 'vehicle', vehicle }))}>Sửa thông tin xe</MenuItem>}
         {odo && <MenuItem onClick={() => action(() => open({ type: 'entry', kind: 'odo', vehicleId: vehicle.id }))}>Cập nhật ODO</MenuItem>}
-        {canMembers && <MenuItem onClick={() => action(() => navigate(`/xe/${vehicle.id}/thanh-vien`))}>Quản lý thành viên</MenuItem>}
+        {canMembers && <MenuItem onClick={() => action(() => navigate(`/vehicles/${vehicle.id}/members`))}>Quản lý thành viên</MenuItem>}
         {canArchive && <MenuItem onClick={() => action(() => open({ type: 'delete', entity: 'vehicle', id: vehicle.id, title: vehicle.name }))}>Lưu trữ xe</MenuItem>}
       </Menu>
     </Box>

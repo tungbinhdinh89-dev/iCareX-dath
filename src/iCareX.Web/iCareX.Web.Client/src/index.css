@@ -64,8 +64,8 @@
   --text-label-size: 16px;
   --text-small-size: 14px;
   --text-meta-size: 12px;
-  --sidebar-width: 224px;
-  --rail-width: 72px;
+  --sidebar-width: 248px;
+  --rail-width: 68px;
   --header-height: 72px;
 }
 html { font-family: var(--font-sans); color: var(--text-primary); background: var(--brand-tertiary); }
@@ -252,7 +252,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brand-primary);
 @keyframes enter { from { opacity: 0; transform: translateY(var(--space-sm)); } to { opacity: 1; transform: translateY(0); } }
 @media (min-width: 1600px) { .dashboard-grid { grid-template-columns: minmax(0, 1fr) 340px; } .chart-wrap { height: 280px; } }
 @media (max-width: 1280px) {
-  :root { --sidebar-width: 224px; }
+  :root { --sidebar-width: 248px; }
   .page-content, .topbar { padding-left: var(--space-2xl); padding-right: var(--space-2xl); }
   .topbar-user-name { display: none; }
   .dashboard-grid { grid-template-columns: minmax(0, 1fr) 260px; gap: var(--space-xl); }
@@ -273,12 +273,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brand-primary);
   .settings-aside { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
-  :root { --sidebar-width: 72px; }
-  .sidebar { padding: var(--space-xl) var(--space-md); }
-  .sidebar-brand-row { padding: 0 0 var(--space-xl); justify-content: center; }
-  .sidebar-logo, .nav-item-label, .nav-count { display: none; }
-  .sidebar-symbol { display: block; }
-  .sidebar .nav-item { justify-content: center; padding: var(--space-lg); }
+  :root { --sidebar-width: 68px; }
   .topbar-context { gap: var(--space-md); }
   .authentication-page { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
   .auth-story { padding: var(--space-3xl); }
@@ -361,3 +356,67 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brand-primary);
 .vehicle-card-image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--bg-faint); }
 .vehicle-card-v2 .vehicle-body { padding: 24px; }
 .vehicle-card-actions { display: flex; justify-content: space-between; align-items: center; padding: 0 16px 12px; margin-top: auto; }
+
+/* Grouped navigation: 248px desktop, 68px rail, mobile drawer. */
+.app-shell[data-sidebar-collapsed='true'] { --sidebar-width: 68px; }
+.sidebar { height: 100dvh; padding: 16px 12px 12px; overflow: hidden; }
+.sidebar-brand-row { flex-shrink: 0; min-height: 64px; padding: 4px 8px 16px; gap: 8px; }
+.sidebar-toggle.MuiIconButton-root { width: 32px; height: 32px; color: #d5e4d9; border: 1px solid #40715a; border-radius: 8px; }
+.sidebar-toggle:hover { background: #32644c; }
+.sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #40715a transparent; }
+.nav-group { margin-top: 20px; }
+.nav-section-label.MuiTypography-root { color: #a9c6b4; font-size: 10px; font-weight: 650; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; padding: 0 12px; margin-bottom: 8px; white-space: nowrap; }
+.sidebar .nav-item { min-height: 44px; padding: 10px 12px; gap: 10px; margin-bottom: 4px; border-radius: 8px; }
+.sidebar .nav-item:hover { background: #ffffff0c; }
+.sidebar .nav-item.Mui-selected, .sidebar .nav-item.Mui-selected:hover { background: #32644c; color: white; box-shadow: inset 3px 0 #8dc496; }
+.sidebar .nav-item-label { margin: 0; }
+.sidebar .nav-item-label .MuiListItemText-primary { font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: -.01em; }
+.nav-item-icon svg { font-size: 20px; }
+.nav-parent-arrow { font-size: 17px !important; color: #a9c6b4; transition: transform .18s; }
+.nav-parent-arrow.is-expanded { transform: rotate(180deg); }
+.nav-submenu { margin: 2px 0 4px 21px; padding-left: 7px; border-left: 1px solid #40715a; }
+.sidebar .nav-item-child { padding-left: 10px; }
+.sidebar .nav-item-child .nav-item-icon { display: none; }
+.sidebar-bottom { flex-shrink: 0; margin-top: 12px; padding-top: 12px; border-top: 1px solid #ffffff20; }
+.sidebar-workspace { display: flex; align-items: center; gap: 10px; margin: 12px 4px 0; padding: 12px 4px 0; border-top: 1px solid #ffffff20; min-width: 0; }
+.sidebar-workspace .MuiAvatar-root { width: 32px; height: 32px; font-size: 13px; color: #f4f8f1; background: #40715a; }
+.workspace-label { min-width: 0; }
+.workspace-label .MuiTypography-caption { color: #a9c6b4; font-size: 11px; }
+.sidebar.is-rail { padding: 12px 8px; }
+.sidebar.is-rail .sidebar-brand-row { flex-direction: column; justify-content: flex-start; padding: 4px 0 12px; gap: 12px; }
+.sidebar.is-rail .sidebar-symbol { display: block; width: 32px; height: 32px; }
+.sidebar.is-rail .nav-item { justify-content: center; padding: 12px 0; }
+.sidebar.is-rail .nav-item-label, .sidebar.is-rail .nav-count, .sidebar.is-rail .workspace-label { display: none; }
+.sidebar.is-rail .nav-section-label { height: 1px; overflow: hidden; font-size: 0; padding: 0; margin: 0 12px 12px; background: #ffffff26; }
+.sidebar.is-rail .sidebar-workspace { justify-content: center; padding-top: 12px; margin: 12px 0 0; }
+.topbar { position: sticky; top: 0; z-index: 1100; border-bottom: 1px solid var(--border-primary); }
+.notification-center.MuiPaper-root { width: min(400px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 96px)); border: 1px solid var(--border-primary); border-radius: 12px; margin-top: 8px; }
+.notification-heading { padding: 20px; }
+.notification-section { padding: 16px 12px 8px; }
+.notification-section > .section-kicker { padding: 0 8px 8px; }
+.notification-section .MuiListItemButton-root { border-radius: 8px; }
+.notification-section .MuiListItemText-primary { font-size: 13px; font-weight: 550; }
+.notification-section .MuiListItemText-secondary { font-size: 12px; }
+.notification-empty { padding: 8px; }
+.sharing-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.sharing-summary .MuiTypography-h4 { margin-bottom: 8px; }
+.sharing-vehicle-list { display: grid; gap: 12px; }
+.sharing-vehicle-row { display: flex; align-items: center; gap: 16px; padding: 20px; }
+.sharing-vehicle-icon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-secondary); color: var(--brand-primary); flex-shrink: 0; }
+.sharing-vehicle-info { min-width: 0; flex: 1; }
+.help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.help-card { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.help-step { font-size: 32px !important; color: var(--accent); font-weight: 600 !important; }
+.help-card .MuiButton-root { margin-top: auto; }
+@media (max-width: 760px) {
+  .mobile-drawer .sidebar { width: min(320px, 90vw); padding: 16px 12px 12px; }
+  .mobile-drawer .nav-group { margin-top: 14px; }
+  .mobile-drawer .nav-section-label { margin-bottom: 6px; }
+  .sharing-summary { gap: 8px; }
+  .sharing-summary .panel { padding: 12px; }
+  .sharing-summary .MuiTypography-h4 { font-size: 24px; }
+  .sharing-summary .MuiTypography-root:last-child { font-size: 12px; }
+  .sharing-vehicle-row { flex-wrap: wrap; gap: 12px; padding: 16px; }
+  .sharing-vehicle-row > .MuiButton-root { width: 100%; justify-content: space-between; }
+  .help-grid { grid-template-columns: 1fr; }
+}

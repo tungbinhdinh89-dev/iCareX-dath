@@ -160,7 +160,7 @@ export default function AuthForm({
           {!registering && (
             <Button
               component={Link}
-              to="/quen-mat-khau"
+              to="/forgot-password"
               size="small"
               sx={{ alignSelf: "flex-end" }}
             >

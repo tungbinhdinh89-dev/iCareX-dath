@@ -80,12 +80,14 @@ try {
 catch [System.Net.Mail.SmtpException] {
     Write-SetupResult $false ('smtp_failed_' + [int]$_.Exception.StatusCode)
     Write-Host 'SMTP failed. Check your App Password, 2-Step Verification, account policy, or network connection. Existing credentials were not replaced.' -ForegroundColor Red
+    throw 'SMTP setup failed; settings were not saved.'
 }
 catch {
     $knownReasons = @('invalid_sender_address', 'app_password_must_be_16_characters_without_spaces', 'secret_store_write_failed')
     $reason = if ($knownReasons -contains $_.Exception.Message) { $_.Exception.Message } else { 'setup_failed' }
     Write-SetupResult $false $reason
     Write-Host ('Setup did not complete: ' + $reason) -ForegroundColor Red
+    throw "SMTP setup did not complete: $reason"
 }
 finally {
     $secretPayload = $null

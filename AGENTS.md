@@ -38,7 +38,7 @@ Creator, driver and current owner are separate. Invitations require hash-only,
 single-use tokens/email match; ownership transfer requires recipient confirmation.
 Revoke preserves history. Do not describe proposed sharing APIs/migrations as live.
 
-Read [backend README](doc/.be/README.md) and the relevant data/API/testing pages before changing backend code. Update relevant backend documentation and `doc/.be/changelog.md` with each backend change. Use .NET 10 and PostgreSQL; Domain and Shared must not depend on EF, HTTP or Identity.
+Read the [root README](README.md) and the relevant backend data/API/testing pages under `doc/.be/` before changing backend code. Update relevant backend documentation and `doc/.be/changelog.md` with each backend change. Use .NET 10 and PostgreSQL; Domain and Shared must not depend on EF, HTTP or Identity.
 
 Put transport request/response models in `iCareX.Shared/Contracts/<Feature>`; keep service interfaces and errors in Application. Generate TypeScript from the C# DTOs and run the generator with `--check`. Do not expose persisted entities, Identity secrets, DbContext or IQueryable to the frontend.
 

@@ -358,7 +358,7 @@ export default function MembersPage() {
       <Stack spacing={3}>
         <Box className="page-heading">
           <Box>
-            <Button component={Link} to={`/xe/${id}`} sx={{ mb: 1 }}>
+            <Button component={Link} to={`/vehicles/${id}`} sx={{ mb: 1 }}>
               Về hồ sơ xe
             </Button>
             <Typography variant="h4" component="h1">
