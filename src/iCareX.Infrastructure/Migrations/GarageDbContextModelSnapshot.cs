@@ -665,6 +665,72 @@ namespace iCareX.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("iCareX.Domain.Entities.ReminderDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Cancelled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("NotificationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SubscriptionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cancelled", "SentAtUtc", "NextAttemptAtUtc");
+
+                    b.HasIndex("NotificationId", "Channel", "SubscriptionId")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("NotificationId", "Channel", "SubscriptionId"), false);
+
+                    b.ToTable("reminder_deliveries", (string)null);
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.ReminderPreference", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SnoozeScope")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset?>("SnoozedUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "PlanId");
+
+                    b.HasIndex("PlanId");
+
+                    b.ToTable("reminder_preferences", (string)null);
+                });
+
             modelBuilder.Entity("iCareX.Domain.Entities.ServiceItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1096,6 +1162,45 @@ namespace iCareX.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("iCareX.Domain.Entities.WebPushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("web_push_subscriptions", (string)null);
+                });
+
             modelBuilder.Entity("iCareX.Infrastructure.Persistence.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1441,6 +1546,30 @@ namespace iCareX.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("iCareX.Domain.Entities.ReminderDelivery", b =>
+                {
+                    b.HasOne("iCareX.Domain.Entities.Notification", null)
+                        .WithMany()
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.ReminderPreference", b =>
+                {
+                    b.HasOne("iCareX.Domain.Entities.MaintenancePlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("iCareX.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("iCareX.Domain.Entities.ServiceItem", b =>
                 {
                     b.HasOne("iCareX.Domain.Entities.MaintenanceRecord", null)
@@ -1541,6 +1670,21 @@ namespace iCareX.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("VehicleBrand");
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.WebPushSubscription", b =>
+                {
+                    b.HasOne("iCareX.Infrastructure.Persistence.AuthSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("iCareX.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("iCareX.Infrastructure.Persistence.AuthSession", b =>

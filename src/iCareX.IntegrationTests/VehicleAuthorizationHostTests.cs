@@ -29,6 +29,19 @@ namespace iCareX.IntegrationTests;
 public sealed class VehicleAuthorizationHostTests
 {
     [Fact]
+    public async Task ReminderMutationsRequireCsrfAndRejectForgedActorFields()
+    {
+        using var host = Host(VehicleMemberRole.Owner);
+        using var client = host.CreateClient();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"/api/v1/reminder-notifications/{Guid.NewGuid()}/read", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync("/api/v1/reminder-notifications/push")).StatusCode);
+        var csrf = await client.GetFromJsonAsync<CsrfResponse>("/api/v1/auth/csrf");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf!.Token);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/v1/reminder-notifications/plans/{Guid.NewGuid()}/preference", new { snoozedUntilUtc = (DateTimeOffset?)null, emailEnabled = true, actor = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/v1/reminder-notifications/push", new { endpoint = "https://fcm.googleapis.com/example", p256dh = "key", auth = "key", actor = Guid.NewGuid() })).StatusCode);
+    }
+
+    [Fact]
     public async Task CostMutationsRequireCsrfAndRejectForgedCreatorFields()
     {
         using var host = Host(VehicleMemberRole.Owner);

@@ -132,6 +132,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     setModal(null)
     setSelectedVehicle("all")
     setMonth("all")
+    client.removeQueries({ queryKey: ["reminder-inbox"] })
     client.removeQueries({ queryKey: ["permissions"] })
     client.removeQueries({ queryKey: ["vehicle-members"] })
     client.removeQueries({ queryKey: ["vehicle-invitations"] })
@@ -293,6 +294,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     if (!id || currentAccount.current !== id || !result.data || result.error)
       return
     await client.invalidateQueries({ queryKey: ["garage", id] })
+    await client.invalidateQueries({ queryKey: ["reminder-inbox", id] })
   }, [permissionsQuery.refetch, client])
   useEffect(
     () =>
@@ -320,6 +322,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
         setModal(null)
         void client.invalidateQueries({ queryKey: ["permissions", id] })
         void client.invalidateQueries({ queryKey: ["garage", id] })
+        void client.invalidateQueries({ queryKey: ["reminder-inbox", id] })
       }),
     [client],
   )
@@ -516,6 +519,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
           resetSessionRequests()
           sessionRequest.current += 1
           currentAccount.current = account.id
+          client.removeQueries({ queryKey: ["reminder-inbox"] })
           client.removeQueries({ queryKey: ["permissions"] })
           client.removeQueries({ queryKey: ["vehicle-members"] })
           client.removeQueries({ queryKey: ["vehicle-invitations"] })

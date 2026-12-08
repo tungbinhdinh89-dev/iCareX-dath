@@ -911,3 +911,31 @@ test("ODO today uses current reading while historical insertion and edits use ch
   validateOdometer(car, [current], { ...current, odo: 65000 }, true)
   assert.throws(() => validateOdometer(car, [current], { id: 'old', date: yesterday.toISOString().slice(0,10), odo: 75000 }), /không nhất quán/)
 })
+
+
+test("reminder read, snooze and push subscription mutations use session CSRF and scoped URLs", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const requests: Array<{ url: string; init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/csrf')) return Response.json({ token: 'reminder-csrf' })
+      requests.push({ url, init })
+      return new Response(null, { status: 204 })
+    }
+    await api.readReminder('notice')
+    await api.saveReminderPreference('plan', { snoozedUntilUtc: '2026-12-09T01:00:00Z', emailEnabled: true })
+    await api.subscribePush({ endpoint: 'https://fcm.googleapis.com/example', p256dh: 'public-key', auth: 'auth-key' })
+    await api.unsubscribePush()
+    assert.deepEqual(requests.map(r => r.url), [
+      '/api/v1/reminder-notifications/notice/read', '/api/v1/reminder-notifications/plans/plan/preference',
+      '/api/v1/reminder-notifications/push', '/api/v1/reminder-notifications/push'
+    ])
+    for (const request of requests) {
+      assert.equal(request.init?.credentials, 'include')
+      assert.equal((request.init?.headers as Record<string,string>)['X-CSRF-TOKEN'], 'reminder-csrf')
+    }
+    assert.deepEqual(JSON.parse(String(requests[1].init?.body)), { snoozedUntilUtc: '2026-12-09T01:00:00Z', emailEnabled: true })
+  } finally { globalThis.fetch = originalFetch; resetSessionRequests() }
+})

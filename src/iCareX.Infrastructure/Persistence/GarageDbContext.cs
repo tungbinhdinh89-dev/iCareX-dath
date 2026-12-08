@@ -20,6 +20,9 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
     public DbSet<VehicleMember> VehicleMembers => Set<VehicleMember>();
     public DbSet<VehicleInvitation> VehicleInvitations => Set<VehicleInvitation>();
     public DbSet<Reminder> Reminders => Set<Reminder>();
+    public DbSet<ReminderDelivery> ReminderDeliveries => Set<ReminderDelivery>();
+    public DbSet<ReminderPreference> ReminderPreferences => Set<ReminderPreference>();
+    public DbSet<WebPushSubscription> PushSubscriptions => Set<WebPushSubscription>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<MaintenancePlan> Plans => Set<MaintenancePlan>();
@@ -236,6 +239,29 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
             e.HasIndex(x => new { x.RecipientUserId, x.DeduplicationKey }).IsUnique();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.RecipientUserId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ReminderDelivery>(e =>
+        {
+            e.ToTable("reminder_deliveries"); e.HasKey(x => x.Id);
+            e.Property(x => x.Channel).HasMaxLength(16);
+            e.HasIndex(x => new { x.NotificationId, x.Channel, x.SubscriptionId }).IsUnique().AreNullsDistinct(false);
+            e.HasIndex(x => new { x.Cancelled, x.SentAtUtc, x.NextAttemptAtUtc });
+            e.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ReminderPreference>(e =>
+        {
+            e.ToTable("reminder_preferences"); e.HasKey(x => new { x.UserId, x.PlanId });
+            e.Property(x => x.SnoozeScope).HasMaxLength(80);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<MaintenancePlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<WebPushSubscription>(e =>
+        {
+            e.ToTable("web_push_subscriptions"); e.HasKey(x => x.Id);
+            e.Property(x => x.Endpoint).HasMaxLength(2048); e.Property(x => x.P256dh).HasMaxLength(128); e.Property(x => x.Auth).HasMaxLength(64);
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AuthSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<AuditLog>(e =>
         {

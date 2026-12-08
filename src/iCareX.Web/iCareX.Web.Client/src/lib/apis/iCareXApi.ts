@@ -1,3 +1,4 @@
+import type { ReminderNotificationResponse, ReminderPreferenceRequest, ReminderPreferenceResponse, PushConfigurationResponse, PushSubscriptionRequest } from "@shared/maintenance-contracts"
 import type {
   CsrfResponse,
   LoginRequest,
@@ -232,6 +233,13 @@ const mapReading = (reading: ReadingResponse): Entry => ({
   version: reading.version,
 })
 export const api = {
+  reminderInbox: (signal?: AbortSignal) => apiRequest<ReminderNotificationResponse[]>("/reminder-notifications", { signal }),
+  readReminder: (id: string) => apiRequest<void>(`/reminder-notifications/${id}/read`, { method: "POST" }),
+  reminderPreference: (id: string) => apiRequest<ReminderPreferenceResponse>(`/reminder-notifications/plans/${id}/preference`),
+  saveReminderPreference: (id: string, request: ReminderPreferenceRequest) => apiRequest<void>(`/reminder-notifications/plans/${id}/preference`, { method: "PUT", body: JSON.stringify(request) }),
+  pushConfiguration: () => apiRequest<PushConfigurationResponse>("/reminder-notifications/push"),
+  subscribePush: (request: PushSubscriptionRequest) => apiRequest<void>("/reminder-notifications/push", { method: "PUT", body: JSON.stringify(request) }),
+  unsubscribePush: () => apiRequest<void>("/reminder-notifications/push", { method: "DELETE" }),
   plans(vehicleId: string, signal?: AbortSignal) {
     return apiRequest<PlanResponse[]>(`/vehicles/${vehicleId}/maintenance-plans`, { signal })
   },

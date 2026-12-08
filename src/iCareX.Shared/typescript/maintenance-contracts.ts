@@ -60,3 +60,33 @@ export type PlanEvaluationResponse = {
   evaluationDate: string
   staleOdoDays: number
 }
+
+export type ReminderNotificationResponse = {
+  id: string
+  vehicleId: string
+  planId: string
+  title: string
+  status: string
+  createdAtUtc: string
+  readAtUtc?: string | null
+}
+
+export type ReminderPreferenceRequest = {
+  snoozedUntilUtc?: string | null
+  emailEnabled: boolean
+}
+
+export type ReminderPreferenceResponse = {
+  snoozedUntilUtc?: string | null
+  emailEnabled: boolean
+}
+
+export type PushConfigurationResponse = {
+  publicKey?: string | null
+}
+
+export type PushSubscriptionRequest = {
+  endpoint: string
+  p256dh: string
+  auth: string
+}

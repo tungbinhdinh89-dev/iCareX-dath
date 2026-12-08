@@ -84,6 +84,7 @@ builder.Services.AddControllers(options => options.Filters.Add<VehicleApiExcepti
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"]);
+builder.Services.AddHostedService<MaintenanceReminderWorker>();
 var app = builder.Build();
 app.UseSerilogRequestLogging(options =>
 {
