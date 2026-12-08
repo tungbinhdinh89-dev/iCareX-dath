@@ -197,12 +197,12 @@ test("vehicle writes send only the Shared DTO fields, excluding form/catalog met
       return Response.json({ id: "saved-vehicle", vehicleTypeName: "Ô tô", vehicleType: "Car", odometer: 50000, currentOdo: 50000, fuelType: "Gasoline", odometerUnit: "Kilometres" })
     }
     const form = { name: "Ford EcoSport 2019", plate: "51G-87624",
-      vehicleModelId: "30000000-0000-0000-0000-000000000003", year: 2019, baseOdo: 50000,
+      vehicleModelId: "30000000-0000-0000-0000-000000000003", year: 2019, baseOdo: 50000, purchaseDate: "2026-12-01",
       image: "/images/car.jpg", vehicleTypeId: "Car", vehicleBrandId: "internal-brand", fuelType: "Gasoline", odometerUnit: "Kilometres" }
     await api.createVehicle(form)
     await api.updateVehicle("saved-vehicle", { ...form, version: 3 })
     const expected = { name: form.name, plate: form.plate, vehicleModelId: form.vehicleModelId,
-      year: form.year, odometer: form.baseOdo, imageUrl: form.image, vehicleType: form.vehicleTypeId, vehicleBrandId: form.vehicleBrandId, fuelType: form.fuelType, odometerUnit: form.odometerUnit }
+      purchaseDate: "2026-12-01", year: form.year, odometer: form.baseOdo, imageUrl: form.image, vehicleType: form.vehicleTypeId, vehicleBrandId: form.vehicleBrandId, fuelType: form.fuelType, odometerUnit: form.odometerUnit }
     assert.deepEqual(bodies, [expected, { ...expected, version: 3 }])
   } finally {
     globalThis.fetch = originalFetch
@@ -303,9 +303,11 @@ test("vehicle grouping uses membership role and keeps archives in their own tab"
 
 test("editing prefills optional metadata and VND prices while blank new fields stay optional", () => {
   const values = vehicleFormDefaults({ ...vehicle, registrationName: 'Xe của tôi', year: null,
-    fuelCapacity: 12.5, vin: 'ABC123', registrationId: 'DK123', purchasePrice: 120000000, salePrice: 0, notes: 'Đã có ghi chú' })
+    purchaseDate: '2026-12-01', fuelCapacity: 12.5, vin: 'ABC123', registrationId: 'DK123', purchasePrice: 120000000, salePrice: 0, notes: 'Đã có ghi chú' })
   assert.equal(values.name, 'Xe của tôi')
   assert.equal(values.year, null)
+  assert.equal(values.purchaseDate, '2026-12-01')
+  assert.equal(vehicleFormDefaults().purchaseDate, '')
   assert.equal(values.purchasePrice, 120000000)
   assert.equal(values.salePrice, 0)
   assert.equal(values.vin, 'ABC123')
@@ -894,4 +896,46 @@ test("concurrent first mutations share CSRF and an account change cancels a pend
     globalThis.fetch = originalFetch
     resetSessionRequests()
   }
+})
+
+
+test("ODO today uses current reading while historical insertion and edits use chronology", async () => {
+  const { validateOdometer, today } = await import('../src/lib/models/garage.ts')
+  const car = { ...vehicle, baseOdo: 10000, currentOdo: 70000 }
+  const current = { id: 'fuel-today', vehicleId: car.id, kind: 'fuel' as const, title: 'Fuel', date: today(), odo: 70000, cost: 100, liters: 1, note: '' }
+  assert.throws(() => validateOdometer(car, [current], { id: 'new', date: today(), odo: 65000 }), /ODO hiện tại/)
+  validateOdometer(car, [current], { id: 'new', date: today(), odo: 70000 })
+  validateOdometer(car, [current], { id: 'new', date: today(), odo: 75000 })
+  const yesterday = new Date(today() + 'T00:00:00Z'); yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  validateOdometer(car, [current], { id: 'old', date: yesterday.toISOString().slice(0,10), odo: 65000 })
+  validateOdometer(car, [current], { ...current, odo: 65000 }, true)
+  assert.throws(() => validateOdometer(car, [current], { id: 'old', date: yesterday.toISOString().slice(0,10), odo: 75000 }), /không nhất quán/)
+})
+
+
+test("reminder read, snooze and push subscription mutations use session CSRF and scoped URLs", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const requests: Array<{ url: string; init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/csrf')) return Response.json({ token: 'reminder-csrf' })
+      requests.push({ url, init })
+      return new Response(null, { status: 204 })
+    }
+    await api.readReminder('notice')
+    await api.saveReminderPreference('plan', { snoozedUntilUtc: '2026-12-09T01:00:00Z', emailEnabled: true })
+    await api.subscribePush({ endpoint: 'https://fcm.googleapis.com/example', p256dh: 'public-key', auth: 'auth-key' })
+    await api.unsubscribePush()
+    assert.deepEqual(requests.map(r => r.url), [
+      '/api/v1/reminder-notifications/notice/read', '/api/v1/reminder-notifications/plans/plan/preference',
+      '/api/v1/reminder-notifications/push', '/api/v1/reminder-notifications/push'
+    ])
+    for (const request of requests) {
+      assert.equal(request.init?.credentials, 'include')
+      assert.equal((request.init?.headers as Record<string,string>)['X-CSRF-TOKEN'], 'reminder-csrf')
+    }
+    assert.deepEqual(JSON.parse(String(requests[1].init?.body)), { snoozedUntilUtc: '2026-12-09T01:00:00Z', emailEnabled: true })
+  } finally { globalThis.fetch = originalFetch; resetSessionRequests() }
 })

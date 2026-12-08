@@ -85,6 +85,7 @@ export type VehicleResponse = {
   version: number
   createdAtUtc: string
   updatedAtUtc: string
+  purchaseDate?: string | null
 }
 
 export type VehicleListResponse = {
@@ -108,6 +109,7 @@ export type CreateVehicleRequest = {
   salePrice?: number | null
   notes?: string | null
   imageUrl?: string | null
+  purchaseDate?: string | null
 }
 
 export type UpdateVehicleRequest = {
@@ -128,6 +130,7 @@ export type UpdateVehicleRequest = {
   notes?: string | null
   imageUrl?: string | null
   version: number
+  purchaseDate?: string | null
 }
 
 export type OdometerReadingResponse = {

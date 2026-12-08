@@ -1,3 +1,4 @@
+import type { ReminderNotificationResponse, ReminderPreferenceRequest, ReminderPreferenceResponse, PushConfigurationResponse, PushSubscriptionRequest } from "@shared/maintenance-contracts"
 import type {
   CsrfResponse,
   LoginRequest,
@@ -188,7 +189,7 @@ const vehicleWriteDto = (r: VehicleWriteInput): CreateVehicleRequest => {
   vehicleType: r.vehicleTypeId, vehicleBrandId: r.vehicleBrandId, vehicleModelId: r.vehicleModelId,
   fuelType: r.fuelType, odometerUnit: r.odometerUnit, odometer: r.baseOdo,
   year: r.year, name: r.name, plate: r.plate, vin: r.vin, registrationId: r.registrationId,
-  fuelCapacity: r.fuelCapacity, purchasePrice: r.purchasePrice, salePrice: r.salePrice,
+  purchaseDate: r.purchaseDate || null, fuelCapacity: r.fuelCapacity, purchasePrice: r.purchasePrice, salePrice: r.salePrice,
   notes: r.notes, imageUrl: r.image ?? null,
 })
 }
@@ -211,7 +212,7 @@ const mapVehicle = (vehicle: VehicleResponse): Vehicle => {
   baseOdo: vehicle.odometer,
   fuelType: vehicle.fuelType, fuelCapacity: vehicle.fuelCapacity,
   odometerUnit: vehicle.odometerUnit, vin: vehicle.vin, registrationId: vehicle.registrationId,
-  purchasePrice: vehicle.purchasePrice, salePrice: vehicle.salePrice, notes: vehicle.notes, createdAtUtc: vehicle.createdAtUtc, updatedAtUtc: vehicle.updatedAtUtc,
+  purchaseDate: vehicle.purchaseDate, purchasePrice: vehicle.purchasePrice, salePrice: vehicle.salePrice, notes: vehicle.notes, createdAtUtc: vehicle.createdAtUtc, updatedAtUtc: vehicle.updatedAtUtc,
   currentOdo: vehicle.currentOdo,
   image: vehicle.imageUrl || defaultImage(vehicle.vehicleTypeName),
   isArchived: vehicle.isArchived,
@@ -232,6 +233,13 @@ const mapReading = (reading: ReadingResponse): Entry => ({
   version: reading.version,
 })
 export const api = {
+  reminderInbox: (signal?: AbortSignal) => apiRequest<ReminderNotificationResponse[]>("/reminder-notifications", { signal }),
+  readReminder: (id: string) => apiRequest<void>(`/reminder-notifications/${id}/read`, { method: "POST" }),
+  reminderPreference: (id: string) => apiRequest<ReminderPreferenceResponse>(`/reminder-notifications/plans/${id}/preference`),
+  saveReminderPreference: (id: string, request: ReminderPreferenceRequest) => apiRequest<void>(`/reminder-notifications/plans/${id}/preference`, { method: "PUT", body: JSON.stringify(request) }),
+  pushConfiguration: () => apiRequest<PushConfigurationResponse>("/reminder-notifications/push"),
+  subscribePush: (request: PushSubscriptionRequest) => apiRequest<void>("/reminder-notifications/push", { method: "PUT", body: JSON.stringify(request) }),
+  unsubscribePush: () => apiRequest<void>("/reminder-notifications/push", { method: "DELETE" }),
   plans(vehicleId: string, signal?: AbortSignal) {
     return apiRequest<PlanResponse[]>(`/vehicles/${vehicleId}/maintenance-plans`, { signal })
   },

@@ -193,3 +193,56 @@ pnpm build
 ```
 
 DTO nằm trong `src/iCareX.Shared/`; sau khi sửa DTO, chạy `python tools/contracts/generate_typescript.py` rồi thêm `--check` để xác nhận đồng bộ.
+
+
+## Nhắc bảo dưỡng qua email và Web Push (#78)
+
+Worker mặc định **tắt**; chưa có migration tự động lúc khởi động. Sau khi review,
+áp migrations `AddMaintenanceReminderDelivery` và `AddReminderSnoozeScope` bằng script `updatedb.ps1`, cấu hình
+SMTP bằng `configure-gmail.ps1` và đặt `AccountEmail:PublicBaseUrl` thành URL frontend.
+Sau đó lưu `MaintenanceDelivery:Enabled=true` vào User Secrets (local) hoặc biến
+môi trường tương ứng `MaintenanceDelivery__Enabled` (hosting), rồi restart API.
+`MaintenanceDelivery:PollSeconds` mặc định 60, cho phép 15–3600 giây.
+Không bật worker trên database demo nếu không muốn gửi email thật cho người nhận.
+
+- Nguồn tính hạn là `MaintenanceEvaluator`: Time/Distance/Either, ngưỡng riêng từng
+  kế hoạch; form mặc định 6 tháng/5.000 km và nhắc trước 30 ngày/500 km. ODO cũ hơn
+  30 ngày không đủ căn cứ kết luận chưa đến hạn. Unknown chỉ ở danh sách cần chú ý.
+- Soon/Due: một thông báo mỗi chu kỳ/trạng thái/người nhận; Overdue: một slot/ngày
+  từ 08:00 giờ Việt Nam. API đang tắt lúc 08:00 thì lần sweep sau 08:00 gửi bù ngày
+  đó; không gửi bù các ngày cũ. Worker cần API chạy liên tục; hosting nhiều instance
+  dùng chung PostgreSQL và khóa xe để chống chạy trùng.
+- Người nhận là Owner/Manager còn active và email verified, không bị lockout;
+  Contributor/Viewer không được nâng quyền. Kiểm tra lại membership, pause/archive,
+  kỳ completion và tùy chọn người nhận trước mỗi lần gửi. Tắt Reminders trong
+  user_settings ngừng tạo/gửi; mỗi người cũng có thể tắt email từng kế hoạch.
+- Fuel/service tự cập nhật ODO. Chỉ Maintenance liên kết đúng kế hoạch tạo kỳ mới.
+  Đọc thông báo không complete hoặc snooze. Snooze cá nhân đến thời điểm chọn
+  (tối đa 90 ngày); Soon/Due đã gửi được nhắc lại một lần khi hết snooze nếu vẫn
+  cùng chu kỳ/trạng thái; Overdue vẫn giới hạn một lần/ngày. Bỏ snooze đưa các delivery chờ về lần quét tiếp theo.
+- Notification + outbox được commit trước gửi; retry exponential 2 phút đến 6 giờ,
+  giữ qua restart, hủy bản gửi đã lỗi thời. SMTP không có exactly-once: crash sau
+  SMTP accept nhưng trước commit có thể gây gửi lại. Web Push dùng tag notification
+  để thiết bị thay thế bản trùng; TTL 60 giây hạn chế cảnh báo bị giữ lâu ở provider; push thành công nghĩa là provider nhận, chưa phải
+  người dùng đã xem. Không có cam kết gửi email đúng giây 08:00.
+
+Web Push cần HTTPS (localhost là ngoại lệ của trình duyệt), quyền opt-in và một cặp
+VAPID được giữ ổn định. Tạo cặp bằng `WebPush.VapidHelper.GenerateVapidKeys()` từ
+package WebPush 1.0.13 hoặc công cụ VAPID tương thích, lưu vào User Secrets:
+`MaintenanceDelivery:PublicKey`, `MaintenanceDelivery:PrivateKey`,
+`MaintenanceDelivery:Subject` (`mailto:dia-chi-quan-tri@example.com`). Không commit
+private key, endpoint subscription hoặc auth key. Việc xoay key cần đăng ký lại
+trình duyệt. Có thể dùng email riêng mà không cấu hình Web Push.
+
+Trong chuông, chọn **Bật thông báo trình duyệt**; service worker
+`/reminder-sw.js` chỉ xử lý push/click, không cache HTTP/API. Hỗ trợ endpoint Google
+FCM, Mozilla, Windows và Apple được allowlist; không cho máy chủ gọi endpoint tùy ý.
+Subscription gắn user + phiên đăng nhập; phiên hết hạn/revoke thì dừng push và người
+nhận cần đăng nhập/bật lại. Push chỉ chứa thông điệp chung, không chứa dữ liệu xe;
+bấm mở `/reminders` vẫn qua session gate/quyền hiện tại.
+
+Inbox API `/api/v1/reminder-notifications` trả tối đa 100 mục mới nhất theo người
+nhận/quyền hiện tại. Client poll 60 giây, không toast lại lịch sử lúc mới tải; chỉ
+những ID mới chưa đọc trong phiên đang mở mới bật toast 3–5 giây. Thông báo lịch sử
+không bị xóa khi đọc/complete. Kế hoạch tạm dừng/xe lưu trữ rời danh sách việc đang
+cần chú ý; các thông báo cũ vẫn giữ làm lịch sử. UI hiện 10 thông báo gần nhất.

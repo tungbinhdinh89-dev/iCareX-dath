@@ -20,6 +20,7 @@ public sealed class Vehicle : AuditedEntity
     public OdometerUnit OdometerUnit { get; set; } = OdometerUnit.Kilometres;
     public string? VIN { get; set; }
     public string? RegistrationId { get; set; }
+    public DateOnly? PurchaseDate { get; set; }
     public decimal? PurchasePrice { get; set; }
     public decimal? SalePrice { get; set; }
     public string? Notes { get; set; }

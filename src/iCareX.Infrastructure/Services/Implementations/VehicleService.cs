@@ -77,7 +77,7 @@ public sealed class VehicleService(
         var candidate = Candidate(new CreateVehicleRequest(request.VehicleType, request.VehicleBrandId,
             request.VehicleModelId, request.FuelType, request.OdometerUnit, request.Odometer,
             request.Year, request.Name, request.Plate, request.Vin, request.RegistrationId, request.FuelCapacity,
-            request.PurchasePrice, request.SalePrice, request.Notes, request.ImageUrl));
+            request.PurchasePrice, request.SalePrice, request.Notes, request.ImageUrl, request.PurchaseDate));
         ValidateVehicle(candidate);
         var changedCatalog = candidate.VehicleModelId != vehicle.VehicleModelId || candidate.VehicleBrandId != vehicle.VehicleBrandId
             || candidate.VehicleType != vehicle.VehicleType;
@@ -247,7 +247,7 @@ public sealed class VehicleService(
         Plate = VehicleRegistrationRules.OptionalText(r.Plate)?.ToUpperInvariant(),
         PlateNormalized = VehicleRegistrationRules.NormalizePlate(r.Plate),
         VIN = VehicleRegistrationRules.NormalizeVin(r.Vin), RegistrationId = VehicleRegistrationRules.OptionalText(r.RegistrationId),
-        FuelCapacity = r.FuelCapacity, PurchasePrice = r.PurchasePrice, SalePrice = r.SalePrice,
+        PurchaseDate = r.PurchaseDate, FuelCapacity = r.FuelCapacity, PurchasePrice = r.PurchasePrice, SalePrice = r.SalePrice,
         Notes = VehicleRegistrationRules.OptionalText(r.Notes), ImageUrl = VehicleRegistrationRules.OptionalText(r.ImageUrl)
     };
 
@@ -258,7 +258,7 @@ public sealed class VehicleService(
         target.Year = source.Year; target.Name = source.Name;
         target.Plate = source.Plate; target.PlateNormalized = source.PlateNormalized; target.VIN = source.VIN;
         target.RegistrationId = source.RegistrationId; target.FuelCapacity = source.FuelCapacity;
-        target.PurchasePrice = source.PurchasePrice; target.SalePrice = source.SalePrice;
+        target.PurchaseDate = source.PurchaseDate; target.PurchasePrice = source.PurchasePrice; target.SalePrice = source.SalePrice;
         target.Notes = source.Notes; target.ImageUrl = source.ImageUrl;
     }
 
@@ -267,7 +267,7 @@ public sealed class VehicleService(
             v.VehicleBrandId, v.VehicleModel!.VehicleBrand!.Name, v.VehicleModelId, v.VehicleModel.Name,
             v.Year, v.Odometer, GarageRules.CurrentOdo(v, readings.Select(ToEntry)), v.FuelType.ToString(), v.FuelCapacity,
             v.OdometerUnit.ToString(), v.VIN, v.RegistrationId, v.PurchasePrice, v.SalePrice,
-            v.Notes, v.ImageUrl, v.ArchivedAtUtc is not null, v.Version, v.CreatedAtUtc, v.UpdatedAtUtc);
+            v.Notes, v.ImageUrl, v.ArchivedAtUtc is not null, v.Version, v.CreatedAtUtc, v.UpdatedAtUtc, v.PurchaseDate);
 
     private static void EnsureManualReading(OdometerReading reading)
     {

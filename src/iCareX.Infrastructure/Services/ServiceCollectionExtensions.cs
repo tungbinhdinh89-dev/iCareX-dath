@@ -13,6 +13,8 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
     {
+        services.AddOptions<MaintenanceDeliveryOptions>().BindConfiguration("MaintenanceDelivery");
+        services.AddScoped<iCareX.Application.Features.Maintenance.IReminderService, ReminderService>();
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountAvatarService, AccountAvatarService>();

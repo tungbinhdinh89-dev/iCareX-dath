@@ -748,7 +748,7 @@ export function VehicleDetail() {
                 ["Nhiên liệu", fuelTypeLabels[vehicle.fuelType] ?? vehicle.fuelType],
                 ["VIN", vehicle.vin ?? "—"], ["Số đăng ký", vehicle.registrationId ?? "—"],
                 ["Giá mua", vehicle.purchasePrice == null ? "—" : money(vehicle.purchasePrice)],
-                ["Giá bán", vehicle.salePrice == null ? "—" : money(vehicle.salePrice)],
+                ["Ngày mua", dateLabel(vehicle.purchaseDate ?? "")],
                 ["Dung tích nhiên liệu", vehicle.fuelCapacity == null ? "—" : `${number(vehicle.fuelCapacity)} US gallon`],
                 ["Ghi chú", vehicle.notes ?? "—"],
                 ["Ngày tạo", vehicle.createdAtUtc ? new Date(vehicle.createdAtUtc).toLocaleString('vi-VN') : "—"],

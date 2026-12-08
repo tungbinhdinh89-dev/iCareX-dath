@@ -1,3 +1,4 @@
+import ReminderInbox from "@/components/ReminderInbox"
 import { useState } from "react"
 import {
   Alert,
@@ -50,6 +51,7 @@ export default function NotificationCenter() {
         </IconButton>
       </Tooltip>
       <Popover
+        keepMounted
         anchorEl={anchor}
         open={!!anchor}
         onClose={() => setAnchor(null)}
@@ -69,6 +71,8 @@ export default function NotificationCenter() {
             Các việc cần chú ý trong garage của bạn.
           </Typography>
         </Box>
+        <Divider />
+        <ReminderInbox />
         <Divider />
         <Box className="notification-section">
           <Typography className="section-kicker">

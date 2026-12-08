@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Alert, Snackbar } from "@mui/material"
+import NotificationToast, { type NotificationType, type ToastNotification } from "@/components/NotificationToast"
 import {
   api,
   ApiError,
@@ -92,7 +92,7 @@ type ContextValue = {
   updateProfile: (request: UpdateProfileRequest) => Promise<boolean>
   changeAvatar: (file: File | null) => Promise<void>
   pending: boolean
-  notify: (text: string, severity?: "success" | "error" | "info") => void
+  notify: (text: string, severity?: NotificationType) => void
   refetch: () => Promise<void>
   month: string
   setMonth: (m: string) => void
@@ -121,11 +121,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalState>(null)
   const [month, setMonth] = useState("all")
   const [selectedVehicle, setSelectedVehicle] = useState("all")
-  const [toast, setToast] = useState<{
-    id: string
-    text: string
-    severity: "success" | "error" | "info"
-  } | null>(null)
+  const [toast, setToast] = useState<ToastNotification | null>(null)
   const clearAccount = useCallback(() => {
     resetSessionRequests()
     sessionRequest.current += 1
@@ -136,6 +132,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     setModal(null)
     setSelectedVehicle("all")
     setMonth("all")
+    client.removeQueries({ queryKey: ["reminder-inbox"] })
     client.removeQueries({ queryKey: ["permissions"] })
     client.removeQueries({ queryKey: ["vehicle-members"] })
     client.removeQueries({ queryKey: ["vehicle-invitations"] })
@@ -297,6 +294,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     if (!id || currentAccount.current !== id || !result.data || result.error)
       return
     await client.invalidateQueries({ queryKey: ["garage", id] })
+    await client.invalidateQueries({ queryKey: ["reminder-inbox", id] })
   }, [permissionsQuery.refetch, client])
   useEffect(
     () =>
@@ -324,6 +322,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
         setModal(null)
         void client.invalidateQueries({ queryKey: ["permissions", id] })
         void client.invalidateQueries({ queryKey: ["garage", id] })
+        void client.invalidateQueries({ queryKey: ["reminder-inbox", id] })
       }),
     [client],
   )
@@ -520,6 +519,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
           resetSessionRequests()
           sessionRequest.current += 1
           currentAccount.current = account.id
+          client.removeQueries({ queryKey: ["reminder-inbox"] })
           client.removeQueries({ queryKey: ["permissions"] })
           client.removeQueries({ queryKey: ["vehicle-members"] })
           client.removeQueries({ queryKey: ["vehicle-invitations"] })
@@ -572,21 +572,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <Snackbar
-        key={toast?.id}
-        open={!!toast}
-        autoHideDuration={5000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-      >
-        <Alert
-          severity={toast?.severity ?? "success"}
-          variant="filled"
-          onClose={() => setToast(null)}
-        >
-          {toast?.text}
-        </Alert>
-      </Snackbar>
+      <NotificationToast notification={toast} onClose={() => setToast(null)} />
     </Context.Provider>
   )
 }
