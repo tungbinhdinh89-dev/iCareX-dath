@@ -19,6 +19,7 @@ export type Vehicle = {
   odometerUnit: string
   vin?: string | null
   registrationId?: string | null
+  purchaseDate?: string | null
   purchasePrice?: number | null
   salePrice?: number | null
   createdAtUtc?: string
@@ -85,12 +86,24 @@ export const defaultImage = (type: string) =>
 
 export const odoOf = (v: Vehicle, entries: Entry[]) =>
   Math.max(v.baseOdo, v.currentOdo, ...entries.filter((e) => e.vehicleId === v.id).map((e) => e.odo))
+export function validateOdometer(vehicle: Vehicle, entries: Entry[], record: Pick<Entry, "id" | "date" | "odo">, editing = false) {
+  const history = entries.filter(e => e.vehicleId === vehicle.id && e.id !== record.id)
+  if (record.odo < vehicle.baseOdo) throw new Error("ODO không được thấp hơn ODO ban đầu.")
+  if (!editing && record.date === today() && record.odo < odoOf(vehicle, history))
+    throw new Error(`ODO hôm nay không được thấp hơn ODO hiện tại ${number(odoOf(vehicle, history))} ${odometerUnitLabel(vehicle)}. Nếu nhập lịch sử, hãy chọn đúng ngày xảy ra.`)
+  const lower = Math.max(vehicle.baseOdo, ...history.filter(e => e.date < record.date).map(e => e.odo))
+  const later = history.filter(e => e.date > record.date)
+  if (record.odo < lower || later.some(e => record.odo > e.odo))
+    throw new Error("ODO không nhất quán với mốc trước hoặc sau ngày ghi nhận. Hãy kiểm tra lại ngày và số ODO.")
+}
+
 export function validateEntry(data: Garage, entry: Entry) {
   const vehicle = data.vehicles.find((v) => v.id === entry.vehicleId)
   if (!vehicle) throw new Error("Không tìm thấy xe đã chọn.")
   if (!Number.isFinite(entry.odo) || entry.odo < 0) throw new Error("ODO phải là số không âm.")
   if (!Number.isFinite(entry.cost) || !Number.isFinite(entry.liters)) throw new Error("Chi phí và số lít phải là số hợp lệ.")
   if (entry.date > today()) throw new Error("Ngày ghi nhận không được ở tương lai.")
+  validateOdometer(vehicle, data.entries, entry, data.entries.some(e => e.id === entry.id))
 }
 export function planState(plan: Plan, _data?: Garage) {
   const e = plan.evaluation

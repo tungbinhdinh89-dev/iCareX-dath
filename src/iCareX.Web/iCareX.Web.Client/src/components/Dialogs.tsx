@@ -135,6 +135,7 @@ function EntryForm({
     },
   })
   if (!data) return null
+  const selectedVehicle = data.vehicles.find(v => v.id === watch("vehicleId"))
   const submit = handleSubmit(async (values) => {
     setError("")
     if (modal.kind !== "odo" || !canWriteOdo(values.vehicleId)) {
@@ -270,7 +271,7 @@ function EntryForm({
             {...register("odo", { valueAsNumber: true })}
             error={!!errors.odo}
             helperText={
-              errors.odo?.message ?? odometerPreview(watch("odo"), data.vehicles.find(v => v.id === watch("vehicleId"))?.odometerUnit) ?? "Phải nhất quán với lịch sử trước và sau"
+              errors.odo?.message ?? (selectedVehicle ? `ODO hiện tại: ${number(odoOf(selectedVehicle, data.entries))} ${odometerUnitLabel(selectedVehicle)}. Phải nhất quán với lịch sử trước và sau.` : "Chọn phương tiện.")
             }
             slotProps={{
               input: {
@@ -369,6 +370,7 @@ const vehicleSchema = z.object({
   fuelType: z.string().min(1, "Chọn loại nhiên liệu."),
   odometerUnit: z.enum(["Kilometres", "Miles", "Hours"]),
   fuelCapacity: optionalDecimal(99999999.99, true),
+  purchaseDate: z.string().refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value), "Ngày mua không hợp lệ."),
   purchasePrice: optionalDecimal(9999999999999999.99), salePrice: optionalDecimal(9999999999999999.99),
   vin: z.string().trim().max(50), registrationId: z.string().trim().max(100),
   notes: z.string().max(2000), imageUrl: z.string().trim().max(2048),
@@ -606,9 +608,10 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
               <MenuItem value="Kilometres">Kilômét (km)</MenuItem><MenuItem value="Miles">Dặm (mi)</MenuItem><MenuItem value="Hours">Giờ vận hành</MenuItem>
             </TextField>
           )} />
-          {([['fuelCapacity', 'Dung tích nhiên liệu (US gallon)'], ['purchasePrice', 'Giá mua (VNĐ)'], ['salePrice', 'Giá bán (VNĐ)']] as const).map(([key, label]) => (
+          {([['fuelCapacity', 'Dung tích nhiên liệu (US gallon)'], ['purchasePrice', 'Giá mua (VNĐ)']] as const).map(([key, label]) => (
             <TextField key={key} label={label} type="number" {...register(key, { setValueAs: (v) => v === "" ? null : Number(v) })} error={!!errors[key]} helperText={errors[key]?.message ?? (key === "fuelCapacity" ? undefined : moneyPreview(watch(key)))} />
           ))}
+          <TextField label="Ngày mua (tùy chọn)" type="date" slotProps={{ inputLabel: { shrink: true } }} {...register("purchaseDate")} error={!!errors.purchaseDate} helperText={errors.purchaseDate?.message} />
           <TextField label="VIN (tùy chọn)" {...register("vin")} error={!!errors.vin} helperText={errors.vin?.message} />
           <TextField label="Số đăng ký (tùy chọn)" {...register("registrationId")} error={!!errors.registrationId} helperText={errors.registrationId?.message} />
           <TextField label="Đường dẫn ảnh (tùy chọn)" className="full" {...register("imageUrl")} error={!!errors.imageUrl} helperText={errors.imageUrl?.message} />

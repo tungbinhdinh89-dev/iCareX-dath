@@ -17,6 +17,41 @@ public sealed class GarageRulesTests
         Odo = odo, Kind = kind, Cost = kind == EntryKind.Odo ? 0 : 100, Liters = kind == EntryKind.Fuel ? 1 : 0
     };
 
+    [Theory]
+    [InlineData(EntryKind.Fuel)]
+    [InlineData(EntryKind.Service)]
+    [InlineData(EntryKind.Odo)]
+    public void AllReadingSourcesRejectRegressionButAllowHistoricalInsertionAndEqualOdo(EntryKind kind)
+    {
+        var fuel = Record(-2, 700000, EntryKind.Fuel);
+        var error = Assert.Throws<RuleViolation>(() =>
+            GarageRules.ValidateEntry(vehicle, Record(-1, 650000, kind), [fuel], Today));
+        Assert.Contains(fuel.Date.ToString("dd/MM/yyyy"), error.Message);
+        GarageRules.ValidateEntry(vehicle, Record(-3, 650000, kind), [fuel], Today);
+        GarageRules.ValidateEntry(vehicle, Record(-1, 700000, kind), [fuel], Today);
+        var futureConflict = Assert.Throws<RuleViolation>(() =>
+            GarageRules.ValidateEntry(vehicle, Record(-3, 750000, kind), [fuel], Today));
+        Assert.Contains(fuel.Date.ToString("dd/MM/yyyy"), futureConflict.Message);
+    }
+
+    [Theory]
+    [InlineData(EntryKind.Fuel)]
+    [InlineData(EntryKind.Service)]
+    [InlineData(EntryKind.Odo)]
+    public void NewTodayCannotRegressWithinSameDayButHistoricalAndEditsRemainValid(EntryKind kind)
+    {
+        var fuel = Record(0, 70000, EntryKind.Fuel);
+        var error = Assert.Throws<RuleViolation>(() => GarageRules.ValidateEntry(vehicle, Record(0, 65000, kind), [fuel], Today));
+        Assert.Contains("ODO hiện tại", error.Message);
+        GarageRules.ValidateEntry(vehicle, Record(0, 70000, kind), [fuel], Today);
+        GarageRules.ValidateEntry(vehicle, Record(0, 75000, kind), [fuel], Today);
+        GarageRules.ValidateEntry(vehicle, Record(-1, 65000, kind), [fuel], Today);
+        var edit = Record(0, 65000, kind); edit.Id = fuel.Id;
+        GarageRules.ValidateEntry(vehicle, edit, [fuel], Today);
+        Assert.Equal(65000, GarageRules.CurrentOdo(vehicle, [edit]));
+        Assert.Equal(100, vehicle.Odometer);
+    }
+
     [Fact]
     public void OdoUsesEarlierAndLaterDaysButAllowsDifferentValuesOnSameDay()
     {

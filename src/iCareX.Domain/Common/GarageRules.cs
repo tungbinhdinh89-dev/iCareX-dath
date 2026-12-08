@@ -45,11 +45,25 @@ public static partial class GarageRules
             entry.Kind == EntryKind.Odo && entry.Cost != 0 ||
             entry.PlanId is not null && entry.Kind != EntryKind.Service)
             throw new RuleViolation("VALIDATION", "Chi phí, số lít hoặc liên kết kế hoạch không hợp lệ.");
-        var history = entries.Where(e => e.VehicleId == vehicle.Id && e.Id != entry.Id).ToArray();
-        var lower = history.Where(e => e.Date < entry.Date).Select(e => e.Odo).Append(vehicle.Odometer).Max();
-        var upper = history.Where(e => e.Date > entry.Date).Select(e => (decimal?)e.Odo).Min();
-        if (entry.Odo < lower || upper is not null && entry.Odo > upper)
-            throw new RuleViolation("ODO_OUT_OF_SEQUENCE", "ODO không nhất quán với lịch sử.");
+        var vehicleHistory = entries.Where(e => e.VehicleId == vehicle.Id).ToArray();
+        var isNew = !vehicleHistory.Any(e => e.Id == entry.Id);
+        var history = vehicleHistory.Where(e => e.Id != entry.Id).ToArray();
+        if (isNew && entry.Date == today && entry.Odo < CurrentOdo(vehicle, history))
+            throw new RuleViolation("ODO_OUT_OF_SEQUENCE",
+                $"ODO ghi nhận hôm nay không được thấp hơn ODO hiện tại {CurrentOdo(vehicle, history):N2} ({vehicle.OdometerUnit}). Nếu nhập bổ sung lịch sử, hãy chọn đúng ngày xảy ra.");
+        var previous = history.Where(e => e.Date < entry.Date)
+            .OrderByDescending(e => e.Odo).ThenByDescending(e => e.Date).FirstOrDefault();
+        var next = history.Where(e => e.Date > entry.Date)
+            .OrderBy(e => e.Odo).ThenBy(e => e.Date).FirstOrDefault();
+        if (entry.Odo < vehicle.Odometer)
+            throw new RuleViolation("ODO_OUT_OF_SEQUENCE",
+                $"ODO không được thấp hơn ODO ban đầu {vehicle.Odometer:N2} ({vehicle.OdometerUnit}). Hãy kiểm tra lại số ODO.");
+        if (previous is not null && entry.Odo < previous.Odo)
+            throw new RuleViolation("ODO_OUT_OF_SEQUENCE",
+                $"Ngày {previous.Date:dd/MM/yyyy} xe đã ghi nhận ODO {previous.Odo:N2} ({vehicle.OdometerUnit}). ODO ngày {entry.Date:dd/MM/yyyy} không được thấp hơn mốc này. Hãy kiểm tra lại ngày hoặc số ODO.");
+        if (next is not null && entry.Odo > next.Odo)
+            throw new RuleViolation("ODO_OUT_OF_SEQUENCE",
+                $"Ngày {next.Date:dd/MM/yyyy} xe có ODO {next.Odo:N2} ({vehicle.OdometerUnit}). ODO ngày {entry.Date:dd/MM/yyyy} không được cao hơn mốc này. Hãy kiểm tra lại ngày hoặc số ODO.");
     }
 
     public static void ValidatePlan(Vehicle vehicle, MaintenancePlan plan)

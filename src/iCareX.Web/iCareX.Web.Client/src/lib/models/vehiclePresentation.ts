@@ -44,6 +44,7 @@ export function vehicleFormDefaults(vehicle?: Vehicle) {
       vehicleModelId: vehicle?.vehicleModelId ?? "", year: vehicle?.year ?? null, baseOdo: vehicle?.baseOdo ?? 0,
       fuelType: vehicle?.fuelType ?? "", odometerUnit: (vehicle?.odometerUnit as "Kilometres" | "Miles" | "Hours") ?? "Kilometres",
       fuelCapacity: vehicle?.fuelCapacity ?? null,
+      purchaseDate: vehicle?.purchaseDate ?? "",
       purchasePrice: vehicle?.purchasePrice ?? null, salePrice: vehicle?.salePrice ?? null,
        vin: vehicle?.vin ?? "", registrationId: vehicle?.registrationId ?? "",
       notes: vehicle?.notes ?? "", imageUrl: vehicle?.image ?? "",

@@ -13,7 +13,7 @@ import { Controller, useFieldArray, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { api } from "@/lib/apis/iCareXApi"
-import { money, odoOf, odometerUnitLabel, today } from "@/lib/models/garage"
+import { money, number, odoOf, odometerUnitLabel, today, validateOdometer } from "@/lib/models/garage"
 import { moneyPreview, odometerPreview } from "@/lib/models/numberPreview"
 import { recordRequestKey, type RecordCommand } from "@/lib/models/recordRequest"
 import { useGarage, type ModalState } from "@/lib/state/store"
@@ -111,6 +111,7 @@ export default function CostRecordForm({
   })
   const { fields, append, remove } = useFieldArray({ control, name: "items" })
   const values = watch()
+  const selectedVehicle = data?.vehicles.find(v => v.id === values.vehicleId)
   const total = fuel
     ? values.cost
     : values.items.reduce(
@@ -127,6 +128,14 @@ export default function CostRecordForm({
       setError(
         "Tổng chi phí phải lớn hơn 0 và tối đa 10 tỷ VNĐ; lượng nhiên liệu phải lớn hơn 0.",
       )
+      return
+    }
+    const vehicle = data?.vehicles.find(v => v.id === values.vehicleId)
+    if (!vehicle || !data) return
+    try {
+      validateOdometer(vehicle, data.entries, { id: modal.entry?.id ?? "", date: values.date, odo: values.odo }, !!modal.entry)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ODO không hợp lệ.")
       return
     }
     const common = {
@@ -233,7 +242,7 @@ export default function CostRecordForm({
               type="number"
               {...register("odo", { valueAsNumber: true })}
               error={!!errors.odo}
-              helperText={errors.odo?.message ?? odometerPreview(values.odo, data?.vehicles.find(v => v.id === values.vehicleId)?.odometerUnit)}
+              helperText={errors.odo?.message ?? (selectedVehicle && data ? `ODO hiện tại: ${number(odoOf(selectedVehicle, data.entries))} ${odometerUnitLabel(selectedVehicle)}. ${odometerPreview(values.odo, selectedVehicle.odometerUnit) ?? ""}` : undefined)}
             />
             {fuel && (
               <>

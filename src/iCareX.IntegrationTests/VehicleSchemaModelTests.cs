@@ -23,7 +23,7 @@ public sealed class VehicleSchemaModelTests
         var vehicle = model.FindEntityType(typeof(Vehicle))!;
         Assert.Null(vehicle.FindProperty("HasTwoTanks"));
         Assert.Null(vehicle.FindProperty("SpeedLimit"));
-        foreach (var name in new[] { "Name", "Plate", "PlateNormalized", "Year", "VIN", "RegistrationId", "FuelCapacity", "PurchasePrice", "SalePrice", "Notes", "ImageUrl" })
+        foreach (var name in new[] { "Name", "Plate", "PlateNormalized", "Year", "VIN", "RegistrationId", "FuelCapacity", "PurchaseDate", "PurchasePrice", "SalePrice", "Notes", "ImageUrl" })
             Assert.True(vehicle.FindProperty(name)!.IsNullable, name);
         foreach (var name in new[] { "VehicleType", "VehicleBrandId", "VehicleModelId", "FuelType", "Odometer", "OdometerUnit" })
             Assert.False(vehicle.FindProperty(name)!.IsNullable, name);
@@ -35,6 +35,7 @@ public sealed class VehicleSchemaModelTests
         Assert.Equal(DeleteBehavior.Restrict, brandFk.DeleteBehavior);
         Assert.Equal(12, vehicle.FindProperty("Odometer")!.GetPrecision());
         Assert.Equal(2, vehicle.FindProperty("Odometer")!.GetScale());
+        Assert.Equal("date", vehicle.FindProperty("PurchaseDate")!.GetColumnType());
         Assert.Equal(18, vehicle.FindProperty("PurchasePrice")!.GetPrecision());
         Assert.Equal("Car", vehicle.FindProperty("VehicleType")!.GetTypeMapping().Converter!.ConvertToProvider(VehicleType.Car));
     }

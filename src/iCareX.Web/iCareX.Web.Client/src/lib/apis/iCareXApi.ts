@@ -188,7 +188,7 @@ const vehicleWriteDto = (r: VehicleWriteInput): CreateVehicleRequest => {
   vehicleType: r.vehicleTypeId, vehicleBrandId: r.vehicleBrandId, vehicleModelId: r.vehicleModelId,
   fuelType: r.fuelType, odometerUnit: r.odometerUnit, odometer: r.baseOdo,
   year: r.year, name: r.name, plate: r.plate, vin: r.vin, registrationId: r.registrationId,
-  fuelCapacity: r.fuelCapacity, purchasePrice: r.purchasePrice, salePrice: r.salePrice,
+  purchaseDate: r.purchaseDate || null, fuelCapacity: r.fuelCapacity, purchasePrice: r.purchasePrice, salePrice: r.salePrice,
   notes: r.notes, imageUrl: r.image ?? null,
 })
 }
@@ -211,7 +211,7 @@ const mapVehicle = (vehicle: VehicleResponse): Vehicle => {
   baseOdo: vehicle.odometer,
   fuelType: vehicle.fuelType, fuelCapacity: vehicle.fuelCapacity,
   odometerUnit: vehicle.odometerUnit, vin: vehicle.vin, registrationId: vehicle.registrationId,
-  purchasePrice: vehicle.purchasePrice, salePrice: vehicle.salePrice, notes: vehicle.notes, createdAtUtc: vehicle.createdAtUtc, updatedAtUtc: vehicle.updatedAtUtc,
+  purchaseDate: vehicle.purchaseDate, purchasePrice: vehicle.purchasePrice, salePrice: vehicle.salePrice, notes: vehicle.notes, createdAtUtc: vehicle.createdAtUtc, updatedAtUtc: vehicle.updatedAtUtc,
   currentOdo: vehicle.currentOdo,
   image: vehicle.imageUrl || defaultImage(vehicle.vehicleTypeName),
   isArchived: vehicle.isArchived,
