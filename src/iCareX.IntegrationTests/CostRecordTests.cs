@@ -48,6 +48,34 @@ public sealed partial class DatabaseTests
     }
 
     [Fact]
+    public async Task TodayFuelAndServiceAdvanceCurrentOdoRejectRegressionAndRecalculateAfterEditDelete()
+    {
+        var (owner, _, car, _) = await CostFixture();
+        var today = new CostClock().Today;
+        var fuelRequest = new FuelWriteRequest(Guid.NewGuid(), today, 70000, 200000, 10, "", null);
+        FuelResponse fuel;
+        await using (var db = Context()) fuel = await Records(db).WriteFuelAsync(owner, car.Id, null, fuelRequest, default);
+        var serviceRequest = new ServiceWriteRequest(Guid.NewGuid(), today, 65000, "", [new("Maintenance", "Bảo dưỡng", 100000, null)], null);
+        await using (var db = Context()) await Assert.ThrowsAsync<VehicleValidationException>(() => Records(db).WriteServiceAsync(owner, car.Id, null, serviceRequest, default));
+        await using (var db = Context()) await Assert.ThrowsAsync<VehicleValidationException>(() => Records(db).WriteFuelAsync(owner, car.Id, null, fuelRequest with { RequestId = Guid.NewGuid(), Odo = 65000 }, default));
+        ServiceResponse service;
+        await using (var db = Context()) service = await Records(db).WriteServiceAsync(owner, car.Id, null, serviceRequest with { RequestId = Guid.NewGuid(), Odo = 75000 }, default);
+        await using (var db = Context())
+        {
+            Assert.Equal(75000, await db.OdometerReadings.Where(x => x.VehicleId == car.Id).MaxAsync(x => x.Odo));
+            Assert.Equal(10000, (await db.Vehicles.SingleAsync(x => x.Id == car.Id)).Odometer);
+            Assert.Equal(1, await db.MaintenanceRecords.CountAsync(x => x.VehicleId == car.Id));
+        }
+        await using (var db = Context()) await Records(db).WriteServiceAsync(owner, car.Id, null, serviceRequest with { RequestId = Guid.NewGuid(), Date = today.AddDays(-1) }, default);
+        await using (var db = Context()) service = await Records(db).WriteServiceAsync(owner, car.Id, service.Id, serviceRequest with { RequestId = Guid.NewGuid(), Odo = 72000, Version = service.Version }, default);
+        await using (var db = Context()) Assert.Equal(72000, await db.OdometerReadings.Where(x => x.VehicleId == car.Id).MaxAsync(x => x.Odo));
+        await using (var db = Context()) await Records(db).DeleteAsync(owner, car.Id, service.Id, false, service.Version, default);
+        await using (var db = Context()) Assert.Equal(70000, await db.OdometerReadings.Where(x => x.VehicleId == car.Id).MaxAsync(x => x.Odo));
+        await using (var db = Context()) await Records(db).DeleteAsync(owner, car.Id, fuel.Id, true, fuel.Version, default);
+        await using (var db = Context()) Assert.Equal(65000, await db.OdometerReadings.Where(x => x.VehicleId == car.Id).MaxAsync(x => x.Odo));
+    }
+
+    [Fact]
     public async Task CostRecordsReplayUpdateDeleteAndContributorScope()
     {
         var (owner, contributor, car, other) = await CostFixture();

@@ -8,7 +8,7 @@ public sealed record VehicleResponse(
     int? Year, decimal Odometer, decimal CurrentOdo, string FuelType, decimal? FuelCapacity,
     string OdometerUnit, string? Vin, string? RegistrationId,
     decimal? PurchasePrice, decimal? SalePrice, string? Notes,
-    string? ImageUrl, bool IsArchived, long Version, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc);
+    string? ImageUrl, bool IsArchived, long Version, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, DateOnly? PurchaseDate = null);
 
 public sealed record VehicleListResponse(IReadOnlyCollection<VehicleResponse> Vehicles);
 
@@ -18,7 +18,7 @@ public sealed record CreateVehicleRequest(
     string OdometerUnit, decimal Odometer,
     int? Year, string? Name, string? Plate, string? Vin, string? RegistrationId,
     decimal? FuelCapacity, decimal? PurchasePrice, decimal? SalePrice,
-    string? Notes, string? ImageUrl);
+    string? Notes, string? ImageUrl, DateOnly? PurchaseDate = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateVehicleRequest(
@@ -26,7 +26,7 @@ public sealed record UpdateVehicleRequest(
     string OdometerUnit, decimal Odometer,
     int? Year, string? Name, string? Plate, string? Vin, string? RegistrationId,
     decimal? FuelCapacity, decimal? PurchasePrice, decimal? SalePrice,
-    string? Notes, string? ImageUrl, long Version);
+    string? Notes, string? ImageUrl, long Version, DateOnly? PurchaseDate = null);
 
 public sealed record OdometerReadingResponse(
     Guid Id,
