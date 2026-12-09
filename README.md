@@ -246,3 +246,10 @@ nhận/quyền hiện tại. Client poll 60 giây, không toast lại lịch s�
 những ID mới chưa đọc trong phiên đang mở mới bật toast 3–5 giây. Thông báo lịch sử
 không bị xóa khi đọc/complete. Kế hoạch tạm dừng/xe lưu trữ rời danh sách việc đang
 cần chú ý; các thông báo cũ vẫn giữ làm lịch sử. UI hiện 10 thông báo gần nhất.
+
+
+### Bật gửi có giới hạn người nhận (#80)
+
+`MaintenanceDelivery:RecipientEmails` là danh sách email tùy chọn, so khớp không phân biệt hoa/thường. Danh sách rỗng giữ chế độ gửi cho tất cả người nhận đủ quyền. Khi kiểm chứng trên database demo, đặt `MaintenanceDelivery:RecipientEmails:0` bằng email đã được chủ sở hữu đồng ý, rồi mới bật `MaintenanceDelivery:Enabled`. Giới hạn được kiểm lại cả lúc tạo outbox và lúc retry, không thay quyền đọc/snooze hoặc sửa settings của demo users.
+
+Evidence phải phân biệt: `SentAtUtc` email chỉ chứng minh SMTP chấp nhận; `SentAtUtc` push chỉ chứng minh push provider chấp nhận. Bằng chứng người dùng nhận email/notification phải lấy thêm từ inbox hoặc thiết bị, không dùng mock hoặc tự gọi `showNotification` để coi là push thật. Không lưu private key, auth key, endpoint hay cookie vào evidence được chia sẻ.

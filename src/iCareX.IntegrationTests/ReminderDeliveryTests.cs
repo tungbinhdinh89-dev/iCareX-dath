@@ -30,8 +30,8 @@ public sealed partial class DatabaseTests
             Interlocked.Increment(ref Sent); return Task.CompletedTask;
         }
     }
-    private static ReminderService Reminders(GarageDbContext db, ReminderClock clock, ReminderEmail email) => new(db, clock, email,
-        Options.Create(new AccountEmailOptions { PublicBaseUrl = "http://localhost:8443" }), Options.Create(new MaintenanceDeliveryOptions()), NullLogger<ReminderService>.Instance);
+    private static ReminderService Reminders(GarageDbContext db, ReminderClock clock, ReminderEmail email, MaintenanceDeliveryOptions? config = null) => new(db, clock, email,
+        Options.Create(new AccountEmailOptions { PublicBaseUrl = "http://localhost:8443" }), Options.Create(config ?? new MaintenanceDeliveryOptions()), NullLogger<ReminderService>.Instance);
     private async Task<(Guid Owner, Guid Contributor, Guid Plan, Guid Reading, Guid Vehicle)> ReminderFixture(ReminderClock clock)
     {
         var (owner, contributor, car, _) = await CostFixture();
@@ -42,6 +42,33 @@ public sealed partial class DatabaseTests
         db.Plans.Add(plan); db.OdometerReadings.Add(reading); await db.SaveChangesAsync();
         return (owner, contributor, plan.Id, reading.Id, car.Id);
     }
+    [Fact]
+    public async Task RecipientAllowlistFiltersEnqueueAndRetryWithoutChangingReadPermissions()
+    {
+        var clock = new ReminderClock(); var email = new ReminderEmail { Fail = true }; var f = await ReminderFixture(clock);
+        var denied = new MaintenanceDeliveryOptions { RecipientEmails = ["other@example.test"] };
+        var allowed = new MaintenanceDeliveryOptions { RecipientEmails = ["  Owner@Example.Test  "] };
+        await using (var db = Context())
+        {
+            (await db.Users.SingleAsync(u => u.Id == f.Owner)).NormalizedEmail = "OWNER@EXAMPLE.TEST";
+            await db.SaveChangesAsync();
+            await Reminders(db, clock, email, new MaintenanceDeliveryOptions { RecipientEmails = [" "] }).SweepAsync(default);
+            Assert.Empty(await db.Notifications.ToListAsync());
+            await Reminders(db, clock, email, denied).SweepAsync(default);
+            Assert.Empty(await db.Notifications.ToListAsync());
+        }
+        await using (var db = Context()) await Reminders(db, clock, email, allowed).SweepAsync(default);
+        await using (var db = Context())
+        {
+            Assert.Single(await Reminders(db, clock, email, denied).InboxAsync(f.Owner, default));
+            await Reminders(db, clock, email, denied).PreferenceAsync(f.Owner, f.Plan, default);
+        }
+        clock.UtcNow = clock.UtcNow.AddMinutes(3); email.Fail = false;
+        await using (var db = Context()) await Reminders(db, clock, email, denied).SweepAsync(default);
+        Assert.Equal(0, email.Sent);
+        await using (var db = Context()) Assert.True((await db.ReminderDeliveries.SingleAsync()).Cancelled);
+    }
+
     [Fact]
     public async Task ExplicitSnoozeRepeatsAlreadySentSoonOnceWithoutRepeatingNewStatus()
     {

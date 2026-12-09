@@ -27,6 +27,7 @@ public sealed class MaintenanceDeliveryOptions
     public string PublicKey { get; set; } = "";
     public string PrivateKey { get; set; } = "";
     public string Subject { get; set; } = "";
+    public string[] RecipientEmails { get; set; } = [];
 }
 
 public sealed class ReminderService(GarageDbContext db, IBusinessClock clock, IAccountEmailSender email,
@@ -47,7 +48,13 @@ public sealed class ReminderService(GarageDbContext db, IBusinessClock clock, IA
     private async Task<bool> Eligible(Guid actor, Guid vehicle, CancellationToken ct) =>
         await db.VehicleMembers.AnyAsync(m => m.VehicleId == vehicle && m.UserId == actor && m.RevokedAtUtc == null && (m.Role == VehicleMemberRole.Owner || m.Role == VehicleMemberRole.Manager), ct)
         && await db.Users.AnyAsync(u => u.Id == actor && u.EmailConfirmed && (!u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd <= clock.UtcNow), ct);
-    private async Task<bool> Enabled(Guid actor, CancellationToken ct) => !await db.Settings.AnyAsync(s => s.AccountId == actor && !s.Reminders, ct);
+    private async Task<bool> Enabled(Guid actor, CancellationToken ct)
+    {
+        if (await db.Settings.AnyAsync(s => s.AccountId == actor && !s.Reminders, ct)) return false;
+        if (options.Value.RecipientEmails.Length == 0) return true;
+        var recipients = options.Value.RecipientEmails.Select(x => x.Trim().ToUpperInvariant()).Where(x => x.Length != 0).ToArray();
+        return await db.Users.AnyAsync(u => u.Id == actor && recipients.Contains(u.NormalizedEmail!), ct);
+    }
     private async Task<ReminderPreference?> Preference(Guid actor, Guid plan, CancellationToken ct) =>
         await db.ReminderPreferences.SingleOrDefaultAsync(p => p.UserId == actor && p.PlanId == plan, ct);
 
