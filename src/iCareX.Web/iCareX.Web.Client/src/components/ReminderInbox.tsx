@@ -19,6 +19,7 @@ import CloseRounded from "@mui/icons-material/CloseRounded"
 import NotificationsNoneOutlined from "@mui/icons-material/NotificationsNoneOutlined"
 import { api } from "@/lib/apis/iCareXApi"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import type { ReminderPreferenceResponse } from "@shared/maintenance-contracts"
 
 export function NotificationSettingsDialog({
@@ -29,6 +30,7 @@ export function NotificationSettingsDialog({
   onClose: () => void
 }) {
   const { notify } = useGarage()
+  const { t } = usePreferences()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -108,14 +110,14 @@ export function NotificationSettingsDialog({
         </Box>
         <Box>
           <Typography id="notification-settings-title" variant="h6" component="h2">
-            Cài đặt thông báo
+            {t("notif.settingsTitle")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Nhận cảnh báo bảo dưỡng ngay trên trình duyệt.
+            {t("notif.settingsSubtitle")}
           </Typography>
         </Box>
         <IconButton
-          aria-label="Đóng"
+          aria-label={t("common.close")}
           disabled={busy}
           onClick={onClose}
           sx={{ position: "absolute", right: 12, top: 12 }}
@@ -127,8 +129,7 @@ export function NotificationSettingsDialog({
         <Stack spacing={2}>
           {error && <Alert severity="warning">{error}</Alert>}
           <Typography variant="body2" color="text.secondary">
-            Bật thông báo trình duyệt (Web Push) để nhận nhắc lịch bảo dưỡng khi
-            kế hoạch sắp đến hạn hoặc quá hạn.
+            {t("notif.settingsDesc")}
           </Typography>
           <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
             <Button
@@ -136,21 +137,21 @@ export function NotificationSettingsDialog({
               disabled={busy}
               onClick={() => void runPush(true)}
             >
-              Bật thông báo
+              {t("notif.enablePush")}
             </Button>
             <Button
               variant="outlined"
               disabled={busy}
               onClick={() => void runPush(false)}
             >
-              Tắt thông báo
+              {t("notif.disablePush")}
             </Button>
           </Stack>
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>
-          Đóng
+          {t("common.close")}
         </Button>
       </DialogActions>
     </Dialog>
@@ -169,6 +170,7 @@ export function ReminderSnoozeDialog({
   onSaved: () => Promise<void>
 }) {
   const { notify } = useGarage()
+  const { t } = usePreferences()
   const [pref, setPref] = useState<ReminderPreferenceResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -244,14 +246,14 @@ export function ReminderSnoozeDialog({
         </Box>
         <Box>
           <Typography id="reminder-snooze-title" variant="h6" component="h2">
-            Tùy chọn nhắc bảo dưỡng
+            {t("notif.snoozeTitle")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {planTitle}
           </Typography>
         </Box>
         <IconButton
-          aria-label="Đóng"
+          aria-label={t("common.close")}
           disabled={busy}
           onClick={onClose}
           sx={{ position: "absolute", right: 12, top: 12 }}
@@ -262,14 +264,14 @@ export function ReminderSnoozeDialog({
       <DialogContent>
         {loading ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
-            <CircularProgress size={24} aria-label="Đang tải tùy chọn" />
+            <CircularProgress size={24} aria-label="Loading" />
           </Box>
         ) : (
           <Stack spacing={2.5}>
             {error && <Alert severity="warning">{error}</Alert>}
             <TextField
               type="datetime-local"
-              label="Nhắc lại vào (để trống: sau 24 giờ)"
+              label={t("notif.snoozeUntilLabel")}
               value={snoozeUntil}
               onChange={(e) => setSnoozeUntil(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
@@ -285,17 +287,15 @@ export function ReminderSnoozeDialog({
               }
               label={
                 <Typography variant="body2">
-                  Gửi email nhắc cho kế hoạch này
+                  {t("notif.emailForPlan")}
                 </Typography>
               }
             />
             {pref?.snoozedUntilUtc && (
               <Alert severity="info">
-                Đang tạm hoãn đến{" "}
                 {new Date(pref.snoozedUntilUtc).toLocaleString("vi-VN", {
                   timeZone: "Asia/Ho_Chi_Minh",
                 })}
-                .
               </Alert>
             )}
           </Stack>
@@ -310,11 +310,11 @@ export function ReminderSnoozeDialog({
               void savePreference(null, emailEnabled, "Đã bỏ tạm hoãn nhắc.")
             }
           >
-            Bỏ tạm hoãn
+            {t("notif.clearSnooze")}
           </Button>
         )}
         <Button onClick={onClose} disabled={busy}>
-          Hủy
+          {t("common.cancel")}
         </Button>
         <Button
           variant="contained"
@@ -327,7 +327,7 @@ export function ReminderSnoozeDialog({
             )
           }
         >
-          {busy ? "Đang lưu…" : "Lưu & nhắc lại"}
+          {busy ? t("common.saving") : t("notif.saveSnooze")}
         </Button>
       </DialogActions>
     </Dialog>

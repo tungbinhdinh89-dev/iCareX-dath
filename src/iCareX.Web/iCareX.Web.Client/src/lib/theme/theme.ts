@@ -1,31 +1,32 @@
 import { createTheme } from "@mui/material/styles"
+import type { ThemeMode } from "@/lib/i18n/formatters"
 
-const css = (name: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-export function makeTheme() {
+export function makeTheme(mode: ThemeMode = "light") {
+  const dark = mode === "dark"
   return createTheme({
     palette: {
+      mode,
       primary: {
-        main: css("--brand-primary"),
-        dark: css("--brand-hover"),
-        light: css("--brand-secondary"),
+        main: dark ? "#34a874" : "#256b4e",
+        dark: dark ? "#2c9264" : "#1d553e",
+        light: dark ? "#5ec294" : "#eaf4ee",
       },
       background: {
-        default: css("--brand-tertiary"),
-        paper: css("--surface-bg"),
+        default: dark ? "#0b1120" : "#f6f8fa",
+        paper: dark ? "#151f32" : "#ffffff",
       },
       text: {
-        primary: css("--text-primary"),
-        secondary: css("--text-secondary"),
+        primary: dark ? "#f1f5f9" : "#0f172a",
+        secondary: dark ? "#94a3b8" : "#475569",
       },
-      divider: css("--border-secondary"),
-      success: { main: css("--success") },
-      warning: { main: css("--warning") },
-      error: { main: css("--danger") },
-      info: { main: css("--brand-primary") },
+      divider: dark ? "#273549" : "#e2e8f0",
+      success: { main: dark ? "#4ade80" : "#1f7a4c" },
+      warning: { main: dark ? "#fbbf24" : "#9a5b13" },
+      error: { main: dark ? "#f87171" : "#b91c1c" },
+      info: { main: dark ? "#34a874" : "#256b4e" },
     },
     typography: {
-      fontFamily: css("--font-sans"),
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
       fontSize: 14,
       h4: {
         fontSize: "var(--title-size)",

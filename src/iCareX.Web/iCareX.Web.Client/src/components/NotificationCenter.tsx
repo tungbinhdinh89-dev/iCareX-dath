@@ -23,6 +23,7 @@ import {
 import { api } from "@/lib/apis/iCareXApi"
 import { planNeedsAttention } from "@/lib/models/garage"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import useInvitationInbox from "@/lib/state/useInvitationInbox"
 
 function relativeTime(iso?: string | null): string {
@@ -56,6 +57,7 @@ type FeedItem = {
 
 export default function NotificationCenter() {
   const { session, data, can, notify } = useGarage()
+  const { t, fmtRelative, locale } = usePreferences()
   const invitations = useInvitationInbox()
   const navigate = useNavigate()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -123,12 +125,12 @@ export default function NotificationCenter() {
         kind: "reminder",
         title:
           n.status === "Overdue"
-            ? "Quá hạn bảo dưỡng"
+            ? t("notif.overdue")
             : n.status === "Due"
-              ? "Đến hạn bảo dưỡng"
-              : "Sắp đến hạn bảo dưỡng",
+              ? t("notif.due")
+              : t("notif.soon"),
         description: vehicleName ? `${vehicleName} — ${n.title}` : n.title,
-        timeLabel: relativeTime(n.createdAtUtc),
+        timeLabel: fmtRelative(n.createdAtUtc),
         timestamp: new Date(n.createdAtUtc).getTime(),
         unread: !n.readAtUtc,
         tone: n.status === "Overdue" ? "red" : "amber",
@@ -141,9 +143,16 @@ export default function NotificationCenter() {
     ...(invitations.data ?? []).map((invite): FeedItem => ({
       key: `inv-${invite.id}`,
       kind: "invitation",
-      title: "Lời mời chia sẻ xe",
-      description: `${invite.invitedByName} mời bạn tham gia quản lý ${invite.vehicleName}.`,
-      timeLabel: `Hết hạn ${new Date(invite.expiresAtUtc).toLocaleDateString("vi-VN")}`,
+      title: t("notif.inviteTitle"),
+      description: t("notif.inviteDesc", {
+        inviter: invite.invitedByName,
+        vehicle: invite.vehicleName,
+      }),
+      timeLabel: t("notif.expires", {
+        date: new Date(invite.expiresAtUtc).toLocaleDateString(
+          locale === "en" ? "en-US" : "vi-VN",
+        ),
+      }),
       timestamp: Date.now() - 1000,
       unread: true,
       tone: "green",
@@ -158,10 +167,10 @@ export default function NotificationCenter() {
         key: `plan-${plan.id}`,
         kind: "plan",
         title: isOverdue
-          ? "Quá hạn bảo dưỡng"
+          ? t("notif.overdue")
           : plan.evaluation.status === "Due"
-            ? "Đến hạn bảo dưỡng"
-            : "Sắp đến hạn bảo dưỡng",
+            ? t("notif.due")
+            : t("notif.soon"),
         description: vehicleName
           ? `${vehicleName} — ${plan.title}`
           : plan.title,
@@ -194,9 +203,9 @@ export default function NotificationCenter() {
 
   return (
     <>
-      <Tooltip title="Thông báo">
+      <Tooltip title={t("notif.title")}>
         <IconButton
-          aria-label={`Thông báo, ${unreadCount} chưa đọc`}
+          aria-label={`${t("notif.title")}, ${unreadCount}`}
           aria-haspopup="dialog"
           aria-expanded={!!anchor}
           onClick={(e) => setAnchor(e.currentTarget)}
@@ -217,16 +226,16 @@ export default function NotificationCenter() {
           paper: {
             className: "notification-center",
             role: "dialog",
-            "aria-label": "Trung tâm thông báo",
+            "aria-label": t("notif.title"),
           },
         }}
       >
         <Box className="notification-heading">
-          <Typography variant="h6">Thông báo</Typography>
-          <Tooltip title="Cài đặt thông báo trình duyệt">
+          <Typography variant="h6">{t("notif.title")}</Typography>
+          <Tooltip title={t("notif.settingsTooltip")}>
             <IconButton
               size="small"
-              aria-label="Cài đặt thông báo"
+              aria-label={t("notif.settingsTitle")}
               onClick={() => {
                 setAnchor(null)
                 setSettingsOpen(true)
@@ -236,14 +245,14 @@ export default function NotificationCenter() {
             </IconButton>
           </Tooltip>
         </Box>
-        <Box className="notification-tabs" role="tablist" aria-label="Lọc thông báo">
+        <Box className="notification-tabs" role="tablist" aria-label={t("notif.title")}>
           <Button
             role="tab"
             aria-selected={tab === "all"}
             className={`notification-tab${tab === "all" ? " active" : ""}`}
             onClick={() => setTab("all")}
           >
-            Tất cả
+            {t("notif.all")}
           </Button>
           <Button
             role="tab"
@@ -251,7 +260,7 @@ export default function NotificationCenter() {
             className={`notification-tab${tab === "unread" ? " active" : ""}`}
             onClick={() => setTab("unread")}
           >
-            Chưa đọc ({unreadCount})
+            {t("notif.unread", { count: unreadCount })}
           </Button>
         </Box>
         <Divider />
@@ -268,11 +277,11 @@ export default function NotificationCenter() {
                     void invitations.refetch()
                   }}
                 >
-                  Thử lại
+                  {t("common.retry")}
                 </Button>
               }
             >
-              Chưa tải được đầy đủ thông báo.
+              {t("notif.loadError")}
             </Alert>
           )}
           {visible.length ? (
@@ -313,7 +322,7 @@ export default function NotificationCenter() {
                       size="small"
                       onClick={() => void openItem(item)}
                     >
-                      {item.kind === "invitation" ? "Xem lời mời" : "Xem kế hoạch"}
+                      {item.kind === "invitation" ? t("notif.viewInvite") : t("notif.viewPlan")}
                     </Button>
                     {item.kind === "reminder" && item.planId && (
                       <Button
@@ -327,7 +336,7 @@ export default function NotificationCenter() {
                           })
                         }}
                       >
-                        Nhắc lại
+                        {t("notif.snooze")}
                       </Button>
                     )}
                   </Box>
@@ -335,7 +344,7 @@ export default function NotificationCenter() {
                 {item.unread && (
                   <Box
                     className="notification-unread-dot"
-                    aria-label="Chưa đọc"
+                    aria-label="Unread"
                   />
                 )}
               </Box>
@@ -343,9 +352,7 @@ export default function NotificationCenter() {
           ) : (
             <Box className="notification-empty">
               <Typography variant="body2" color="text.secondary">
-                {tab === "unread"
-                  ? "Bạn đã xem hết thông báo."
-                  : "Chưa có thông báo nào."}
+                {tab === "unread" ? t("notif.emptyUnread") : t("notif.emptyAll")}
               </Typography>
             </Box>
           )}
@@ -359,7 +366,7 @@ export default function NotificationCenter() {
               navigate("/reminders")
             }}
           >
-            Xem tất cả thông báo
+            {t("notif.viewAll")}
           </Button>
         </Box>
       </Popover>

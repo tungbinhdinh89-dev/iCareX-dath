@@ -4,33 +4,34 @@ import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline"
 import ShieldOutlined from "@mui/icons-material/ShieldOutlined"
 import { Navigate, Outlet, useLocation } from "react-router"
 import { LoginForm } from "@/components/Dialogs"
+import PreferenceToggles from "@/components/PreferenceToggles"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import { sessionReturnPath } from "@/lib/models/session"
 import { useGarage } from "@/lib/state/store"
 function SessionStatus() {
   const { sessionStatus, retrySession } = useGarage()
+  const { t, themeMode } = usePreferences()
   return (
     <Box component="main" className="session-screen">
       <Box className="session-status" role="status" aria-live="polite">
         <Box
           component="img"
-          src={`${import.meta.env.BASE_URL}brand/brand-logo-light.svg`}
+          src={`${import.meta.env.BASE_URL}brand/brand-logo-${themeMode}.svg`}
           alt="iCareX"
           sx={{ width: 140, height: "auto" }}
         />
         {sessionStatus === "error" ? (
           <>
-            <Alert severity="error">
-              Chưa thể kết nối để kiểm tra phiên đăng nhập. Vui lòng thử lại.
-            </Alert>
+            <Alert severity="error">{t("auth.sessionError")}</Alert>
             <Button variant="contained" onClick={retrySession}>
-              Thử kết nối lại
+              {t("auth.retryConnection")}
             </Button>
           </>
         ) : (
           <>
             <CircularProgress size={28} />
             <Typography color="text.secondary">
-              Đang kiểm tra đăng nhập…
+              {t("auth.checkingSession")}
             </Typography>
           </>
         )}
@@ -64,11 +65,12 @@ export function RequireSession() {
 
 export default function AuthenticationPage() {
   const { sessionStatus, authUser } = useGarage()
+  const { t, locale } = usePreferences()
   const location = useLocation()
   useEffect(() => {
-    document.title = "Đăng nhập | iCareX"
-    document.documentElement.lang = "vi"
-  }, [])
+    document.title = `${t("auth.loginTitle")} | iCareX`
+    document.documentElement.lang = locale
+  }, [locale, t])
   if (sessionStatus === "checking" || sessionStatus === "error")
     return <SessionStatus />
   if (sessionStatus === "authenticated") {
@@ -95,6 +97,7 @@ export default function AuthenticationPage() {
 }
 
 export function AuthShell({ children }: { children: ReactNode }) {
+  const { t } = usePreferences()
   return (
     <Box component="main" className="authentication-page">
       <Box component="aside" className="auth-story">
@@ -106,46 +109,42 @@ export function AuthShell({ children }: { children: ReactNode }) {
           />
         </Box>
         <Box className="auth-story-copy">
-          <Typography className="auth-eyebrow">
-            QUẢN LÝ PHƯƠNG TIỆN
-          </Typography>
+          <Typography className="auth-eyebrow">{t("auth.eyebrow")}</Typography>
           <Typography component="h1" className="auth-story-title">
-            Quản lý xe của bạn
+            {t("auth.storyTitleLine1")}
             <br />
-            dễ dàng hơn.
+            {t("auth.storyTitleLine2")}
           </Typography>
           <Typography className="auth-story-description">
-            Ghi lại số km, chi phí xăng dầu, lịch bảo dưỡng và chia sẻ quyền
-            theo dõi xe với gia đình.
+            {t("auth.storyDescription")}
           </Typography>
           <Box className="auth-benefits">
-            {[
-              "Lưu đầy đủ thông tin từng xe",
-              "Ghi ODO, nhiên liệu và chi phí sửa chữa",
-              "Nhắc lịch bảo dưỡng đúng hạn",
-            ].map((label) => (
-              <Box key={label}>
-                <CheckCircleOutline fontSize="small" />
-                <Typography variant="body2">{label}</Typography>
-              </Box>
-            ))}
+            {[t("auth.benefit1"), t("auth.benefit2"), t("auth.benefit3")].map(
+              (label) => (
+                <Box key={label}>
+                  <CheckCircleOutline fontSize="small" />
+                  <Typography variant="body2">{label}</Typography>
+                </Box>
+              ),
+            )}
           </Box>
         </Box>
         <Box className="auth-story-footer">
           <ShieldOutlined fontSize="small" />
-          <Typography variant="caption">
-            Dữ liệu được lưu theo tài khoản của bạn.
-          </Typography>
+          <Typography variant="caption">{t("auth.storyFooter")}</Typography>
         </Box>
       </Box>
       <Box className="auth-card-wrap">
+        <Box sx={{ width: "100%", maxWidth: 460, display: "flex", justifyContent: "flex-end" }}>
+          <PreferenceToggles />
+        </Box>
         <Box className="auth-card">{children}</Box>
         <Typography
           variant="caption"
           color="text.secondary"
           className="auth-page-footer"
         >
-          © {new Date().getFullYear()} iCareX · Quản lý và theo dõi phương tiện
+          © {new Date().getFullYear()} iCareX · {t("auth.pageFooter")}
         </Typography>
       </Box>
     </Box>

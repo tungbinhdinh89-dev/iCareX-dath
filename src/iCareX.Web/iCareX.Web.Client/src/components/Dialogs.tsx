@@ -43,6 +43,7 @@ import {
 } from "@/lib/models/garage"
 import { api } from "@/lib/apis/iCareXApi"
 import { useGarage, type ModalState } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 const entrySchema = z.object({
   vehicleId: z.string().min(1, "Vui lòng chọn xe."),
   title: z
@@ -98,6 +99,7 @@ function EntryForm({
 }) {
   const { data, save, pending, setModal, refetch, notify, canManageOdo, canCreateOdo } =
     useGarage()
+  const { distValue, toStorageDist, distUnit, fmtDistance, t } = usePreferences()
   const canWriteOdo = (vehicleId: string) => modal.entry ? canManageOdo(vehicleId) : canCreateOdo(vehicleId)
   const [error, setError] = useState("")
   const initialVehicle =
@@ -127,8 +129,11 @@ function EntryForm({
             : ""),
       date: dateLabel(modal.entry?.date ?? today()),
       odo:
-        modal.entry?.odo ??
-        (vehicle && data ? odoOf(vehicle, data.entries) : 0),
+        modal.entry?.odo != null
+          ? distValue(modal.entry.odo, vehicle?.odometerUnit)
+          : vehicle && data
+            ? distValue(odoOf(vehicle, data.entries), vehicle.odometerUnit)
+            : 0,
       cost: modal.entry?.cost ?? 0,
       liters: modal.entry?.liters ?? 0,
       note: modal.entry?.note ?? "",
@@ -142,8 +147,11 @@ function EntryForm({
       setError("Bạn không có quyền ghi ODO cho phương tiện này.")
       return
     }
+    const targetVehicle = data.vehicles.find((v) => v.id === values.vehicleId)
+    const storageOdo = toStorageDist(values.odo, targetVehicle?.odometerUnit)
     const entry: Entry = {
       ...values,
+      odo: storageOdo,
       date: values.date.split("/").reverse().join("-"),
       kind: modal.kind,
       id: modal.entry?.id ?? crypto.randomUUID(),
@@ -236,7 +244,7 @@ function EntryForm({
                 onChange={(e) => {
                   field.onChange(e)
                   const v = data.vehicles.find((v) => v.id === e.target.value)
-                  if (v) setValue("odo", odoOf(v, data.entries))
+                  if (v) setValue("odo", distValue(odoOf(v, data.entries), v.odometerUnit))
                 }}
               >
                 {data.vehicles
@@ -271,12 +279,12 @@ function EntryForm({
             {...register("odo", { valueAsNumber: true })}
             error={!!errors.odo}
             helperText={
-              errors.odo?.message ?? (selectedVehicle ? `ODO hiện tại: ${number(odoOf(selectedVehicle, data.entries))} ${odometerUnitLabel(selectedVehicle)}. Phải nhất quán với lịch sử trước và sau.` : "Chọn phương tiện.")
+              errors.odo?.message ?? (selectedVehicle ? `${t("dashboard.currentOdo")}: ${fmtDistance(odoOf(selectedVehicle, data.entries), selectedVehicle.odometerUnit)}.` : t("filter.vehicle"))
             }
             slotProps={{
               input: {
                 endAdornment: (
-                  <InputAdornment position="end">{odometerUnitLabel(data.vehicles.find(v => v.id === watch("vehicleId")))}</InputAdornment>
+                  <InputAdornment position="end">{distUnit(selectedVehicle?.odometerUnit)}</InputAdornment>
                 ),
               },
             }}

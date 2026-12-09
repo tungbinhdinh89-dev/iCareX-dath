@@ -12,14 +12,16 @@ import { Empty, VehicleFilter } from "@/components/shared"
 import PlanCard from "./PlanCard"
 import { planNeedsAttention } from "@/lib/models/garage"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
+import type { TranslationKey } from "@/lib/i18n/vi"
 
-const states = [
-  ["NotDue", "Chưa đến hạn"],
-  ["Soon", "Sắp đến hạn"],
-  ["Due", "Đến hạn"],
-  ["Overdue", "Quá hạn"],
-  ["Unknown", "Không đủ dữ liệu"],
-] as const
+const stateKeys: ReadonlyArray<readonly [string, TranslationKey]> = [
+  ["NotDue", "status.notDue"],
+  ["Soon", "status.soon"],
+  ["Due", "status.due"],
+  ["Overdue", "status.overdue"],
+  ["Unknown", "status.unknown"],
+]
 
 export default function MaintenancePlansPage({
   reminders = false,
@@ -27,6 +29,7 @@ export default function MaintenancePlansPage({
   reminders?: boolean
 }) {
   const { data, selectedVehicle, open, can } = useGarage()
+  const { t } = usePreferences()
   const [status, setStatus] = useState(reminders ? "attention" : "all")
   const [search, setSearch] = useState("")
   useEffect(() => {
@@ -58,10 +61,10 @@ export default function MaintenancePlansPage({
       <Box className="page-heading">
         <Box>
           <Typography variant="h4" component="h1">
-            {reminders ? "Theo dõi hạn bảo dưỡng" : "Kế hoạch bảo dưỡng"}
+            {reminders ? t("plans.remindersTitle") : t("plans.title")}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Theo dõi chu kỳ và tình trạng các hạng mục bảo dưỡng của xe.
+            {t("plans.subtitle")}
           </Typography>
         </Box>
         {canCreate && (
@@ -76,24 +79,24 @@ export default function MaintenancePlansPage({
               })
             }
           >
-            Tạo kế hoạch
+            {t("plans.create")}
           </Button>
         )}
       </Box>
       {reminders && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          Trang này hiển thị các kế hoạch cần chú ý theo trạng thái hiện tại.
+          {t("plans.remindersAlert")}
         </Alert>
       )}
       {selectedVehicle !== "all" &&
         !can("maintenance_plan.read", selectedVehicle) && (
           <Alert severity="info" sx={{ mb: 3 }}>
-            Bạn chưa có quyền đọc kế hoạch của phương tiện đang chọn.
+            {t("plans.noReadPermission")}
           </Alert>
         )}
       <Box
         className="plan-summary"
-        aria-label="Thống kê trạng thái kế hoạch"
+        aria-label={t("plans.title")}
         sx={{
           gridTemplateColumns: {
             xs: "1fr",
@@ -102,7 +105,7 @@ export default function MaintenancePlansPage({
           },
         }}
       >
-        {states.map(([value, label]) => (
+        {stateKeys.map(([value, key]) => (
           <Button
             key={value}
             className={`plan-summary-item ${status === value ? "active" : ""}`}
@@ -110,7 +113,7 @@ export default function MaintenancePlansPage({
             onClick={() => setStatus(value)}
           >
             <Box sx={{ textAlign: "left" }}>
-              <Typography variant="caption">{label}</Typography>
+              <Typography variant="caption">{t(key)}</Typography>
               <Typography variant="h5">
                 {available.filter((p) => p.evaluation.status === value).length}
               </Typography>
@@ -122,26 +125,26 @@ export default function MaintenancePlansPage({
         <VehicleFilter />
         <TextField
           select
-          label="Trạng thái"
+          label={t("plans.statusFilter")}
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          <MenuItem value="all">Tất cả trạng thái</MenuItem>
-          <MenuItem value="attention">Cần chú ý</MenuItem>
-          <MenuItem value="paused">Đang tạm dừng</MenuItem>
-          {states.map(([value, label]) => (
+          <MenuItem value="all">{t("plans.allStatuses")}</MenuItem>
+          <MenuItem value="attention">{t("plans.attentionOnly")}</MenuItem>
+          <MenuItem value="paused">{t("plans.pausedOnly")}</MenuItem>
+          {stateKeys.map(([value, key]) => (
             <MenuItem key={value} value={value}>
-              {label}
+              {t(key)}
             </MenuItem>
           ))}
         </TextField>
         <TextField
-          label="Tìm kế hoạch"
+          label={t("plans.search")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <Typography variant="caption" color="text.secondary">
-          {plans.length} kế hoạch
+          {t("plans.count", { count: plans.length })}
         </Typography>
       </Box>
       {plans.length ? (
@@ -153,8 +156,8 @@ export default function MaintenancePlansPage({
       ) : (
         <Box className="panel">
           <Empty
-            title="Chưa có kế hoạch phù hợp"
-            description="Tạo kế hoạch cho xe có quyền quản lý hoặc thay đổi bộ lọc."
+            title={t("plans.emptyTitle")}
+            description={t("plans.emptyDesc")}
           />
         </Box>
       )}

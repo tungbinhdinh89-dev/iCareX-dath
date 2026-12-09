@@ -4,12 +4,14 @@ import PeopleOutlineRounded from "@mui/icons-material/PeopleOutlineRounded"
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded"
 import { Link } from "react-router"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import useInvitationInbox from "@/lib/state/useInvitationInbox"
 import { InvitationInboxPage } from "./InvitationPages"
 
 export default function SharingPage() {
   const [tab, setTab] = useState(0)
   const { data, can, hasRole } = useGarage()
+  const { t } = usePreferences()
   const invitations = useInvitationInbox()
   const vehicles = data?.vehicles ?? []
   return (
@@ -17,13 +19,13 @@ export default function SharingPage() {
       <Box className="page-heading">
         <Box>
           <Typography className="section-kicker">
-            CHIA SẺ QUYỀN TRUY CẬP
+            {t("sharing.kicker")}
           </Typography>
           <Typography variant="h4" component="h1">
-            Chia sẻ phương tiện
+            {t("sharing.title")}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Quản lý lời mời nhận được và phân quyền cho từng xe.
+            {t("sharing.subtitle")}
           </Typography>
         </Box>
       </Box>
@@ -31,41 +33,41 @@ export default function SharingPage() {
         <Box className="panel">
           <Typography variant="h4">{vehicles.length}</Typography>
           <Typography color="text.secondary">
-            Xe trong phạm vi truy cập
+            {t("sharing.accessibleVehicles")}
           </Typography>
         </Box>
         <Box className="panel">
           <Typography variant="h4">
             {invitations.data?.length ?? "—"}
           </Typography>
-          <Typography color="text.secondary">Lời mời đang chờ</Typography>
+          <Typography color="text.secondary">{t("sharing.pendingInvites")}</Typography>
         </Box>
         <Box className="panel">
           <Typography variant="h4">
             {vehicles.filter((v) => hasRole("Owner", v.id)).length}
           </Typography>
           <Typography color="text.secondary">
-            Xe bạn có thể quản lý chia sẻ
+            {t("sharing.ownedVehicles")}
           </Typography>
         </Box>
       </Box>
       <Tabs
         value={tab}
         onChange={(_, value) => setTab(value)}
-        aria-label="Chia sẻ phương tiện"
+        aria-label={t("sharing.title")}
         sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}
       >
         <Tab
           id="sharing-invitations-tab"
           aria-controls="sharing-invitations-panel"
-          label={`Lời mời nhận được${
+          label={`${t("sharing.tabInvites")}${
             invitations.data?.length ? ` (${invitations.data.length})` : ""
           }`}
         />
         <Tab
           id="sharing-vehicles-tab"
           aria-controls="sharing-vehicles-panel"
-          label="Xe & quyền truy cập"
+          label={t("sharing.tabVehicles")}
         />
       </Tabs>
       {tab === 0 ? (
@@ -125,10 +127,10 @@ export default function SharingPage() {
                     endIcon={<ArrowForwardRounded />}
                   >
                     {hasRole("Owner", vehicle.id)
-                      ? "Quản lý chia sẻ"
+                      ? t("sharing.manage")
                       : can("vehicle.member.read", vehicle.id)
-                        ? "Xem thành viên"
-                        : "Xem xe"}
+                        ? t("sharing.viewMembers")
+                        : t("sharing.viewVehicle")}
                   </Button>
                 </Box>
               ))}

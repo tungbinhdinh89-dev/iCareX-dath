@@ -70,6 +70,8 @@ import {
 } from "@/components/shared"
 import { api } from "@/lib/apis/iCareXApi"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
+import type { Locale, ThemeMode } from "@/lib/i18n/formatters"
 function Heading({
   title,
   subtitle,
@@ -131,6 +133,7 @@ function Stat({
 }
 function AddRecordButton() {
   const { open, canCreateOdo } = useGarage()
+  const { t } = usePreferences()
   if (!canCreateOdo()) return null
   return (
     <Button
@@ -138,7 +141,7 @@ function AddRecordButton() {
       startIcon={<SpeedOutlined />}
       onClick={() => open({ type: "entry", kind: "odo" })}
     >
-      Ghi ODO
+      {t("dashboard.recordOdo")}
     </Button>
   )
 }
@@ -173,6 +176,7 @@ function driven(data: Garage, vehicle: string, month: string) {
 
 export default function Dashboard() {
   const { data, open, month, selectedVehicle, canCreateOdo } = useGarage()
+  const { t, fmtMonth, fmtDate, fmtNumber, fmtKm, fmtMoney, fmtDistance } = usePreferences()
   const navigate = useNavigate()
   if (!data) return null
   const activeMonth = month === "all" ? today().slice(0, 7) : month
@@ -199,11 +203,11 @@ export default function Dashboard() {
   return (
     <Box className="route-fade dashboard-page">
       <Heading
-        title="Tổng quan"
-        subtitle={`${monthLabel(activeMonth)} · ${
+        title={t("dashboard.title")}
+        subtitle={`${fmtMonth(activeMonth)} · ${
           selectedVehicle === "all"
-            ? "Tất cả phương tiện"
-            : (vehicles[0]?.name ?? "Phương tiện đã chọn")
+            ? t("dashboard.allVehicles")
+            : (vehicles[0]?.name ?? t("dashboard.selectedVehicle"))
         }`}
       >
         {canCreateOdo() && (
@@ -212,7 +216,7 @@ export default function Dashboard() {
             startIcon={<AddRounded />}
             onClick={() => open({ type: "entry", kind: "odo" })}
           >
-            Ghi ODO
+            {t("dashboard.recordOdo")}
           </Button>
         )}
       </Heading>
@@ -224,31 +228,33 @@ export default function Dashboard() {
           variant="body2"
           color="text.secondary"
         >
-          {dateLabel(today())}
+          {fmtDate(today())}
         </Typography>
       </Box>
       <Box className="detail-metrics overview-metrics">
         <Stat
-          title="Phương tiện"
-          value={number(vehicles.length)}
+          title={t("dashboard.statVehicles")}
+          value={fmtNumber(vehicles.length, 0)}
           icon={<DirectionsCarOutlined />}
-          foot={`${vehicles.filter((v) => !v.isArchived).length} xe đang hoạt động`}
+          foot={t("dashboard.activeVehicles", {
+            count: vehicles.filter((v) => !v.isArchived).length,
+          })}
         />
         <Stat
-          title="Quãng đường ghi nhận"
-          value={`${number(driven(data, selectedVehicle, activeMonth))} km`}
+          title={t("dashboard.statDistance")}
+          value={fmtKm(driven(data, selectedVehicle, activeMonth))}
           icon={<SpeedOutlined />}
-          foot="Tính từ các cột mốc ODO trong tháng"
+          foot={t("dashboard.statDistanceFoot")}
         />
         <Stat
-          title="Chi phí tháng"
-          value={money(monthCost)}
+          title={t("dashboard.statMonthCost")}
+          value={fmtMoney(monthCost)}
           icon={<AccountBalanceWalletOutlined />}
           tone="amber"
           foot={
             costEntries.length
-              ? `${costEntries.length} giao dịch nhiên liệu & dịch vụ`
-              : "Chưa có chi phí trong tháng"
+              ? t("dashboard.statMonthCostFoot", { count: costEntries.length })
+              : t("dashboard.statMonthCostEmpty")
           }
         />
       </Box>
@@ -256,14 +262,14 @@ export default function Dashboard() {
         <Box className="panel">
           <Box className="panel-header">
             <Typography variant="h6" component="h2">
-              Xe của tôi
+              {t("dashboard.myVehicles")}
             </Typography>
             <Button
               size="small"
               startIcon={<AddRounded />}
               onClick={() => open({ type: "vehicle" })}
             >
-              Thêm xe
+              {t("dashboard.addVehicle")}
             </Button>
           </Box>
           {vehicles.length ? (
@@ -274,14 +280,14 @@ export default function Dashboard() {
             </Box>
           ) : (
             <Empty
-              title="Chưa có phương tiện"
-              description="Thêm xe đầu tiên để bắt đầu ghi nhận ODO và quản lý hồ sơ xe."
+              title={t("dashboard.noVehicleTitle")}
+              description={t("dashboard.noVehicleDesc")}
               action={
                 <Button
                   variant="contained"
                   onClick={() => open({ type: "vehicle" })}
                 >
-                  Thêm xe
+                  {t("dashboard.addVehicle")}
                 </Button>
               }
             />
@@ -292,14 +298,14 @@ export default function Dashboard() {
               onClick={() => navigate("/vehicles")}
               endIcon={<ArrowForwardRounded />}
             >
-              Xem tất cả phương tiện
+              {t("dashboard.viewAllVehicles")}
             </Button>
           )}
         </Box>
         <Box className="dashboard-right overview-side">
           <Box className="panel odometer-summary">
             <Typography variant="h6" component="h2">
-              ODO hiện tại
+              {t("dashboard.currentOdo")}
             </Typography>
             {focusVehicle ? (
               <>
@@ -315,12 +321,17 @@ export default function Dashboard() {
                   className="odometer-value"
                   sx={{ my: 2 }}
                 >
-                  {number(odoOf(focusVehicle, data.entries))} {odometerUnitLabel(focusVehicle)}
+                  {fmtDistance(
+                    odoOf(focusVehicle, data.entries),
+                    focusVehicle.odometerUnit,
+                  )}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   {latestReading
-                    ? `Cập nhật ${dateLabel(latestReading.date)} · Nhập thủ công`
-                    : "Mốc ODO ban đầu"}
+                    ? t("dashboard.updatedManual", {
+                        date: fmtDate(latestReading.date),
+                      })
+                    : t("dashboard.initialOdo")}
                 </Typography>
                 {canCreateOdo(focusVehicle.id) && (
                   <Button
@@ -334,25 +345,27 @@ export default function Dashboard() {
                       })
                     }
                   >
-                    Cập nhật ODO
+                    {t("dashboard.updateOdo")}
                   </Button>
                 )}
               </>
             ) : (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                Thêm phương tiện để ghi nhận số km hiện tại.
+                {t("dashboard.addVehicleForOdo")}
               </Typography>
             )}
           </Box>
           <Box className="panel reminder-summary">
             <Box className="panel-header" sx={{ mb: 0 }}>
               <Typography variant="h6" component="h2">
-                Nhắc bảo dưỡng
+                {t("dashboard.reminders")}
               </Typography>
               <Chip
                 size="small"
                 color={attentionPlans.length ? "warning" : "default"}
-                label={`${attentionPlans.length} cần chú ý`}
+                label={t("dashboard.attentionCount", {
+                  count: attentionPlans.length,
+                })}
               />
             </Box>
             {attentionPlans.length ? (
@@ -374,7 +387,7 @@ export default function Dashboard() {
                           {plan.title}
                         </Typography>
                         <Typography variant="caption" color="text.secondary" noWrap>
-                          {v?.name ?? "Phương tiện"}
+                          {v?.name ?? t("filter.vehicle")}
                         </Typography>
                       </Box>
                       <MaintenanceStatusChip status={chipStatus} />
@@ -384,7 +397,7 @@ export default function Dashboard() {
               </Box>
             ) : (
               <Typography variant="body2" color="text.secondary">
-                Không có hạng mục bảo dưỡng nào cần chú ý.
+                {t("dashboard.noAttention")}
               </Typography>
             )}
             <Button
@@ -393,7 +406,7 @@ export default function Dashboard() {
               onClick={() => navigate("/maintenance-plans")}
               endIcon={<ArrowForwardRounded />}
             >
-              Xem kế hoạch bảo dưỡng
+              {t("dashboard.viewPlans")}
             </Button>
           </Box>
         </Box>
@@ -402,17 +415,19 @@ export default function Dashboard() {
         <Box className="panel-header">
           <Box>
             <Typography variant="h6" component="h2">
-              Hoạt động gần đây
+              {t("dashboard.recentActivity")}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Các ghi nhận trong {monthLabel(activeMonth).toLowerCase()}
+              {t("dashboard.recordsInMonth", {
+                month: fmtMonth(activeMonth),
+              })}
             </Typography>
           </Box>
           <Button
             onClick={() => navigate("/history")}
             endIcon={<ArrowForwardRounded />}
           >
-            Xem lịch sử
+            {t("dashboard.viewHistory")}
           </Button>
         </Box>
         <HistoryTable entries={latest} editable={false} />
@@ -423,6 +438,7 @@ export default function Dashboard() {
 
 export function Vehicles() {
   const { data, open, permissions } = useGarage()
+  const { t } = usePreferences()
   const [search, setSearch] = useState("")
   const [type, setType] = useState("all")
   const [group, setGroup] = useState<VehicleTab>("all")
@@ -436,25 +452,30 @@ export function Vehicles() {
   return (
     <Box className="route-fade">
       <Heading
-        title="Phương tiện của tôi"
-        subtitle="Danh sách xe bạn sở hữu và xe được chia sẻ."
+        title={t("vehicles.title")}
+        subtitle={t("vehicles.subtitle")}
       >
         <Button
           variant="contained"
           startIcon={<AddRounded />}
           onClick={() => open({ type: "vehicle" })}
         >
-          Thêm phương tiện
+          {t("vehicles.add")}
         </Button>
       </Heading>
-      <Tabs value={group} onChange={(_, value: VehicleTab) => setGroup(value)} variant="scrollable" scrollButtons="auto" aria-label="Nhóm phương tiện" sx={{ mb: 2.5, borderBottom: 1, borderColor: "divider" }}>
-        {([['all', 'Tất cả'], ['owned', 'Sở hữu'], ['shared', 'Được chia sẻ'], ['archived', 'Đã lưu trữ']] as const).map(([value, label]) => (
+      <Tabs value={group} onChange={(_, value: VehicleTab) => setGroup(value)} variant="scrollable" scrollButtons="auto" aria-label={t("vehicles.title")} sx={{ mb: 2.5, borderBottom: 1, borderColor: "divider" }}>
+        {([
+          ["all", t("vehicles.tabAll")],
+          ["owned", t("vehicles.tabOwned")],
+          ["shared", t("vehicles.tabShared")],
+          ["archived", t("vehicles.tabArchived")],
+        ] as const).map(([value, label]) => (
           <Tab key={value} value={value} label={`${label} (${data.vehicles.filter((v) => matchesVehicleTab(v, permissions?.vehicles.find((item) => item.vehicleId === v.id)?.role, value)).length})`} />
         ))}
       </Tabs>
       <Box className="filters filter-panel">
         <TextField
-          label="Tìm tên xe, biển số"
+          label={t("vehicles.searchLabel")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           slotProps={{
@@ -469,11 +490,11 @@ export function Vehicles() {
         />
         <TextField
           select
-          label="Loại phương tiện"
+          label={t("vehicles.typeLabel")}
           value={type}
           onChange={(e) => setType(e.target.value)}
         >
-          <MenuItem value="all">Tất cả loại xe</MenuItem>
+          <MenuItem value="all">{t("vehicles.allTypes")}</MenuItem>
           {Array.from(new Set(data.vehicles.map((v) => v.type))).map((label) => <MenuItem key={label} value={label}>{label}</MenuItem>)}
         </TextField>
         <Typography
@@ -481,7 +502,7 @@ export function Vehicles() {
           variant="caption"
           color="text.secondary"
         >
-          {vehicles.length} phương tiện
+          {t("vehicles.count", { count: vehicles.length })}
         </Typography>
       </Box>
       {vehicles.length ? (
@@ -502,18 +523,18 @@ export function Vehicles() {
       ) : (
         <Box className="panel">
           <Empty
-            title="Không tìm thấy phương tiện"
+            title={t("vehicles.notFound")}
             description={
               data.vehicles.length
-                ? "Thử từ khóa hoặc loại phương tiện khác."
-                : "Thêm chiếc xe đầu tiên để bắt đầu theo dõi ODO và bảo dưỡng."
+                ? t("vehicles.tryOtherFilter")
+                : t("vehicles.emptyAdd")
             }
             action={
               <Button
                 variant="contained"
                 onClick={() => open({ type: "vehicle" })}
               >
-                Thêm phương tiện
+                {t("vehicles.add")}
               </Button>
             }
           />
@@ -527,6 +548,7 @@ export function VehicleDetail() {
   const { id } = useParams()
   const { data, open, can, canCreateOdo, permissions, refetch, notify } =
     useGarage()
+  const { t, fmtDistance, fmtMoney, fmtDate, fmtNumber, locale } = usePreferences()
   const navigate = useNavigate()
   const [tab, setTab] = useState(0)
   const [restoring, setRestoring] = useState(false)
@@ -535,10 +557,12 @@ export function VehicleDetail() {
   if (!vehicle)
     return (
       <Empty
-        title="Không tìm thấy xe"
-        description="Xe đã bị xóa hoặc không thuộc tài khoản này."
+        title={t("vehicleDetail.notFound")}
+        description={t("vehicleDetail.notFoundDesc")}
         action={
-          <Button onClick={() => navigate("/vehicles")}>Về danh sách xe</Button>
+          <Button onClick={() => navigate("/vehicles")}>
+            {t("vehicleDetail.backToList")}
+          </Button>
         }
       />
     )
@@ -554,11 +578,11 @@ export function VehicleDetail() {
         onClick={() => navigate("/vehicles")}
         sx={{ mb: 2 }}
       >
-        Phương tiện của tôi
+        {t("vehicles.title")}
       </Button>
       <Heading
         title={vehicle.name}
-        subtitle={`${vehicle.plate} · ${vehicle.type} · Năm ${vehicle.year ?? "—"}`}
+        subtitle={`${vehicle.plate} · ${vehicle.type} · ${t("vehicleDetail.year", { year: vehicle.year ?? "—" })}`}
       >
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           {can("vehicle.member.read", vehicle.id) && (
@@ -566,7 +590,7 @@ export function VehicleDetail() {
               variant="outlined"
               onClick={() => navigate(`/vehicles/${vehicle.id}/members`)}
             >
-              Thành viên
+              {t("vehicleDetail.members")}
             </Button>
           )}
           {can("vehicle.restore", vehicle.id) && (
@@ -591,7 +615,7 @@ export function VehicleDetail() {
                 }
               }}
             >
-              {restoring ? "Đang khôi phục…" : "Khôi phục xe"}
+              {restoring ? t("vehicleDetail.restoring") : t("vehicleDetail.restore")}
             </Button>
           )}
           {can("vehicle.update", vehicle.id) && (
@@ -600,7 +624,7 @@ export function VehicleDetail() {
                 startIcon={<EditOutlined />}
                 onClick={() => open({ type: "vehicle", vehicle })}
               >
-                Sửa thông tin xe
+                {t("vehicles.editInfo")}
               </Button>
           )}
           {can("vehicle.archive", vehicle.id) && (
@@ -669,24 +693,30 @@ export function VehicleDetail() {
       </Box>
       <Box className="detail-metrics" sx={{ mb: 3 }}>
         <Stat
-          title="ODO hiện tại"
-          value={`${number(odoOf(vehicle, data.entries))} ${odometerUnitLabel(vehicle)}`}
+          title={t("dashboard.currentOdo")}
+          value={fmtDistance(odoOf(vehicle, data.entries), vehicle.odometerUnit)}
           icon={<SpeedOutlined />}
-          foot={`ODO ban đầu: ${number(vehicle.baseOdo)} ${odometerUnitLabel(vehicle)}`}
+          foot={t("vehicleDetail.baseOdo", {
+            value: fmtDistance(vehicle.baseOdo, vehicle.odometerUnit),
+          })}
         />
         <Stat
-          title="Chi phí toàn thời gian"
-          value={money(entries.reduce((s, e) => s + e.cost, 0))}
+          title={t("vehicleDetail.totalCost")}
+          value={fmtMoney(entries.reduce((s, e) => s + e.cost, 0))}
           icon={<AccountBalanceWalletOutlined />}
           tone="green"
-          foot={`${entries.filter((e) => e.kind !== "odo").length} giao dịch đã ghi nhận`}
+          foot={t("vehicleDetail.transactions", {
+            count: entries.filter((e) => e.kind !== "odo").length,
+          })}
         />
         <Stat
-          title="Kế hoạch bảo dưỡng"
-          value={number(plans.length)}
+          title={t("vehicleDetail.maintenancePlans")}
+          value={fmtNumber(plans.length, 0)}
           icon={<BuildOutlined />}
           tone="amber"
-          foot={`${plans.filter(planNeedsAttention).length} hạng mục cần chú ý`}
+          foot={t("vehicleDetail.attentionItems", {
+            count: plans.filter(planNeedsAttention).length,
+          })}
         />
       </Box>
       <Box className="panel">
@@ -712,10 +742,10 @@ export function VehicleDetail() {
                 }
               >
                 {kind === "fuel"
-                  ? "Đổ nhiên liệu"
+                  ? t("vehicleDetail.addFuel")
                   : kind === "service"
-                    ? "Thêm dịch vụ"
-                    : "Cập nhật ODO"}
+                    ? t("vehicleDetail.addService")
+                    : t("dashboard.updateOdo")}
               </Button>
             ))}
         </Box>
@@ -726,25 +756,25 @@ export function VehicleDetail() {
           sx={{ mb: 2 }}
           variant="scrollable"
           scrollButtons="auto"
-          aria-label="Thông tin phương tiện"
+          aria-label={t("vehicleDetail.tabInfo")}
         >
           <Tab
             value={0}
-            label="Lịch sử chăm sóc"
+            label={t("vehicleDetail.tabHistory")}
             id="vehicle-tab-0"
             aria-controls="vehicle-panel-0"
           />
           {can("maintenance_plan.read", vehicle.id) && (
             <Tab
               value={1}
-              label="Kế hoạch bảo dưỡng"
+              label={t("vehicleDetail.tabPlans")}
               id="vehicle-tab-1"
               aria-controls="vehicle-panel-1"
             />
           )}
           <Tab
             value={2}
-            label="Thông tin xe"
+            label={t("vehicleDetail.tabInfo")}
             id="vehicle-tab-2"
             aria-controls="vehicle-panel-2"
           />
@@ -758,28 +788,29 @@ export function VehicleDetail() {
             <HistoryTable entries={entries} editable={!vehicle.isArchived} />
           )}
           {tab === 1 && can("maintenance_plan.read", vehicle.id) && <Box>
-            {can("maintenance_plan.create", vehicle.id) && <Button variant="contained" sx={{ mb: 2 }} onClick={() => open({ type: "plan", vehicleId: vehicle.id })}>Tạo kế hoạch</Button>}
-            {plans.length ? <Box className="vehicles-grid">{plans.map(p => <PlanCard key={p.id} plan={p} />)}</Box> : <Empty description="Chưa có kế hoạch cho phương tiện này." />}
+            {can("maintenance_plan.create", vehicle.id) && <Button variant="contained" sx={{ mb: 2 }} onClick={() => open({ type: "plan", vehicleId: vehicle.id })}>{t("vehicleDetail.createPlan")}</Button>}
+            {plans.length ? <Box className="vehicles-grid">{plans.map(p => <PlanCard key={p.id} plan={p} />)}</Box> : <Empty description={t("vehicleDetail.noPlans")} />}
           </Box>}
           {tab === 2 && (
             <Box sx={{ py: 2 }}>
               {[
-                ["Tên phương tiện", vehicle.name],
-                ["Biển số", vehicle.plate],
-                ["Loại phương tiện", vehicle.type],
+                [locale === "en" ? "Vehicle name" : "Tên phương tiện", vehicle.name],
+                [locale === "en" ? "License plate" : "Biển số", vehicle.plate],
+                [locale === "en" ? "Vehicle type" : "Loại phương tiện", vehicle.type],
                 [
-                  "Hãng / dòng xe",
+                  locale === "en" ? "Brand / Model" : "Hãng / dòng xe",
                   `${vehicle.vehicleBrandName} ${vehicle.vehicleModelName}`,
                 ],
-                ["Năm sản xuất", String(vehicle.year ?? "—")],
-                ["Nhiên liệu", fuelTypeLabels[vehicle.fuelType] ?? vehicle.fuelType],
-                ["VIN", vehicle.vin ?? "—"], ["Số đăng ký", vehicle.registrationId ?? "—"],
-                ["Giá mua", vehicle.purchasePrice == null ? "—" : money(vehicle.purchasePrice)],
-                ["Ngày mua", dateLabel(vehicle.purchaseDate ?? "")],
-                ["Dung tích nhiên liệu", vehicle.fuelCapacity == null ? "—" : `${number(vehicle.fuelCapacity)} US gallon`],
-                ["Ghi chú", vehicle.notes ?? "—"],
-                ["Ngày tạo", vehicle.createdAtUtc ? new Date(vehicle.createdAtUtc).toLocaleString('vi-VN') : "—"],
-                ["Cập nhật lần cuối", vehicle.updatedAtUtc ? new Date(vehicle.updatedAtUtc).toLocaleString('vi-VN') : "—"],
+                [locale === "en" ? "Model year" : "Năm sản xuất", String(vehicle.year ?? "—")],
+                [locale === "en" ? "Fuel type" : "Nhiên liệu", fuelTypeLabels[vehicle.fuelType] ?? vehicle.fuelType],
+                ["VIN", vehicle.vin ?? "—"],
+                [locale === "en" ? "Registration ID" : "Số đăng ký", vehicle.registrationId ?? "—"],
+                [locale === "en" ? "Purchase price" : "Giá mua", vehicle.purchasePrice == null ? "—" : fmtMoney(vehicle.purchasePrice)],
+                [locale === "en" ? "Purchase date" : "Ngày mua", fmtDate(vehicle.purchaseDate ?? "")],
+                [locale === "en" ? "Fuel capacity" : "Dung tích nhiên liệu", vehicle.fuelCapacity == null ? "—" : `${fmtNumber(vehicle.fuelCapacity)} US gal`],
+                [locale === "en" ? "Notes" : "Ghi chú", vehicle.notes ?? "—"],
+                [locale === "en" ? "Created at" : "Ngày tạo", vehicle.createdAtUtc ? new Date(vehicle.createdAtUtc).toLocaleString(locale === "en" ? "en-US" : "vi-VN") : "—"],
+                [locale === "en" ? "Last updated" : "Cập nhật lần cuối", vehicle.updatedAtUtc ? new Date(vehicle.updatedAtUtc).toLocaleString(locale === "en" ? "en-US" : "vi-VN") : "—"],
               ].map(([label, value]) => (
                 <Box className="preference-row" key={label}>
                   <Typography variant="body2" color="text.secondary">
@@ -802,6 +833,8 @@ export function VehicleDetail() {
 
 export function Records({ kind }: { kind?: Entry["kind"] }) {
   const { data, month, selectedVehicle, open, setMonth, can } = useGarage()
+  const { t, fmtMoney, fmtVolume, fmtMonth, fmtNumber, volValue, volUnit, locale } =
+    usePreferences()
   const [params] = useSearchParams()
   const [search, setSearch] = useState(params.get("q") ?? "")
   const [kindFilter, setKindFilter] = useState("all")
@@ -833,66 +866,73 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
     )
   const liters = base.reduce((s, e) => s + e.liters, 0),
     cost = base.reduce((s, e) => s + e.cost, 0)
+  const displayVolTotal = volValue(liters)
   return (
     <Box className="route-fade">
       <Heading
         title={
           kind === "fuel"
-            ? "Nhật ký nhiên liệu"
+            ? t("records.fuelTitle")
             : kind === "service"
-              ? "Bảo dưỡng & sửa chữa"
-              : "Lịch sử hoạt động"
+              ? t("records.serviceTitle")
+              : t("records.historyTitle")
         }
         subtitle={
           kind === "fuel"
-            ? "Ghi lại các lần đổ xăng, dầu và theo dõi chi phí nhiên liệu."
+            ? t("records.fuelSubtitle")
             : kind === "service"
-              ? "Ghi chép các lần bảo dưỡng, thay thế phụ tùng và sửa chữa."
-              : "Tổng hợp toàn bộ lịch sử ODO, nhiên liệu và bảo dưỡng."
+              ? t("records.serviceSubtitle")
+              : t("records.historySubtitle")
         }
       >
         {!kind && <AddRecordButton />}
       </Heading>
       {kind && can(`${kind === 'fuel' ? 'fuel' : 'maintenance'}.create`) && (
         <Button variant="contained" sx={{ mb: 3 }} onClick={() => open({ type: 'entry', kind, vehicleId: selectedVehicle === 'all' ? undefined : selectedVehicle })}>
-          {kind === 'fuel' ? 'Thêm nhiên liệu' : 'Thêm dịch vụ'}
+          {kind === 'fuel' ? t("records.addFuel") : t("records.addService")}
         </Button>
       )}
       {kind && (
         <Box className="detail-metrics" sx={{ mb: 3 }}>
           <Stat
             title={
-              kind === "fuel" ? "Tổng chi nhiên liệu" : "Tổng chi phí dịch vụ"
+              kind === "fuel"
+                ? t("records.totalFuelCost")
+                : t("records.totalServiceCost")
             }
-            value={money(cost)}
+            value={fmtMoney(cost)}
             icon={
               kind === "fuel" ? <LocalGasStationOutlined /> : <BuildOutlined />
             }
-            foot={month === "all" ? "Trong toàn bộ lịch sử" : monthLabel(month)}
+            foot={month === "all" ? t("records.allTime") : fmtMonth(month)}
           />
           <Stat
             title={
-              kind === "fuel" ? "Lượng nhiên liệu" : "Dịch vụ đã thực hiện"
+              kind === "fuel"
+                ? t("records.fuelVolume")
+                : t("records.serviceCount")
             }
             value={
-              kind === "fuel" ? `${number(liters)} lít` : number(base.length)
+              kind === "fuel" ? fmtVolume(liters) : fmtNumber(base.length, 0)
             }
             icon={kind === "fuel" ? <SpeedOutlined /> : <CheckCircleOutline />}
             tone="green"
             foot={
               kind === "fuel"
-                ? `${base.length} lần đổ nhiên liệu`
-                : "Chỉ tính các dịch vụ hợp lệ"
+                ? t("records.fuelEntriesCount", { count: base.length })
+                : t("records.validServicesOnly")
             }
           />
           <Stat
             title={
-              kind === "fuel" ? "Đơn giá trung bình" : "Chi phí trung bình"
-            }
-            value={money(
               kind === "fuel"
-                ? liters
-                  ? cost / liters
+                ? t("records.avgUnitPrice")
+                : t("records.avgServiceCost")
+            }
+            value={fmtMoney(
+              kind === "fuel"
+                ? displayVolTotal
+                  ? cost / displayVolTotal
                   : 0
                 : base.length
                   ? cost / base.length
@@ -901,7 +941,14 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
             icon={<AccountBalanceWalletOutlined />}
             tone="amber"
             foot={
-              kind === "fuel" ? "VNĐ / lít · Theo các bản ghi" : "VNĐ / dịch vụ"
+              kind === "fuel"
+                ? t("records.pricePerUnit", {
+                    currency: locale === "en" ? "VND" : "VNĐ",
+                    unit: volUnit,
+                  })
+                : t("records.pricePerService", {
+                    currency: locale === "en" ? "VND" : "VNĐ",
+                  })
             }
           />
         </Box>
@@ -911,22 +958,22 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
           <Box>
             <Typography variant="h6" component="h2">
               {kind === "fuel"
-                ? "Các lần tiếp nhiên liệu"
+                ? t("records.panelFuel")
                 : kind === "service"
-                  ? "Nhật ký dịch vụ"
-                  : "Toàn bộ bản ghi"}
+                  ? t("records.panelService")
+                  : t("records.panelAll")}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Tra cứu và quản lý từng ghi nhận theo phương tiện.
+              {t("records.panelDesc")}
             </Typography>
           </Box>
-          <Chip label={`${entries.length} bản ghi`} size="small" />
+          <Chip label={t("records.count", { count: entries.length })} size="small" />
         </Box>
         <Box className="filters records-filters">
           <VehicleFilter />
           <MonthFilter />
           <TextField
-            label="Tìm trong lịch sử"
+            label={t("records.search")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             slotProps={{
@@ -942,25 +989,25 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
           {!kind && (
             <TextField
               select
-              label="Loại hoạt động"
+              label={t("records.kindFilter")}
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
             >
-              <MenuItem value="all">Tất cả hoạt động</MenuItem>
-              <MenuItem value="fuel">Nhiên liệu</MenuItem>
-              <MenuItem value="service">Bảo dưỡng</MenuItem>
-              <MenuItem value="odo">ODO</MenuItem>
+              <MenuItem value="all">{t("records.allKinds")}</MenuItem>
+              <MenuItem value="fuel">{t("kind.fuel")}</MenuItem>
+              <MenuItem value="service">{t("kind.service")}</MenuItem>
+              <MenuItem value="odo">{t("kind.odo")}</MenuItem>
             </TextField>
           )}
           <TextField
             select
-            label="Sắp xếp"
+            label={t("records.sort")}
             value={order}
             onChange={(e) => setOrder(e.target.value)}
-            sx={{ maxWidth: 155 }}
+            sx={{ maxWidth: 165 }}
           >
-            <MenuItem value="desc">Mới nhất trước</MenuItem>
-            <MenuItem value="asc">Cũ nhất trước</MenuItem>
+            <MenuItem value="desc">{t("records.newestFirst")}</MenuItem>
+            <MenuItem value="asc">{t("records.oldestFirst")}</MenuItem>
           </TextField>
         </Box>
         <HistoryTable
@@ -977,12 +1024,9 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
           rowsPerPage={rows}
           rowsPerPageOptions={[5, 10, 25]}
           onRowsPerPageChange={(e) => setRows(Number(e.target.value))}
-          labelRowsPerPage="Số dòng:"
+          labelRowsPerPage={t("records.rowsPerPage")}
           labelDisplayedRows={({ from, to, count }) =>
             `${from}–${to} / ${count}`
-          }
-          getItemAriaLabel={(type) =>
-            type === "next" ? "Trang sau" : "Trang trước"
           }
         />
       </Box>
@@ -1007,6 +1051,8 @@ export function Plans({ reminders = false }: { reminders?: boolean }) {
 
 export function Reports() {
   const { data, selectedVehicle, month, notify } = useGarage()
+  const { t, fmtMoney, fmtVolume, fmtKm, fmtNumber, kmValue, unitSystem, volUnit, locale } =
+    usePreferences()
   if (!data) return null
   const entries = currentEntries(data, selectedVehicle, month)
   const fuel = entries
@@ -1016,6 +1062,8 @@ export function Reports() {
       .filter((e) => e.kind === "service")
       .reduce((s, e) => s + e.cost, 0)
   const km = driven(data, selectedVehicle, month)
+  const displayDist = kmValue(km)
+  const distUnitLabel = unitSystem === "us" ? "mi" : "km"
   const exportCsv = () => {
     const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
     const lines = [
@@ -1066,8 +1114,8 @@ export function Reports() {
   return (
     <Box className="route-fade">
       <Heading
-        title="Báo cáo & thống kê"
-        subtitle="Tổng hợp chi phí nhiên liệu, bảo dưỡng và quãng đường theo thời gian."
+        title={t("reports.title")}
+        subtitle={t("reports.subtitle")}
       >
         <Button
           variant="outlined"
@@ -1075,57 +1123,71 @@ export function Reports() {
           onClick={exportCsv}
           disabled={!entries.length}
         >
-          Xuất CSV
+          {t("reports.exportCsv")}
         </Button>
       </Heading>
       <Box className="filters filter-panel">
         <VehicleFilter />
         <MonthFilter />
         <Typography variant="caption" color="text.secondary">
-          Đơn vị: VNĐ · km · lít
+          {t("reports.unitsLabel", {
+            units: `${locale === "en" ? "VND" : "VNĐ"} · ${distUnitLabel} · ${volUnit}`,
+          })}
         </Typography>
       </Box>
       <Box className="stats-grid">
         <Stat
-          title="Tổng chi phí"
-          value={money(fuel + service)}
+          title={t("reports.totalCost")}
+          value={fmtMoney(fuel + service)}
           icon={<AccountBalanceWalletOutlined />}
-          foot={`${entries.filter((e) => e.kind !== "odo").length} giao dịch`}
+          foot={t("reports.transactions", {
+            count: entries.filter((e) => e.kind !== "odo").length,
+          })}
         />
         <Stat
-          title="Nhiên liệu"
-          value={money(fuel)}
+          title={t("reports.fuel")}
+          value={fmtMoney(fuel)}
           icon={<LocalGasStationOutlined />}
           tone="green"
-          foot={`${number(entries.reduce((s, e) => s + e.liters, 0))} lít nhiên liệu`}
+          foot={fmtVolume(entries.reduce((s, e) => s + e.liters, 0))}
         />
         <Stat
-          title="Bảo dưỡng & sửa chữa"
-          value={money(service)}
+          title={t("reports.service")}
+          value={fmtMoney(service)}
           icon={<BuildOutlined />}
           tone="amber"
-          foot={`${entries.filter((e) => e.kind === "service").length} dịch vụ`}
+          foot={t("reports.services", {
+            count: entries.filter((e) => e.kind === "service").length,
+          })}
         />
         <Stat
-          title="Chi phí / quãng đường"
-          value={km ? `${number(Math.round((fuel + service) / km))} ₫` : "—"}
+          title={t("reports.costPerDistance", { unit: distUnitLabel })}
+          value={
+            displayDist > 0
+              ? fmtMoney(Math.round((fuel + service) / displayDist))
+              : "—"
+          }
           icon={<SpeedOutlined />}
-          foot={km ? `${number(km)} km đã ghi nhận` : "Cần dữ liệu ODO để tính"}
+          foot={
+            km
+              ? t("reports.recordedDistance", { value: fmtKm(km) })
+              : t("reports.needOdo")
+          }
         />
       </Box>
       <Box className="dashboard-grid">
         <Box className="panel">
           <Box className="panel-header">
-            <Typography variant="h6">Biến động chi phí 6 tháng</Typography>
+            <Typography variant="h6">{t("reports.trend6Months")}</Typography>
           </Box>
           <Box className="chart-summary">
             <Box className="chart-legend">
               <Box className="legend-dot" />
-              Nhiên liệu
+              {t("reports.fuel")}
             </Box>
             <Box className="chart-legend">
               <Box className="legend-dot green" />
-              Bảo dưỡng
+              {t("kind.service")}
             </Box>
           </Box>
           <Box className="chart-wrap" sx={{ height: 300 }}>
@@ -1135,29 +1197,29 @@ export function Reports() {
             />
           </Box>
           <Typography variant="caption" color="text.secondary">
-            Biểu đồ hiển thị 6 tháng kết thúc tại tháng đang chọn.
+            {t("reports.trendCaption")}
           </Typography>
         </Box>
         <Box className="panel">
-          <Typography variant="h6">Cơ cấu chi phí</Typography>
+          <Typography variant="h6">{t("reports.breakdown")}</Typography>
           <Typography
             className="section-subtitle"
             variant="body2"
             color="text.secondary"
           >
-            Tỷ trọng theo bộ lọc hiện tại
+            {t("reports.breakdownSubtitle")}
           </Typography>
           <Box sx={{ height: 240, pt: 2 }}>
             {fuel + service ? (
               <ExpenseChart entries={entries} doughnut />
             ) : (
-              <Empty description="Chưa có chi phí trong khoảng thời gian này." />
+              <Empty description={t("reports.noCost")} />
             )}
           </Box>
           <Box className="report-breakdown">
             {[
-              { label: "Nhiên liệu", value: fuel, tone: "" },
-              { label: "Bảo dưỡng & sửa chữa", value: service, tone: "green" },
+              { label: t("reports.fuel"), value: fuel, tone: "" },
+              { label: t("reports.service"), value: service, tone: "green" },
             ].map((item) => (
               <Box className="breakdown-row" key={item.label}>
                 <Box className="breakdown-row-label">
@@ -1166,7 +1228,7 @@ export function Reports() {
                     {item.label}
                   </Typography>
                   <Typography variant="subtitle2" sx={{ ml: "auto" }}>
-                    {money(item.value)}
+                    {fmtMoney(item.value)}
                   </Typography>
                 </Box>
                 <Box className="breakdown-track" aria-hidden="true">
@@ -1188,7 +1250,7 @@ export function Reports() {
       </Box>
       <Box className="panel section-space">
         <Typography variant="h6" sx={{ mb: 2 }}>
-          Chi phí theo phương tiện
+          {t("reports.costByVehicle")}
         </Typography>
         {data.vehicles
           .filter((v) => selectedVehicle === "all" || v.id === selectedVehicle)
@@ -1205,12 +1267,13 @@ export function Reports() {
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: "right" }}>
-                  <Typography variant="subtitle2">{money(cost)}</Typography>
+                  <Typography variant="subtitle2">{fmtMoney(cost)}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {fuel + service
-                      ? number((cost / (fuel + service)) * 100)
-                      : 0}
-                    % tổng chi phí
+                    {t("reports.percentTotal", {
+                      value: fuel + service
+                        ? fmtNumber((cost / (fuel + service)) * 100, 1)
+                        : "0",
+                    })}
                   </Typography>
                 </Box>
               </Box>
@@ -1218,9 +1281,7 @@ export function Reports() {
           })}
       </Box>
       <Alert severity="info" sx={{ mt: 3 }}>
-        Số liệu được tính từ các bản ghi thủ công. Chi phí/km bao gồm nhiên liệu
-        và dịch vụ; không phải chỉ số tiêu hao nhiên liệu thực tế. ODO và chi
-        phí sẽ tính lại khi lịch sử thay đổi.
+        {t("reports.disclaimer")}
       </Alert>
     </Box>
   )
@@ -1394,6 +1455,16 @@ export function Profile() {
 
 export function Settings() {
   const { data, session, save, pending, open } = useGarage()
+  const {
+    t,
+    locale,
+    setLocale,
+    themeMode,
+    setThemeMode,
+    unitSystem,
+    kmValue,
+    toStorageKm,
+  } = usePreferences()
   const [days, setDays] = useState(data?.settings.thresholdDays ?? 30)
   const [km, setKm] = useState(data?.settings.thresholdKm ?? 500)
   const [reminders, setReminders] = useState(data?.settings.reminders ?? true)
@@ -1405,14 +1476,40 @@ export function Settings() {
       setReminders(data.settings.reminders)
     }
   }, [data])
+  const distUnit = unitSystem === "us" ? "mi" : "km"
   return (
     <Box className="route-fade">
-      <Heading
-        title="Cài đặt"
-        subtitle="Tùy chỉnh ngưỡng nhắc bảo dưỡng và định dạng hiển thị."
-      />
+      <Heading title={t("settings.title")} subtitle={t("settings.subtitle")} />
       <Box className="settings-layout">
         <Box className="settings-stack">
+          <Box className="panel">
+            <Typography variant="h6" component="h2">
+              {t("settings.appearanceTitle")}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2.5 }}>
+              {t("settings.appearanceSubtitle")}
+            </Typography>
+            <Box className="form-grid">
+              <TextField
+                select
+                label={t("settings.themeLabel")}
+                value={themeMode}
+                onChange={(e) => setThemeMode(e.target.value as ThemeMode)}
+              >
+                <MenuItem value="light">{t("settings.themeLight")}</MenuItem>
+                <MenuItem value="dark">{t("settings.themeDark")}</MenuItem>
+              </TextField>
+              <TextField
+                select
+                label={t("settings.languageLabel")}
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+              >
+                <MenuItem value="vi">{t("settings.langVi")}</MenuItem>
+                <MenuItem value="en">{t("settings.langEn")}</MenuItem>
+              </TextField>
+            </Box>
+          </Box>
           <Box
             className="panel"
             component="form"
@@ -1433,7 +1530,7 @@ export function Settings() {
               }
               await save((d) => {
                 d.settings = { reminders, thresholdDays: days, thresholdKm: km }
-              }, "Đã lưu cài đặt nhắc bảo dưỡng.")
+              }, locale === "en" ? "Reminder settings saved." : "Đã lưu cài đặt nhắc bảo dưỡng.")
             }}
           >
             <Box className="section-heading">
@@ -1442,16 +1539,15 @@ export function Settings() {
               </Box>
               <Box>
                 <Typography variant="h6" component="h2">
-                  Nhắc bảo dưỡng
+                  {t("settings.remindersTitle")}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Nhắc trước khi đến hạn bảo dưỡng
+                  {t("settings.remindersCaption")}
                 </Typography>
               </Box>
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Hệ thống sẽ nhắc khi sắp đến ngày hoặc số km bảo dưỡng, tùy mốc
-              nào tới trước.
+              {t("settings.remindersDesc")}
             </Typography>
             <FormControlLabel
               sx={{ my: 2 }}
@@ -1463,7 +1559,7 @@ export function Settings() {
               }
               label={
                 <Typography variant="body2">
-                  Bật nhắc nhở trong ứng dụng
+                  {t("settings.enableInApp")}
                 </Typography>
               }
             />
@@ -1475,17 +1571,17 @@ export function Settings() {
             <Box className="form-grid">
               <TextField
                 type="number"
-                label="Nhắc trước (ngày)"
-                helperText="Từ 1 đến 365 ngày"
+                label={t("settings.remindDays")}
+                helperText="1–365"
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
               />
               <TextField
                 type="number"
-                label="Nhắc trước (km)"
-                helperText="Từ 1 đến 100.000 km"
-                value={km}
-                onChange={(e) => setKm(Number(e.target.value))}
+                label={t("settings.remindDistance", { unit: distUnit })}
+                helperText={unitSystem === "us" ? "Miles (US)" : "1–100.000 km"}
+                value={Math.round(kmValue(km))}
+                onChange={(e) => setKm(Math.round(toStorageKm(Number(e.target.value))))}
               />
             </Box>
             <Button
@@ -1494,19 +1590,22 @@ export function Settings() {
               disabled={pending}
               sx={{ mt: 3 }}
             >
-              {pending ? "Đang lưu..." : "Lưu cài đặt"}
+              {pending ? t("common.saving") : t("settings.save")}
             </Button>
           </Box>
           <Box className="panel">
             <Typography variant="h6" sx={{ mb: 2 }}>
-              Ngôn ngữ & định dạng
+              {t("settings.formatTitle")}
             </Typography>
             {[
-              ["Ngôn ngữ", "Tiếng Việt"],
-              ["Đơn vị tiền tệ", "Việt Nam đồng (VNĐ)"],
-              ["Quãng đường / nhiên liệu", "Kilômét (km) / Lít"],
-              ["Ngày tháng", "dd/MM/yyyy"],
-              ["Múi giờ", "Asia/Ho_Chi_Minh (UTC+7)"],
+              [t("settings.rowLanguage"), locale === "en" ? "English (US)" : "Tiếng Việt"],
+              [t("settings.rowCurrency"), locale === "en" ? "Vietnamese Dong (VND)" : "Việt Nam đồng (VNĐ)"],
+              [
+                t("settings.rowUnits"),
+                unitSystem === "us" ? "Miles (mi) / US Gallons (gal)" : "Kilômét (km) / Lít",
+              ],
+              [t("settings.rowDate"), locale === "en" ? "MM/dd/yyyy" : "dd/MM/yyyy"],
+              [t("settings.rowTimezone"), "Asia/Ho_Chi_Minh (UTC+7)"],
             ].map(([label, value]) => (
               <Box className="preference-row" key={label}>
                 <Typography variant="body2" color="text.secondary">
@@ -1529,18 +1628,13 @@ export function Settings() {
               sx={{ display: "flex", gap: 1, alignItems: "center", mb: 1.5 }}
             >
               <ShieldOutlined color="primary" />
-              <Typography variant="h6">Quyền riêng tư & dữ liệu</Typography>
+              <Typography variant="h6">{t("settings.privacyTitle")}</Typography>
             </Box>
             <Typography variant="body2" color="text.secondary">
-              Hồ sơ xe và ODO được lưu theo tài khoản của bạn. Đăng nhập để xem
-              và quản lý dữ liệu trên các thiết bị.
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-              Tính năng lưu tùy chọn nhắc nhở sẽ có trong phiên bản tiếp theo.
-              Ảnh phương tiện chỉ mang tính minh họa.
+              {t("settings.privacyBody")}
             </Typography>
             <Button sx={{ mt: 2 }} onClick={() => open({ type: "help" })}>
-              Xem hướng dẫn sử dụng{" "}
+              {t("settings.helpButton")}{" "}
               <ArrowForwardRounded sx={{ fontSize: 16, ml: 1 }} />
             </Button>
           </Box>
@@ -1552,6 +1646,7 @@ export function Settings() {
 
 export function NotFound() {
   const navigate = useNavigate()
+  const { t } = usePreferences()
   return (
     <Box className="panel not-found-panel route-fade">
       <Typography className="not-found-code" aria-hidden="true">
@@ -1559,17 +1654,17 @@ export function NotFound() {
       </Typography>
       <Box className="empty">
         <Typography variant="h4" component="h1">
-          Không tìm thấy trang
+          {t("notFound.title")}
         </Typography>
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{ mt: 1, mb: 3 }}
         >
-          Đường dẫn này không tồn tại trong iCareX.
+          {t("notFound.desc")}
         </Typography>
         <Button variant="contained" onClick={() => navigate("/")}>
-          Về tổng quan
+          {t("notFound.back")}
         </Button>
       </Box>
     </Box>

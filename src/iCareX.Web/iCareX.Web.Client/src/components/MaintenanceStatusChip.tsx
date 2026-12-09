@@ -1,24 +1,27 @@
 import { Box, Chip } from "@mui/material"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
+import type { TranslationKey } from "@/lib/i18n/vi"
 
 export type MaintenanceStatus = "notDue" | "soon" | "due" | "overdue" | "unknown"
 
 const styles = {
-  notDue: { label: "Chưa đến hạn", tone: "success", symbol: "✓" },
-  soon: { label: "Sắp đến hạn", tone: "warning", symbol: "△" },
-  due: { label: "Đến hạn", tone: "due", symbol: "!" },
-  overdue: { label: "Quá hạn", tone: "danger", symbol: "!" },
-  unknown: { label: "Không đủ dữ liệu", tone: "unknown", symbol: "?" },
-} satisfies Record<MaintenanceStatus, { label: string; tone: string; symbol: string }>
+  notDue: { key: "status.notDue", tone: "success", symbol: "✓" },
+  soon: { key: "status.soon", tone: "warning", symbol: "△" },
+  due: { key: "status.due", tone: "due", symbol: "!" },
+  overdue: { key: "status.overdue", tone: "danger", symbol: "!" },
+  unknown: { key: "status.unknown", tone: "unknown", symbol: "?" },
+} satisfies Record<MaintenanceStatus, { key: TranslationKey; tone: string; symbol: string }>
 
 /** Presentation only: callers must supply a status from an actual evaluation. */
 export default function MaintenanceStatusChip({ status }: { status: MaintenanceStatus }) {
+  const { t } = usePreferences()
   const value = styles[status]
   return (
     <Chip
       className="maintenance-status-chip"
       size="small"
       icon={<Box component="span" aria-hidden="true">{value.symbol}</Box>}
-      label={value.label}
+      label={t(value.key)}
       sx={{
         color: `var(--${value.tone})`,
         bgcolor: `var(--${value.tone}-soft)`,

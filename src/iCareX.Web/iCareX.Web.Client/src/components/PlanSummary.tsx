@@ -1,9 +1,7 @@
 import { Alert, Box, Chip, Typography } from "@mui/material"
 import MaintenanceStatusChip from "@/components/MaintenanceStatusChip"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import {
-  dateLabel,
-  number,
-  odometerUnitLabel,
   planState,
   type Garage,
   type Plan,
@@ -18,6 +16,7 @@ export default function PlanSummary({
   data: Garage
   compact?: boolean
 }) {
+  const { t, locale, fmtDate, fmtKm, fmtDistance } = usePreferences()
   const state = planState(plan),
     e = plan.evaluation
   const vehicle = data.vehicles.find((v) => v.id === plan.vehicleId)
@@ -52,14 +51,22 @@ export default function PlanSummary({
           state.days == null
             ? null
             : state.days < 0
-              ? `Quá ${Math.abs(state.days)} ngày`
-              : `Còn ${state.days} ngày`,
+              ? locale === "en"
+                ? `Overdue by ${Math.abs(state.days)} days`
+                : `Quá ${Math.abs(state.days)} ngày`
+              : locale === "en"
+                ? `${state.days} days left`
+                : `Còn ${state.days} ngày`,
           state.km == null
             ? null
-            : `${e.isOdoStale ? "Theo ODO đã ghi: " : ""}${
+            : `${e.isOdoStale ? (locale === "en" ? "Based on logged ODO: " : "Theo ODO đã ghi: ") : ""}${
                 state.km < 0
-                  ? `vượt ${number(-state.km)} km`
-                  : `còn ${number(state.km)} km`
+                  ? locale === "en"
+                    ? `over by ${fmtKm(-state.km)}`
+                    : `vượt ${fmtKm(-state.km)}`
+                  : locale === "en"
+                    ? `${fmtKm(state.km)} left`
+                    : `còn ${fmtKm(state.km)}`
               }`,
         ]
           .filter(Boolean)
@@ -72,31 +79,30 @@ export default function PlanSummary({
             color="text.secondary"
             sx={{ display: "block", mt: 1 }}
           >
-            Hạn:{" "}
+            {t("plans.due")}{" "}
             {[
-              state.dueDate ? dateLabel(state.dueDate) : null,
+              state.dueDate ? fmtDate(state.dueDate) : null,
               state.dueOdo == null
                 ? null
-                : `${number(state.dueOdo)} ${odometerUnitLabel({ odometerUnit: e.odometerUnit })}`,
+                : fmtDistance(state.dueOdo, e.odometerUnit),
             ]
               .filter(Boolean)
-              .join(" hoặc ") || "Chưa đủ dữ liệu"}
+              .join(locale === "en" ? " or " : " hoặc ") || t("status.unknown")}
           </Typography>
           <Typography
             variant="caption"
             color="text.secondary"
             sx={{ display: "block" }}
           >
-            Ngày đo ODO:{" "}
-            {e.lastOdoDate ? dateLabel(e.lastOdoDate) : "Chưa có ngày đo"} ·
-            Đánh giá ngày {dateLabel(e.evaluationDate)}
+            {t("plans.lastOdoDate")}{" "}
+            {e.lastOdoDate ? fmtDate(e.lastOdoDate) : t("plans.noOdoDate")} ·{" "}
+            {t("plans.evaluatedOn", { date: fmtDate(e.evaluationDate) })}
           </Typography>
           {plan.legacyNeedsConfiguration && (
             <Alert severity="warning" sx={{ mt: 1 }}>
-              Cần cấu hình mốc và chế độ cho kế hoạch cũ. Hạn cũ:{" "}
-              {plan.legacyDueDate ? dateLabel(plan.legacyDueDate) : "—"} ·{" "}
-              {plan.legacyDueOdo == null ? "—" : number(plan.legacyDueOdo)}{" "}
-              {odometerUnitLabel(vehicle)}.
+              {locale === "en" ? "Legacy plan needs baseline configuration. Due: " : "Cần cấu hình mốc và chế độ cho kế hoạch cũ. Hạn cũ: "}
+              {plan.legacyDueDate ? fmtDate(plan.legacyDueDate) : "—"} ·{" "}
+              {plan.legacyDueOdo == null ? "—" : fmtDistance(plan.legacyDueOdo, vehicle?.odometerUnit)}.
             </Alert>
           )}
         </>

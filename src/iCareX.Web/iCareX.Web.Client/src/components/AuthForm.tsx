@@ -18,6 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { credentialsSchema, registrationNotice } from "@/lib/models/auth"
 import { api } from "@/lib/apis/iCareXApi"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 type Fields = { name: string; phone: string; email: string; password: string }
 
@@ -27,6 +28,7 @@ export default function AuthForm({
   initialMode?: "login" | "register"
 }) {
   const { login, notify } = useGarage()
+  const { t } = usePreferences()
   const [mode, setMode] = useState(initialMode)
   const [show, setShow] = useState(false)
   const [error, setError] = useState("")
@@ -71,12 +73,10 @@ export default function AuthForm({
       <DialogContent className="auth-content">
         <Box className="auth-intro">
           <Typography variant="h5" component="h2">
-            {registering ? "Tạo tài khoản" : "Đăng nhập"}
+            {registering ? t("auth.registerTitle") : t("auth.loginTitle")}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {registering
-              ? "Điền thông tin bên dưới để đăng ký tài khoản mới."
-              : "Nhập email và mật khẩu để vào tài khoản."}
+            {registering ? t("auth.registerSubtitle") : t("auth.loginSubtitle")}
           </Typography>
         </Box>
         <Box
@@ -92,7 +92,7 @@ export default function AuthForm({
           {registering && (
             <>
               <TextField
-                label="Họ và tên"
+                label={t("auth.fullName")}
                 autoComplete="name"
                 required
                 {...register("name")}
@@ -101,18 +101,18 @@ export default function AuthForm({
                 disabled={isSubmitting}
               />
               <TextField
-                label="Số điện thoại"
+                label={t("auth.phone")}
                 type="tel"
                 autoComplete="tel"
                 {...register("phone")}
                 error={!!errors.phone}
-                helperText={errors.phone?.message ?? "Không bắt buộc"}
+                helperText={errors.phone?.message ?? t("common.optional")}
                 disabled={isSubmitting}
               />
             </>
           )}
           <TextField
-            label="Email"
+            label={t("auth.email")}
             type="email"
             autoComplete="username"
             required
@@ -122,7 +122,7 @@ export default function AuthForm({
             disabled={isSubmitting}
           />
           <TextField
-            label="Mật khẩu"
+            label={t("auth.password")}
             type={show ? "text" : "password"}
             autoComplete={registering ? "new-password" : "current-password"}
             required
@@ -130,9 +130,7 @@ export default function AuthForm({
             error={!!errors.password}
             helperText={
               errors.password?.message ??
-              (registering
-                ? "Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt."
-                : undefined)
+              (registering ? t("auth.passwordHint") : undefined)
             }
             disabled={isSubmitting}
             slotProps={{
@@ -162,7 +160,7 @@ export default function AuthForm({
               size="small"
               sx={{ alignSelf: "flex-end" }}
             >
-              Quên mật khẩu?
+              {t("auth.forgotPassword")}
             </Button>
           )}
         </Box>
@@ -177,14 +175,14 @@ export default function AuthForm({
             clearErrors()
           }}
         >
-          {registering ? "Đã có tài khoản" : "Tạo tài khoản"}
+          {registering ? t("auth.haveAccount") : t("auth.createAccount")}
         </Button>
         <Button variant="contained" type="submit" disabled={isSubmitting}>
           {isSubmitting
-            ? "Đang xử lý…"
+            ? t("common.processing")
             : registering
-              ? "Tạo tài khoản"
-              : "Đăng nhập"}
+              ? t("auth.createAccount")
+              : t("auth.loginTitle")}
         </Button>
       </DialogActions>
     </Box>

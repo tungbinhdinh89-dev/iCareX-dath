@@ -40,13 +40,35 @@ import { useGarage } from "@/lib/state/store"
 import AppSidebar from "@/components/AppSidebar"
 
 import NotificationCenter from "@/components/NotificationCenter"
-
+import PreferenceToggles from "@/components/PreferenceToggles"
 import Dialogs from "@/components/Dialogs"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
+import type { TranslationKey } from "@/lib/i18n/vi"
+
+const routeTitleKey = (pathname: string): TranslationKey | null => {
+  if (/^\/vehicles\/[^/]+\/members/.test(pathname)) return "nav.members"
+  if (/^\/vehicles\/[^/]+/.test(pathname)) return "nav.vehicleDetail"
+  if (pathname === "/") return "nav.overview"
+  if (pathname.startsWith("/vehicles")) return "nav.vehicles"
+  if (pathname.startsWith("/fuel")) return "nav.fuel"
+  if (pathname.startsWith("/maintenance-plans")) return "nav.plans"
+  if (pathname.startsWith("/maintenance")) return "nav.services"
+  if (pathname.startsWith("/reports")) return "nav.reports"
+  if (pathname.startsWith("/history")) return "nav.history"
+  if (pathname.startsWith("/sharing")) return "nav.sharing"
+  if (pathname.startsWith("/help")) return "nav.help"
+  if (pathname.startsWith("/settings")) return "nav.settings"
+  if (pathname.startsWith("/profile/change-password")) return "nav.changePassword"
+  if (pathname.startsWith("/profile")) return "nav.profile"
+  if (pathname.startsWith("/reminders")) return "nav.reminders"
+  return null
+}
 
 const assetBase = import.meta.env.BASE_URL
 
 export default function Layout() {
   const { session, loading, error, refetch, logout } = useGarage()
+  const { t, locale, themeMode } = usePreferences()
 
   const location = useLocation()
 
@@ -56,7 +78,8 @@ export default function Layout() {
 
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null)
 
-  const current = navigationTitle(location.pathname)
+  const titleKey = routeTitleKey(location.pathname)
+  const current = titleKey ? t(titleKey) : navigationTitle(location.pathname)
 
   const desktop = useMediaQuery("(min-width:1101px)")
 
@@ -87,12 +110,12 @@ export default function Layout() {
   useEffect(() => {
     document.title = `${current} | iCareX`
 
-    document.documentElement.lang = "vi"
+    document.documentElement.lang = locale
 
     window.scrollTo(0, 0)
 
     setMobile(false)
-  }, [current, location.pathname])
+  }, [current, locale, location.pathname])
 
   if (!session) return null
 
@@ -111,7 +134,7 @@ export default function Layout() {
   return (
     <Box className="app-shell" data-sidebar-collapsed={rail}>
       <a className="skip-link" href="#main-content">
-        Đến nội dung chính
+        {t("common.skipToContent")}
       </a>
       <AppSidebar
         rail={rail}
@@ -130,7 +153,7 @@ export default function Layout() {
           <Box className="topbar-context">
             <IconButton
               className="mobile-menu"
-              aria-label="Mở điều hướng"
+              aria-label={t("common.openNav")}
               aria-expanded={mobile}
               onClick={() => setMobile(true)}
             >
@@ -139,13 +162,13 @@ export default function Layout() {
             <Box
               component="img"
               className="topbar-mobile-logo"
-              src={`${assetBase}brand/brand-logo-light.svg`}
+              src={`${assetBase}brand/brand-logo-${themeMode}.svg`}
               alt="iCareX"
             />
             <Breadcrumbs
               className="topbar-breadcrumb"
               sx={{ display: { xs: "none", sm: "flex" } }}
-              aria-label="Điều hướng vị trí"
+              aria-label="Breadcrumb"
               separator="/"
             >
               <Link
@@ -155,7 +178,7 @@ export default function Layout() {
                 color="text.secondary"
                 variant="body2"
               >
-                Trang chủ
+                {t("common.home")}
               </Link>
               <Typography variant="body2" color="text.primary" fontWeight={600}>
                 {current}
@@ -163,6 +186,7 @@ export default function Layout() {
             </Breadcrumbs>
           </Box>
           <Box className="topbar-actions">
+            <PreferenceToggles />
             <NotificationCenter />
             <Button
               className="topbar-account"
@@ -197,7 +221,7 @@ export default function Layout() {
                 sx={{ gap: 1 }}
               >
                 <PersonOutlineRounded fontSize="small" />
-                Hồ sơ cá nhân
+                {t("nav.profile")}
               </MenuItem>
               <MenuItem
                 onClick={() => {
@@ -208,7 +232,7 @@ export default function Layout() {
                 sx={{ gap: 1 }}
               >
                 <ShieldOutlined fontSize="small" />
-                Đổi mật khẩu
+                {t("nav.changePassword")}
               </MenuItem>
               <MenuItem
                 onClick={async () => {
@@ -219,7 +243,7 @@ export default function Layout() {
                 sx={{ gap: 1 }}
               >
                 <LogoutRounded fontSize="small" />
-                Đăng xuất
+                {t("nav.logout")}
               </MenuItem>
             </Menu>
           </Box>
@@ -237,7 +261,7 @@ export default function Layout() {
               className="loading-content"
             >
               <Typography variant="body2" color="text.secondary">
-                Đang tải dữ liệu xe của bạn…
+                {t("common.loadingData")}
               </Typography>
               <Skeleton width="45%" height={44} />
               <Box className="detail-metrics">
@@ -251,9 +275,9 @@ export default function Layout() {
             <Box className="panel">
               <Alert
                 severity="error"
-                action={<Button onClick={refetch}>Thử lại</Button>}
+                action={<Button onClick={refetch}>{t("common.retry")}</Button>}
               >
-                Không tải được dữ liệu. Vui lòng kiểm tra kết nối và thử lại.
+                {t("common.loadError")}
               </Alert>
             </Box>
           ) : (
@@ -261,7 +285,7 @@ export default function Layout() {
           )}
           <Box component="footer" className="footer">
             <Box>© {new Date().getFullYear()} iCareX</Box>
-            <Box>Quản lý phương tiện, ODO và bảo dưỡng.</Box>
+            <Box>{t("common.footerTagline")}</Box>
           </Box>
         </Box>
       </Box>

@@ -9,8 +9,8 @@
   src: url('/fonts/inter-variable.ttf') format('truetype');
 }
 
-/* iCareX Clean & Minimal Automotive Dashboard */
-:root, :root.dark {
+/* iCareX Clean & Minimal Automotive Dashboard — Light Mode */
+:root {
   color-scheme: light;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: var(--font-sans);
@@ -64,6 +64,7 @@
   --nav-active: #eaf4ee;
   --nav-active-text: #256b4e;
   --nav-border: #e2e8f0;
+  --notif-unread-bg: #f4faf6;
 
   /* Spacing Scale (compact & consistent) */
   --space-xs: 4px;
@@ -93,6 +94,55 @@
   --sidebar-width: 244px;
   --rail-width: 68px;
   --header-height: 64px;
+}
+
+/* iCareX Dark Theme */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --brand-primary: #34a874;
+  --brand-hover: #2c9264;
+  --brand-secondary: rgba(52, 168, 116, 0.16);
+  --brand-tertiary: #0b1120;
+  --brand-dark: #112a20;
+  --accent: #5ec294;
+
+  --surface-bg: #151f32;
+  --surface-secondary-bg: #0b1120;
+  --input-bg: #0f172a;
+  --surface-hover: #1e293b;
+  --surface-dark: #0f172a;
+  --bg-faint: #1b263b;
+  --bg-subtle: #1e293b;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+  --on-brand: #ffffff;
+
+  --border-primary: #273549;
+  --border-secondary: #273549;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-popover: 0 16px 40px -8px rgba(0, 0, 0, 0.55);
+
+  --success: #4ade80;
+  --success-soft: rgba(34, 197, 94, 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.15);
+  --due: #fb923c;
+  --due-soft: rgba(249, 115, 22, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --unknown: #94a3b8;
+  --unknown-soft: #1e293b;
+
+  --nav-bg: #151f32;
+  --nav-text: #cbd5e1;
+  --nav-muted: #64748b;
+  --nav-hover: #1e293b;
+  --nav-active: rgba(52, 168, 116, 0.18);
+  --nav-active-text: #5ec294;
+  --nav-border: #273549;
+  --notif-unread-bg: rgba(52, 168, 116, 0.1);
 }
 
 html {
@@ -560,7 +610,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
   background: var(--bg-faint);
 }
 .notification-item.is-unread {
-  background: #f4faf6;
+  background: var(--notif-unread-bg);
 }
 .notification-item.is-unread:hover {
   background: var(--brand-secondary);

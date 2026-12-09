@@ -55,6 +55,8 @@ import {
   type Vehicle,
 } from "@/lib/models/garage"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
+import type { TranslationKey } from "@/lib/i18n/vi"
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -91,24 +93,25 @@ export function KindIcon({ kind }: { kind: Entry["kind"] }) {
 }
 
 export function Empty({
-  title = "Chưa có dữ liệu",
-  description = "Thêm bản ghi đầu tiên để bắt đầu theo dõi.",
+  title,
+  description,
   action,
 }: {
   title?: string
   description?: string
   action?: React.ReactNode
 }) {
+  const { t } = usePreferences()
   return (
     <Box className="empty">
       <Box className="empty-illustration">
         <DirectionsCarOutlined sx={{ fontSize: 32 }} />
       </Box>
       <Typography variant="subtitle1" color="text.primary">
-        {title}
+        {title ?? t("common.noData")}
       </Typography>
       <Typography variant="body2" sx={{ mt: 0.5, mb: 2 }}>
-        {description}
+        {description ?? t("common.noDataDesc")}
       </Typography>
       {action}
     </Box>
@@ -117,15 +120,16 @@ export function Empty({
 
 export function VehicleFilter() {
   const { data, selectedVehicle, setSelectedVehicle } = useGarage()
+  const { t } = usePreferences()
   return (
     <TextField
       id="vehicle-filter"
       select
-      label="Phương tiện"
+      label={t("filter.vehicle")}
       value={selectedVehicle}
       onChange={(e) => setSelectedVehicle(e.target.value)}
     >
-      <MenuItem value="all">Tất cả phương tiện</MenuItem>
+      <MenuItem value="all">{t("filter.allVehicles")}</MenuItem>
       {data?.vehicles.map((v) => (
         <MenuItem key={v.id} value={v.id}>
           {v.name} · {v.plate}
@@ -137,6 +141,7 @@ export function VehicleFilter() {
 
 export function MonthFilter({ all = true }: { all?: boolean }) {
   const { month, setMonth, data } = useGarage()
+  const { t, fmtMonth } = usePreferences()
   const months = useMemo(
     () =>
       Array.from(
@@ -152,14 +157,14 @@ export function MonthFilter({ all = true }: { all?: boolean }) {
   return (
     <TextField
       select
-      label="Thời gian"
+      label={t("filter.time")}
       value={month === "all" && !all ? today().slice(0, 7) : month}
       onChange={(e) => setMonth(e.target.value)}
     >
-      {all && <MenuItem value="all">Tất cả thời gian</MenuItem>}
+      {all && <MenuItem value="all">{t("filter.allTime")}</MenuItem>}
       {months.map((m) => (
         <MenuItem key={m} value={m}>
-          {monthLabel(m)}
+          {fmtMonth(m)}
         </MenuItem>
       ))}
     </TextField>
@@ -168,6 +173,7 @@ export function MonthFilter({ all = true }: { all?: boolean }) {
 
 export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const { data, open, can, canCreateOdo, permissions } = useGarage()
+  const { t, fmtNumber, distValue, distUnit, fmtKm } = usePreferences()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
   if (!data || !can('vehicle.read', vehicle.id)) return null
@@ -179,10 +185,21 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const odo = canCreateOdo(vehicle.id)
   const hasMenu = canEdit || canMembers || canArchive || odo
   const action = (run: () => void) => { setAnchor(null); run() }
+  const fuelKey = `fuel.${vehicle.fuelType}` as TranslationKey
+  const roleKey = membership ? (`role.${membership.role}` as TranslationKey) : null
+  const maintStatusKey: Record<string, TranslationKey> = {
+    AllUpToDate: "status.notDue",
+    Upcoming: "status.soon",
+    Due: "status.due",
+    Overdue: "status.overdue",
+    Unknown: "status.unknown",
+    Paused: "status.paused",
+    NoSchedule: "status.noSchedule",
+  }
   return (
     <Box className="vehicle-card vehicle-card-v2">
-      <CardActionArea onClick={() => navigate(`/vehicles/${vehicle.id}`)} aria-label={`Xem chi tiết ${vehicle.name}`}>
-        <Box component="img" src={vehicle.image} alt={`Ảnh ${vehicle.name}`} className="vehicle-card-image" />
+      <CardActionArea onClick={() => navigate(`/vehicles/${vehicle.id}`)} aria-label={`${t("vehicles.viewDetail")} ${vehicle.name}`}>
+        <Box component="img" src={vehicle.image} alt={vehicle.name} className="vehicle-card-image" />
         <Box className="vehicle-body">
           <Box>
             <Typography component="h3" variant="subtitle1" noWrap>{vehicle.name}</Typography>
@@ -192,28 +209,56 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
             </Typography>
           </Box>
           <Box sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
-            <Typography variant="caption" color="text.secondary">ODO HIỆN TẠI</Typography>
-            <Typography variant="h5" sx={{ mt: 0.25 }}>{number(odoOf(vehicle, data.entries))} <Box component="span" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary' }}>{odometerUnitLabel(vehicle)}</Box></Typography>
+            <Typography variant="caption" color="text.secondary">{t("dashboard.currentOdo").toUpperCase()}</Typography>
+            <Typography variant="h5" sx={{ mt: 0.25 }}>
+              {fmtNumber(distValue(odoOf(vehicle, data.entries), vehicle.odometerUnit))}{" "}
+              <Box component="span" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary' }}>
+                {distUnit(vehicle.odometerUnit)}
+              </Box>
+            </Typography>
           </Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
-            <Box><Typography variant="caption" color="text.secondary">Nhiên liệu</Typography><Typography variant="body2">{fuelTypeLabels[vehicle.fuelType] ?? vehicle.fuelType}</Typography></Box>
-            {membership && <Chip variant="outlined" size="small" label={vehicleRoleLabels[membership.role] ?? membership.role} />}
+            <Box>
+              <Typography variant="caption" color="text.secondary">{t("vehicles.fuelLabel")}</Typography>
+              <Typography variant="body2">{t(fuelKey) || fuelTypeLabels[vehicle.fuelType] || vehicle.fuelType}</Typography>
+            </Box>
+            {membership && (
+              <Chip
+                variant="outlined"
+                size="small"
+                label={(roleKey && t(roleKey)) || vehicleRoleLabels[membership.role] || membership.role}
+              />
+            )}
           </Box>
-          {vehicle.isArchived && <Chip size="small" label="Đã lưu trữ" sx={{ mt: 1.5 }} />}
-          {maintenance && <Box sx={{ mt: 1.5 }}><Chip size="small" color={maintenance.status === 'Overdue' ? 'error' : maintenance.status === 'Due' || maintenance.status === 'Upcoming' ? 'warning' : 'default'} label={maintenance.label} />
-            {maintenance.title && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }} noWrap>{maintenance.title}{maintenance.remaining != null && maintenance.remaining > 0 ? ` · Còn ${number(maintenance.remaining)} ${odometerUnitLabel(vehicle)}` : ''}</Typography>}
-          </Box>}
+          {vehicle.isArchived && <Chip size="small" label={t("vehicles.archived")} sx={{ mt: 1.5 }} />}
+          {maintenance && (
+            <Box sx={{ mt: 1.5 }}>
+              <Chip
+                size="small"
+                color={maintenance.status === 'Overdue' ? 'error' : maintenance.status === 'Due' || maintenance.status === 'Upcoming' ? 'warning' : 'default'}
+                label={t(maintStatusKey[maintenance.status] ?? "status.unknown")}
+              />
+              {maintenance.title && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }} noWrap>
+                  {maintenance.title}
+                  {maintenance.remaining != null && maintenance.remaining > 0
+                    ? ` · ${t("vehicles.remaining", { amount: fmtKm(maintenance.remaining) })}`
+                    : ''}
+                </Typography>
+              )}
+            </Box>
+          )}
         </Box>
       </CardActionArea>
       <Box className="vehicle-card-actions">
-        <Button onClick={() => navigate(`/vehicles/${vehicle.id}`)} endIcon={<ChevronRight />}>Xem chi tiết</Button>
-        {hasMenu && <IconButton aria-label={`Thao tác với ${vehicle.name}`} aria-haspopup="menu" aria-expanded={!!anchor} onClick={(event) => setAnchor(event.currentTarget)} sx={{ width: 44, height: 44 }}><MoreVertRounded /></IconButton>}
+        <Button onClick={() => navigate(`/vehicles/${vehicle.id}`)} endIcon={<ChevronRight />}>{t("vehicles.viewDetail")}</Button>
+        {hasMenu && <IconButton aria-label={vehicle.name} aria-haspopup="menu" aria-expanded={!!anchor} onClick={(event) => setAnchor(event.currentTarget)} sx={{ width: 40, height: 40 }}><MoreVertRounded /></IconButton>}
       </Box>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-        {canEdit && <MenuItem onClick={() => action(() => open({ type: 'vehicle', vehicle }))}>Sửa thông tin xe</MenuItem>}
-        {odo && <MenuItem onClick={() => action(() => open({ type: 'entry', kind: 'odo', vehicleId: vehicle.id }))}>Cập nhật ODO</MenuItem>}
-        {canMembers && <MenuItem onClick={() => action(() => navigate(`/vehicles/${vehicle.id}/members`))}>Quản lý thành viên</MenuItem>}
-        {canArchive && <MenuItem onClick={() => action(() => open({ type: 'delete', entity: 'vehicle', id: vehicle.id, title: vehicle.name }))}>Lưu trữ xe</MenuItem>}
+        {canEdit && <MenuItem onClick={() => action(() => open({ type: 'vehicle', vehicle }))}>{t("vehicles.editInfo")}</MenuItem>}
+        {odo && <MenuItem onClick={() => action(() => open({ type: 'entry', kind: 'odo', vehicleId: vehicle.id }))}>{t("dashboard.updateOdo")}</MenuItem>}
+        {canMembers && <MenuItem onClick={() => action(() => navigate(`/vehicles/${vehicle.id}/members`))}>{t("vehicles.manageMembers")}</MenuItem>}
+        {canArchive && <MenuItem onClick={() => action(() => open({ type: 'delete', entity: 'vehicle', id: vehicle.id, title: vehicle.name }))}>{t("vehicles.archive")}</MenuItem>}
       </Menu>
     </Box>
   )
@@ -231,6 +276,9 @@ export function HistoryTable({
   editable?: boolean
 }) {
   const { data, open, canManageOdo, can } = useGarage()
+  const { t, fmtDate, fmtDistance, fmtVolume, fmtMoney } = usePreferences()
+  const kindText = (kind: Entry["kind"]) =>
+    kind === "fuel" ? t("kind.fuel") : kind === "service" ? t("kind.service") : t("kind.odo")
   const canChange = (entry: Entry, action: "update" | "delete" = "update") => entry.kind === 'odo' ? canManageOdo(entry.vehicleId)
     : can(`${entry.kind === 'fuel' ? 'fuel' : 'maintenance'}.${action}`, entry.vehicleId, entry)
   if (!data) return null
@@ -243,15 +291,15 @@ export function HistoryTable({
   return (
     <Box className="activity-views">
       <TableContainer className="activity-table">
-        <Table size="small" aria-label="Lịch sử chăm sóc xe">
+        <Table size="small" aria-label={t("records.historyTitle")}>
           <TableHead>
             <TableRow>
-              <TableCell>Hoạt động</TableCell>
-              <TableCell>Phương tiện</TableCell>
-              <TableCell>Ngày ghi nhận</TableCell>
-              <TableCell align="right">ODO</TableCell>
-              <TableCell align="right">Chi phí</TableCell>
-              {hasActions && <TableCell align="right">Thao tác</TableCell>}
+              <TableCell>{t("table.activity")}</TableCell>
+              <TableCell>{t("table.vehicle")}</TableCell>
+              <TableCell>{t("table.date")}</TableCell>
+              <TableCell align="right">{t("table.odo")}</TableCell>
+              <TableCell align="right">{t("table.cost")}</TableCell>
+              {hasActions && <TableCell align="right">{t("table.actions")}</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -278,10 +326,9 @@ export function HistoryTable({
                           }}
                         >
                           {entry.kind === "fuel"
-                            ? `${number(entry.liters)} lít · `
+                            ? `${fmtVolume(entry.liters)} · `
                             : ""}
-                          {entry.note || kindLabel(entry.kind)}
-                          {entry.planId ? " · Theo kế hoạch" : ""}
+                          {entry.note || kindText(entry.kind)}
                         </Typography>
                       </Box>
                     </Box>
@@ -305,23 +352,25 @@ export function HistoryTable({
                     </Typography>
                   </TableCell>
                   <TableCell sx={{ whiteSpace: "nowrap" }}>
-                    {dateLabel(entry.date)}
+                    {fmtDate(entry.date)}
                   </TableCell>
-                  <TableCell align="right">{number(entry.odo)} {odometerUnitLabel(data.vehicles.find((v) => v.id === entry.vehicleId))}</TableCell>
+                  <TableCell align="right">
+                    {fmtDistance(entry.odo, vehicle?.odometerUnit)}
+                  </TableCell>
                   <TableCell
                     align="right"
                     sx={{ fontWeight: 600, whiteSpace: "nowrap" }}
                   >
-                    {entry.kind === "odo" ? "—" : money(entry.cost)}
+                    {entry.kind === "odo" ? "—" : fmtMoney(entry.cost)}
                   </TableCell>
                   {hasActions && (
                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                       {(canChange(entry) || canChange(entry, "delete")) && (
                           <>
-                            <Tooltip title="Chỉnh sửa">
+                            <Tooltip title={t("common.edit")}>
                               <IconButton
                                 size="small"
-                                disabled={!canChange(entry)} aria-label={`Sửa ${entry.title}`}
+                                disabled={!canChange(entry)} aria-label={`${t("common.edit")} ${entry.title}`}
                                 onClick={() =>
                                   open({
                                     type: "entry",
@@ -333,10 +382,10 @@ export function HistoryTable({
                                 <EditOutlined sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
-                            <Tooltip title="Xóa bản ghi">
+                            <Tooltip title={t("common.delete")}>
                               <IconButton
                                 size="small"
-                                disabled={!canChange(entry, "delete")} aria-label={`Xóa ${entry.title}`}
+                                disabled={!canChange(entry, "delete")} aria-label={`${t("common.delete")} ${entry.title}`}
                                 onClick={() =>
                                   open({
                                     type: "delete",
@@ -362,7 +411,7 @@ export function HistoryTable({
       <Box
         className="activity-card-list"
         role="list"
-        aria-label="Lịch sử chăm sóc xe"
+        aria-label={t("records.historyTitle")}
       >
         {entries.map((entry) => {
           const vehicle = data.vehicles.find((v) => v.id === entry.vehicleId)
@@ -370,7 +419,7 @@ export function HistoryTable({
             <Box className="activity-card" role="listitem" key={entry.id}>
               <Box className="activity-card-heading">
                 <Typography variant="subtitle2">
-                  {dateLabel(entry.date)} · {kindLabel(entry.kind)}
+                  {fmtDate(entry.date)} · {kindText(entry.kind)}
                 </Typography>
                 <KindIcon kind={entry.kind} />
               </Box>
@@ -385,10 +434,10 @@ export function HistoryTable({
               )}
               <Box className="activity-card-values">
                 <Typography variant="body2" color="text.secondary">
-                  {number(entry.odo)} {odometerUnitLabel(data.vehicles.find((v) => v.id === entry.vehicleId))}
+                  {fmtDistance(entry.odo, vehicle?.odometerUnit)}
                 </Typography>
                 <Typography variant="subtitle2">
-                  {entry.kind === "odo" ? "—" : money(entry.cost)}
+                  {entry.kind === "odo" ? "—" : fmtMoney(entry.cost)}
                 </Typography>
               </Box>
               {editable &&
@@ -400,9 +449,9 @@ export function HistoryTable({
                       onClick={() =>
                         open({ type: "entry", kind: entry.kind, entry })
                       }
-                      disabled={!canChange(entry)} aria-label={`Sửa ${entry.title}`}
+                      disabled={!canChange(entry)} aria-label={`${t("common.edit")} ${entry.title}`}
                     >
-                      Sửa
+                      {t("common.edit")}
                     </Button>
                     <Button
                       size="small"
@@ -416,9 +465,9 @@ export function HistoryTable({
                           title: entry.title,
                         })
                       }
-                      disabled={!canChange(entry, "delete")} aria-label={`Xóa ${entry.title}`}
+                      disabled={!canChange(entry, "delete")} aria-label={`${t("common.delete")} ${entry.title}`}
                     >
-                      Xóa
+                      {t("common.delete")}
                     </Button>
                   </Box>
                 )}
@@ -451,7 +500,8 @@ export function ExpenseChart({
   endMonth?: string
   doughnut?: boolean
 }) {
-  const c = chartColors()
+  const { t, locale, themeMode, fmtMoney, fmtNumber } = usePreferences()
+  const c = useMemo(() => chartColors(), [themeMode])
   const end = endMonth && endMonth !== "all" ? endMonth : today().slice(0, 7)
   const keys = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(`${end}-15T00:00:00Z`)
@@ -464,7 +514,7 @@ export function ExpenseChart({
     return (
       <Doughnut
         data={{
-          labels: ["Nhiên liệu", "Bảo dưỡng & sửa chữa"],
+          labels: [t("reports.fuel"), t("reports.service")],
           datasets: [
             {
               data: [total("fuel"), total("service")],
@@ -482,6 +532,7 @@ export function ExpenseChart({
             legend: {
               position: "bottom",
               labels: {
+                color: c.muted,
                 usePointStyle: true,
                 pointStyle: "circle",
                 padding: 24,
@@ -492,7 +543,7 @@ export function ExpenseChart({
               titleFont: { family: c.font },
               bodyFont: { family: c.font },
               callbacks: {
-                label: (item) => `${item.label}: ${money(Number(item.raw))}`,
+                label: (item) => `${item.label}: ${fmtMoney(Number(item.raw))}`,
               },
             },
           },
@@ -502,10 +553,16 @@ export function ExpenseChart({
   return (
     <Line
       data={{
-        labels: keys.map((key) => `Tháng ${Number(key.slice(5))}`),
+        labels: keys.map((key) =>
+          locale === "en"
+            ? new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
+                new Date(`${key}-15T00:00:00Z`),
+              )
+            : `Tháng ${Number(key.slice(5))}`,
+        ),
         datasets: [
           {
-            label: "Nhiên liệu",
+            label: t("reports.fuel"),
             data: keys.map((key) =>
               entries
                 .filter((e) => e.kind === "fuel" && e.date.startsWith(key))
@@ -536,7 +593,7 @@ export function ExpenseChart({
             borderWidth: 2.5,
           },
           {
-            label: "Bảo dưỡng",
+            label: t("kind.service"),
             data: keys.map((key) =>
               entries
                 .filter((e) => e.kind === "service" && e.date.startsWith(key))
@@ -567,7 +624,7 @@ export function ExpenseChart({
             bodyFont: { family: c.font },
             callbacks: {
               label: (item) =>
-                `${item.dataset.label}: ${money(item.parsed.y ?? 0)}`,
+                `${item.dataset.label}: ${fmtMoney(item.parsed.y ?? 0)}`,
             },
           },
         },
@@ -591,7 +648,9 @@ export function ExpenseChart({
               padding: 10,
               font: { family: c.font, size: 10 },
               callback: (val) =>
-                Number(val) === 0 ? "0" : `${number(Number(val) / 1000000)} tr`,
+                Number(val) === 0
+                  ? "0"
+                  : `${fmtNumber(Number(val) / 1000000)} ${locale === "en" ? "M" : "tr"}`,
             },
           },
         },

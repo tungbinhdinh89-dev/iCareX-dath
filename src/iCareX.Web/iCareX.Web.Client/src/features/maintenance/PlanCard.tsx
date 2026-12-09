@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react"
 import { Alert, Box, Button, Divider, Typography } from "@mui/material"
 import PlanSummary from "@/components/PlanSummary"
 import { api, ApiError } from "@/lib/apis/iCareXApi"
-import { number, type Plan } from "@/lib/models/garage"
+import { type Plan } from "@/lib/models/garage"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 export default function PlanCard({ plan }: { plan: Plan }) {
   const { data, open, can, refetch, notify } = useGarage()
+  const { t, locale, fmtKm } = usePreferences()
   const [pending, setPending] = useState(false),
     [error, setError] = useState("")
   const [needsRefresh, setNeedsRefresh] = useState(false)
@@ -44,13 +46,17 @@ export default function PlanCard({ plan }: { plan: Plan }) {
       <PlanSummary plan={plan} data={data} />
       <Divider sx={{ my: 2 }} />
       <Typography variant="caption" color="text.secondary">
-        Chu kỳ:{" "}
+        {t("plans.cycle")}{" "}
         {[
-          plan.cycleMonths == null ? null : `${plan.cycleMonths} tháng`,
-          plan.cycleKm == null ? null : `${number(plan.cycleKm)} km`,
+          plan.cycleMonths == null
+            ? null
+            : locale === "en"
+              ? `${plan.cycleMonths} mo`
+              : `${plan.cycleMonths} tháng`,
+          plan.cycleKm == null ? null : fmtKm(plan.cycleKm),
         ]
           .filter(Boolean)
-          .join(" hoặc ") || "Chưa cấu hình"}
+          .join(locale === "en" ? " or " : " hoặc ") || t("plans.notConfigured")}
       </Typography>
       {error && (
         <Alert
@@ -73,14 +79,14 @@ export default function PlanCard({ plan }: { plan: Plan }) {
               aria-label={`Sửa kế hoạch ${plan.title}`}
               onClick={() => open({ type: "plan", plan })}
             >
-              Sửa
+              {t("common.edit")}
             </Button>
             <Button
               disabled={
                 busy || (plan.isPaused && plan.legacyNeedsConfiguration)
               }
               aria-label={`${
-                plan.isPaused ? "Tiếp tục" : "Tạm dừng"
+                plan.isPaused ? t("plans.resume") : t("plans.pause")
               } ${plan.title}`}
               onClick={async () => {
                 if (!can("maintenance_plan.update", plan.vehicleId)) return
@@ -122,10 +128,10 @@ export default function PlanCard({ plan }: { plan: Plan }) {
               }}
             >
               {pending
-                ? "Đang xử lý..."
+                ? t("common.processing")
                 : plan.isPaused
-                  ? "Tiếp tục"
-                  : "Tạm dừng"}
+                  ? t("plans.resume")
+                  : t("plans.pause")}
             </Button>
           </>
         )}
@@ -133,7 +139,7 @@ export default function PlanCard({ plan }: { plan: Plan }) {
           <Button
             disabled={busy || !!plan.evaluation.completionId}
             color="error"
-            aria-label={`Xóa kế hoạch ${plan.title}`}
+            aria-label={`${t("common.delete")} ${plan.title}`}
             onClick={() =>
               open({
                 type: "delete",
@@ -145,13 +151,13 @@ export default function PlanCard({ plan }: { plan: Plan }) {
               })
             }
           >
-            Xóa
+            {t("common.delete")}
           </Button>
         )}
       </Box>
       {remove && plan.evaluation.completionId && (
         <Typography variant="caption" color="text.secondary">
-          Đã ghi nhận bảo dưỡng; không thể xóa kế hoạch này.
+          {t("plans.cannotDeleteCompleted")}
         </Typography>
       )}
     </Box>

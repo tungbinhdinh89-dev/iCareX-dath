@@ -939,3 +939,34 @@ test("reminder read, snooze and push subscription mutations use session CSRF and
     assert.deepEqual(JSON.parse(String(requests[1].init?.body)), { snoozedUntilUtc: '2026-12-09T01:00:00Z', emailEnabled: true })
   } finally { globalThis.fetch = originalFetch; resetSessionRequests() }
 })
+
+test("i18n dictionaries stay in full parity between Vietnamese and English", async () => {
+  const { vi } = await import("../src/lib/i18n/vi.ts")
+  const { en } = await import("../src/lib/i18n/en.ts")
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(vi).sort())
+  for (const key of Object.keys(vi) as Array<keyof typeof vi>) {
+    assert.ok(vi[key].trim().length > 0, `Empty vi translation for ${key}`)
+    assert.ok(en[key].trim().length > 0, `Empty en translation for ${key}`)
+  }
+})
+
+test("English locale switches distance, volume, date, and number formats to US units while preserving Hours", async () => {
+  const f = await import("../src/lib/i18n/formatters.ts")
+  assert.equal(f.unitSystemForLocale("vi"), "metric")
+  assert.equal(f.unitSystemForLocale("en"), "us")
+  assert.equal(f.displayDistance(160.9344, "Kilometres", "us"), 100)
+  assert.equal(f.storageDistance(100, "Kilometres", "us"), 160.93)
+  assert.equal(f.displayDistance(100, "Miles", "us"), 100)
+  assert.equal(f.displayDistance(100, "Miles", "metric"), 160.93)
+  assert.equal(f.displayDistance(250, "Hours", "us"), 250)
+  assert.equal(f.distanceUnitLabel("Kilometres", "en", "us"), "mi")
+  assert.equal(f.distanceUnitLabel("Hours", "en", "us"), "hrs")
+  assert.equal(f.distanceUnitLabel("Hours", "vi", "metric"), "giờ")
+  assert.equal(f.displayVolume(3.785411784, "us"), 1)
+  assert.equal(f.storageVolume(1, "us"), 3.785)
+  assert.equal(f.volumeUnitLabel("en", "us"), "gal")
+  assert.equal(f.volumeUnitLabel("vi", "metric"), "lít")
+  assert.equal(f.formatDate("2026-12-09", "vi"), "09/12/2026")
+  assert.equal(f.formatDate("2026-12-09", "en"), "12/09/2026")
+  assert.equal(f.formatMoney(500000, "en"), "500,000 VND")
+})
