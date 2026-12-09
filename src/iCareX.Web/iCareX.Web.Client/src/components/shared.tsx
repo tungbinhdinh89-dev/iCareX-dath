@@ -185,23 +185,23 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
         <Box component="img" src={vehicle.image} alt={`Ảnh ${vehicle.name}`} className="vehicle-card-image" />
         <Box className="vehicle-body">
           <Box>
-            <Typography component="h3" variant="subtitle1">{vehicle.name}</Typography>
-            <Typography variant="body2" color="text.secondary">{vehicle.vehicleBrandName} {vehicle.vehicleModelName}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            <Typography component="h3" variant="subtitle1" noWrap>{vehicle.name}</Typography>
+            <Typography variant="body2" color="text.secondary" noWrap>{vehicle.vehicleBrandName} {vehicle.vehicleModelName}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
               {[vehicle.plate, vehicle.year, vehicle.type].filter(Boolean).join(' · ')}
             </Typography>
           </Box>
-          <Box sx={{ mt: 2 }}>
+          <Box sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
             <Typography variant="caption" color="text.secondary">ODO HIỆN TẠI</Typography>
-            <Typography variant="h5" sx={{ mt: 0.5 }}>{number(odoOf(vehicle, data.entries))} <Box component="span" sx={{ fontSize: 14, fontWeight: 400 }}>{odometerUnitLabel(vehicle)}</Box></Typography>
+            <Typography variant="h5" sx={{ mt: 0.25 }}>{number(odoOf(vehicle, data.entries))} <Box component="span" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary' }}>{odometerUnitLabel(vehicle)}</Box></Typography>
           </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mt: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
             <Box><Typography variant="caption" color="text.secondary">Nhiên liệu</Typography><Typography variant="body2">{fuelTypeLabels[vehicle.fuelType] ?? vehicle.fuelType}</Typography></Box>
             {membership && <Chip variant="outlined" size="small" label={vehicleRoleLabels[membership.role] ?? membership.role} />}
           </Box>
-          {vehicle.isArchived && <Chip size="small" label="Đã lưu trữ" sx={{ mt: 2 }} />}
-          {maintenance && <Box sx={{ mt: 2 }}><Chip size="small" color={maintenance.status === 'Overdue' ? 'error' : maintenance.status === 'Due' || maintenance.status === 'Upcoming' ? 'warning' : 'default'} label={maintenance.label} />
-            {maintenance.title && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{maintenance.title}{maintenance.remaining != null && maintenance.remaining > 0 ? ` · Còn ${number(maintenance.remaining)} ${odometerUnitLabel(vehicle)}` : ''}</Typography>}
+          {vehicle.isArchived && <Chip size="small" label="Đã lưu trữ" sx={{ mt: 1.5 }} />}
+          {maintenance && <Box sx={{ mt: 1.5 }}><Chip size="small" color={maintenance.status === 'Overdue' ? 'error' : maintenance.status === 'Due' || maintenance.status === 'Upcoming' ? 'warning' : 'default'} label={maintenance.label} />
+            {maintenance.title && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }} noWrap>{maintenance.title}{maintenance.remaining != null && maintenance.remaining > 0 ? ` · Còn ${number(maintenance.remaining)} ${odometerUnitLabel(vehicle)}` : ''}</Typography>}
           </Box>}
         </Box>
       </CardActionArea>

@@ -146,7 +146,7 @@ export default function AppSidebar({
             component="img"
             src={`${import.meta.env.BASE_URL}brand/brand-${
               rail ? "symbol" : "logo"
-            }-dark.svg`}
+            }-light.svg`}
             alt="iCareX"
             className={rail ? "sidebar-symbol" : "sidebar-logo"}
           />

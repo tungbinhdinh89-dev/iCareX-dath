@@ -1,4 +1,5 @@
 import ProfileAvatar from "@/components/ProfileAvatar"
+import MaintenanceStatusChip from "@/components/MaintenanceStatusChip"
 import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
 import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
@@ -188,6 +189,13 @@ export default function Dashboard() {
   const latest = [...entries]
     .sort((a, b) => b.date.localeCompare(a.date) || b.odo - a.odo)
     .slice(0, 5)
+  const costEntries = entries.filter((e) => e.kind !== "odo")
+  const monthCost = costEntries.reduce((sum, e) => sum + e.cost, 0)
+  const attentionPlans = data.plans.filter(
+    (p) =>
+      (selectedVehicle === "all" || p.vehicleId === selectedVehicle) &&
+      planNeedsAttention(p),
+  )
   return (
     <Box className="route-fade dashboard-page">
       <Heading
@@ -234,9 +242,14 @@ export default function Dashboard() {
         />
         <Stat
           title="Chi phí tháng"
-          value="—"
+          value={money(monthCost)}
           icon={<AccountBalanceWalletOutlined />}
-          foot="Báo cáo chi phí đang được hoàn thiện"
+          tone="amber"
+          foot={
+            costEntries.length
+              ? `${costEntries.length} giao dịch nhiên liệu & dịch vụ`
+              : "Chưa có chi phí trong tháng"
+          }
         />
       </Box>
       <Box className="dashboard-grid section-space">
@@ -331,24 +344,56 @@ export default function Dashboard() {
               </Typography>
             )}
           </Box>
-          <Box className="panel section-space reminder-summary">
-            <Box className="panel-header">
+          <Box className="panel reminder-summary">
+            <Box className="panel-header" sx={{ mb: 0 }}>
               <Typography variant="h6" component="h2">
                 Nhắc bảo dưỡng
               </Typography>
-              <NotificationsNoneOutlined color="action" />
+              <Chip
+                size="small"
+                color={attentionPlans.length ? "warning" : "default"}
+                label={`${attentionPlans.length} cần chú ý`}
+              />
             </Box>
-            <Typography variant="body2" color="text.secondary">
-              Kế hoạch và nhắc bảo dưỡng đang được hoàn thiện. Bạn sẽ có thể
-              theo dõi các kỳ chăm sóc xe tại đây.
-            </Typography>
+            {attentionPlans.length ? (
+              <Box className="reminder-compact-list">
+                {attentionPlans.slice(0, 3).map((plan) => {
+                  const v = data.vehicles.find((item) => item.id === plan.vehicleId)
+                  const chipStatus =
+                    plan.evaluation.status === "Overdue"
+                      ? "overdue"
+                      : plan.evaluation.status === "Due"
+                        ? "due"
+                        : plan.evaluation.status === "Soon"
+                          ? "soon"
+                          : "unknown"
+                  return (
+                    <Box key={plan.id} className="reminder-compact-row">
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="subtitle2" noWrap>
+                          {plan.title}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" noWrap>
+                          {v?.name ?? "Phương tiện"}
+                        </Typography>
+                      </Box>
+                      <MaintenanceStatusChip status={chipStatus} />
+                    </Box>
+                  )
+                })}
+              </Box>
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                Không có hạng mục bảo dưỡng nào cần chú ý.
+              </Typography>
+            )}
             <Button
               variant="outlined"
-              sx={{ mt: 2 }}
+              fullWidth
               onClick={() => navigate("/maintenance-plans")}
               endIcon={<ArrowForwardRounded />}
             >
-              Xem kế hoạch
+              Xem kế hoạch bảo dưỡng
             </Button>
           </Box>
         </Box>
@@ -402,25 +447,7 @@ export function Vehicles() {
           Thêm phương tiện
         </Button>
       </Heading>
-      <Box className="collection-summary panel">
-        <Box>
-          <Typography className="section-kicker">DANH SÁCH XE</Typography>
-          <Typography variant="h6" component="h2">
-            Tất cả phương tiện
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Quản lý thông tin xe, cập nhật số km và theo dõi lịch bảo dưỡng.
-          </Typography>
-        </Box>
-        <Box className="collection-count">
-          <DirectionsCarOutlined color="primary" />
-          <Typography variant="h5">{number(data.vehicles.length)}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            phương tiện
-          </Typography>
-        </Box>
-      </Box>
-      <Tabs value={group} onChange={(_, value: VehicleTab) => setGroup(value)} variant="scrollable" scrollButtons="auto" aria-label="Nhóm phương tiện" sx={{ mb: 3 }}>
+      <Tabs value={group} onChange={(_, value: VehicleTab) => setGroup(value)} variant="scrollable" scrollButtons="auto" aria-label="Nhóm phương tiện" sx={{ mb: 2.5, borderBottom: 1, borderColor: "divider" }}>
         {([['all', 'Tất cả'], ['owned', 'Sở hữu'], ['shared', 'Được chia sẻ'], ['archived', 'Đã lưu trữ']] as const).map(([value, label]) => (
           <Tab key={value} value={value} label={`${label} (${data.vehicles.filter((v) => matchesVehicleTab(v, permissions?.vehicles.find((item) => item.vehicleId === v.id)?.role, value)).length})`} />
         ))}
@@ -1051,10 +1078,6 @@ export function Reports() {
           Xuất CSV
         </Button>
       </Heading>
-      <Alert severity="info" sx={{ mb: 3 }}>
-        Báo cáo chi phí đang được hoàn thiện. Số liệu nhiên liệu và dịch vụ sẽ
-        xuất hiện khi các nhật ký này sẵn sàng.
-      </Alert>
       <Box className="filters filter-panel">
         <VehicleFilter />
         <MonthFilter />
