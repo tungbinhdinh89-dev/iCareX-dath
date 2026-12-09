@@ -1,5 +1,6 @@
 import ProfileAvatar from "@/components/ProfileAvatar"
 import MaintenanceStatusChip from "@/components/MaintenanceStatusChip"
+import ReportExportPreview from "@/components/ReportExportPreview"
 import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
 import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
@@ -1053,51 +1054,83 @@ export function Plans({ reminders = false }: { reminders?: boolean }) {
 }
 
 export function Reports() {
-  const { data, selectedVehicle, month, notify } = useGarage()
-  const { t, fmtMoney, fmtVolume, fmtKm, fmtNumber, kmValue, unitSystem, volUnit, locale } =
-    usePreferences()
+  const { data, session, selectedVehicle, month, notify } = useGarage()
+  const {
+    t,
+    fmtMoney,
+    fmtVolume,
+    fmtKm,
+    fmtNumber,
+    fmtDate,
+    fmtMonth,
+    kmValue,
+    distValue,
+    volValue,
+    entryTitleLabel,
+    unitSystem,
+    volUnit,
+    locale,
+  } = usePreferences()
+  const [previewOpen, setPreviewOpen] = useState(false)
   if (!data) return null
+  const isEn = locale === "en"
   const entries = currentEntries(data, selectedVehicle, month)
+  const filteredVehicles = data.vehicles.filter(
+    (v) => selectedVehicle === "all" || v.id === selectedVehicle,
+  )
   const fuel = entries
       .filter((e) => e.kind === "fuel")
       .reduce((s, e) => s + e.cost, 0),
     service = entries
       .filter((e) => e.kind === "service")
       .reduce((s, e) => s + e.cost, 0)
+  const totalLiters = entries.reduce((s, e) => s + e.liters, 0)
   const km = driven(data, selectedVehicle, month)
   const displayDist = kmValue(km)
   const distUnitLabel = unitSystem === "us" ? "mi" : "km"
   const exportCsv = () => {
     const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
     const lines = [
-      [
-        "Ngày",
-        "Phương tiện",
-        "Biển số",
-        "Loại",
-        "Nội dung",
-        "ODO (km)",
-        "Chi phí (VNĐ)",
-        "Số lít",
-        "Ghi chú",
-      ],
+      isEn
+        ? [
+            "Date",
+            "Vehicle",
+            "Plate",
+            "Type",
+            "Description",
+            `Odometer (${distUnitLabel})`,
+            "Cost (VND)",
+            `Fuel (${volUnit})`,
+            "Notes",
+          ]
+        : [
+            "Ngày",
+            "Phương tiện",
+            "Biển số",
+            "Loại",
+            "Nội dung",
+            `ODO (${distUnitLabel})`,
+            "Chi phí (VNĐ)",
+            `Nhiên liệu (${volUnit})`,
+            "Ghi chú",
+          ],
       ...[...entries]
         .sort((a, b) => b.date.localeCompare(a.date))
         .map((e) => {
-          const v = data.vehicles.find((v) => v.id === e.vehicleId)
+          const v = data.vehicles.find((item) => item.id === e.vehicleId)
           return [
-            dateLabel(e.date),
+            fmtDate(e.date),
             v?.name ?? "",
             v?.plate ?? "",
             e.kind === "fuel"
-              ? "Nhiên liệu"
+              ? t("kind.fuel")
               : e.kind === "service"
-                ? "Dịch vụ"
-                : "ODO",
-            e.title,
-            String(e.odo),
+                ? t("kind.service")
+                : t("kind.odo"),
+            entryTitleLabel(e.kind, e.title),
+            String(distValue(e.odo, v?.odometerUnit)),
             String(e.cost),
-            String(e.liters),
+            String(e.kind === "fuel" ? volValue(e.liters) : 0),
             e.note,
           ]
         }),
@@ -1109,7 +1142,7 @@ export function Reports() {
     )
     const link = document.createElement("a")
     link.href = url
-    link.download = `iCareX-${month === "all" ? "toan-bo" : month}.csv`
+    link.download = `iCareX-${month === "all" ? "all" : month}.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify(`Đã xuất ${entries.length} bản ghi theo bộ lọc hiện tại.`)
@@ -1121,12 +1154,11 @@ export function Reports() {
         subtitle={t("reports.subtitle")}
       >
         <Button
-          variant="outlined"
+          variant="contained"
           startIcon={<FileDownloadOutlined />}
-          onClick={exportCsv}
-          disabled={!entries.length}
+          onClick={() => setPreviewOpen(true)}
         >
-          {t("reports.exportCsv")}
+          {isEn ? "Export Report" : "Xuất báo cáo"}
         </Button>
       </Heading>
       <Box className="filters filter-panel">
@@ -1286,6 +1318,24 @@ export function Reports() {
       <Alert severity="info" sx={{ mt: 3 }}>
         {t("reports.disclaimer")}
       </Alert>
+      <ReportExportPreview
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        accountName={session?.name ?? data.profile.name}
+        selectedVehicleLabel={
+          selectedVehicle === "all"
+            ? t("dashboard.allVehicles")
+            : (filteredVehicles[0]?.name ?? t("dashboard.selectedVehicle"))
+        }
+        periodLabel={month === "all" ? t("filter.allTime") : fmtMonth(month)}
+        vehicles={filteredVehicles}
+        entries={entries}
+        fuelCost={fuel}
+        serviceCost={service}
+        totalLiters={totalLiters}
+        distanceKm={km}
+        onExportCsv={exportCsv}
+      />
     </Box>
   )
 }
