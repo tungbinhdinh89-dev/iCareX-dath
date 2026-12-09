@@ -71,14 +71,12 @@ export default function AuthForm({
       <DialogContent className="auth-content">
         <Box className="auth-intro">
           <Typography variant="h5" component="h2">
-            {registering
-              ? "Bắt đầu hành trình chăm xe"
-              : "Rất vui được gặp lại bạn"}
+            {registering ? "Tạo tài khoản" : "Đăng nhập"}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             {registering
-              ? "Một tài khoản cho những chiếc xe và người bạn đồng hành của bạn."
-              : "Đăng nhập để mở không gian chăm xe của bạn."}
+              ? "Điền thông tin bên dưới để đăng ký tài khoản mới."
+              : "Nhập email và mật khẩu để vào tài khoản."}
           </Typography>
         </Box>
         <Box

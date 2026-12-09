@@ -205,7 +205,9 @@ export default function AppSidebar({
       <Box className="sidebar-bottom" component="nav" aria-label="Hệ thống">
         {systemNavigation.map((item) => renderItem(item))}
         <Tooltip
-          title={rail ? `${session?.name} · Không gian cá nhân` : ""}
+          title={
+            rail ? `${session?.name} · ${session?.email ?? "Tài khoản"}` : ""
+          }
           placement="right"
         >
           <Box className="sidebar-workspace">
@@ -216,7 +218,9 @@ export default function AppSidebar({
               <Typography variant="body2" fontWeight={600} noWrap>
                 {session?.name}
               </Typography>
-              <Typography variant="caption">Không gian cá nhân</Typography>
+              <Typography variant="caption" noWrap>
+                {session?.email ?? "Tài khoản"}
+              </Typography>
             </Box>
           </Box>
         </Tooltip>

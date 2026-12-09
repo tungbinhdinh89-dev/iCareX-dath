@@ -6,12 +6,12 @@ export default function HelpPage() {
     <Box className="route-fade">
       <Box className="page-heading">
         <Box>
-          <Typography className="section-kicker">BẮT ĐẦU VỚI ICAREX</Typography>
+          <Typography className="section-kicker">HƯỚNG DẪN SỬ DỤNG</Typography>
           <Typography variant="h4" component="h1">
-            Bạn cần hỗ trợ điều gì?
+            Hướng dẫn nhanh
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Đi theo hành trình chăm sóc phương tiện của bạn.
+            Các bước cơ bản để quản lý xe và chia sẻ với người khác.
           </Typography>
         </Box>
       </Box>
@@ -26,21 +26,21 @@ export default function HelpPage() {
           ],
           [
             "02",
-            "Ghi nhận hành trình",
+            "Ghi nhiên liệu & sửa chữa",
             "Ghi nhiên liệu, chi phí và các lần sửa chữa tại nhóm Quản lý phương tiện.",
             "/fuel",
             "Mở nhật ký nhiên liệu",
           ],
           [
             "03",
-            "Chủ động bảo dưỡng",
+            "Thiết lập lịch bảo dưỡng",
             "Owner và Manager thiết lập kế hoạch. Chuông trên header tổng hợp các kế hoạch cần chú ý và lời mời.",
             "/maintenance-plans",
             "Mở kế hoạch",
           ],
           [
             "04",
-            "Chia sẻ đúng quyền",
+            "Chia sẻ quyền quản lý xe",
             "Mở lời mời từ email để phản hồi. Chủ xe quản lý thành viên; Manager chỉ xem danh sách, Contributor sửa bản ghi của mình, Viewer chỉ đọc.",
             "/sharing",
             "Mở chia sẻ phương tiện",

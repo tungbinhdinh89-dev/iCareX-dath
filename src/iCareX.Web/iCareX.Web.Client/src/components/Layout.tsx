@@ -155,7 +155,7 @@ export default function Layout() {
                 color="text.secondary"
                 variant="body2"
               >
-                Không gian cá nhân
+                Trang chủ
               </Link>
               <Typography variant="body2" color="text.primary" fontWeight={600}>
                 {current}
@@ -261,7 +261,7 @@ export default function Layout() {
           )}
           <Box component="footer" className="footer">
             <Box>© {new Date().getFullYear()} iCareX</Box>
-            <Box>Chủ động chăm xe, an tâm mỗi hành trình.</Box>
+            <Box>Quản lý phương tiện, ODO và bảo dưỡng.</Box>
           </Box>
         </Box>
       </Box>

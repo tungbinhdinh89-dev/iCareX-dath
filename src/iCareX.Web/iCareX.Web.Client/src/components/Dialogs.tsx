@@ -639,7 +639,7 @@ export default function Dialogs() {
   if (!modal) return null
   const title =
     modal.type === "login"
-      ? "Chào mừng đến iCareX"
+      ? "Đăng nhập iCareX"
       : modal.type === "entry"
         ? `${modal.entry ? "Chỉnh sửa" : "Thêm"} ${
             modal.kind === "fuel"
@@ -653,21 +653,21 @@ export default function Dialogs() {
           : modal.type === "plan"
             ? `${modal.plan ? "Chỉnh sửa" : "Tạo"} kế hoạch bảo dưỡng`
             : modal.type === "help"
-              ? "Đồng hành cùng chiếc xe của bạn"
+              ? "Hướng dẫn sử dụng"
               : modal.entity === "vehicle"
                 ? "Lưu trữ phương tiện"
                 : "Xóa bản ghi"
   const description =
     modal.type === "login"
-      ? "CHĂM XE · AN TÂM MỖI NGÀY"
+      ? "Đăng nhập hoặc tạo tài khoản mới."
       : modal.type === "vehicle"
-        ? "Mỗi chiếc xe, một hành trình được chăm sóc."
+        ? "Nhập thông tin cơ bản và ODO ban đầu của xe."
         : modal.type === "entry"
-          ? "Lưu lại hôm nay, dễ dàng theo dõi ngày mai."
+          ? "Ghi lại thông tin để cập nhật lịch sử và chi phí."
           : modal.type === "plan"
-            ? "Chủ động lên lịch cho lần chăm xe tiếp theo."
+            ? "Đặt chu kỳ theo thời gian hoặc số km để nhận nhắc lịch."
             : modal.type === "help"
-              ? "Một nơi để quản lý hành trình chăm xe."
+              ? "Các bước cơ bản để bắt đầu sử dụng iCareX."
               : "Kiểm tra thông tin trước khi xác nhận."
   const icon =
     modal.type === "login" ? (
@@ -852,8 +852,7 @@ export default function Dialogs() {
         <>
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              iCareX giúp bạn theo dõi nhiều phương tiện trong một không gian.
-              Bắt đầu chỉ với vài bước:
+              Bắt đầu quản lý phương tiện với 3 bước cơ bản:
             </Typography>
             {[
               [
@@ -863,12 +862,12 @@ export default function Dialogs() {
               ],
               [
                 "02",
-                "Ghi lại mỗi hành trình",
+                "Ghi ODO và chi phí",
                 "Cập nhật ODO, các lần đổ nhiên liệu và dịch vụ.",
               ],
               [
                 "03",
-                "Chăm xe đúng lúc",
+                "Lập kế hoạch bảo dưỡng",
                 "Tạo kế hoạch theo ngày và km; ghi dịch vụ để hoàn tất.",
               ],
             ].map(([n, t, s]) => (

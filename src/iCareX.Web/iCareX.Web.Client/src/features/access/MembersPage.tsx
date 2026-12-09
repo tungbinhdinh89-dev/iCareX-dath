@@ -193,7 +193,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
       <Stack spacing={3}>
         <Box>
           <Typography variant="h6" component="h2">
-            Mời người đồng hành
+            Mời thành viên mới
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             Lời mời được gửi qua email. Người nhận cần đăng nhập bằng đúng email
@@ -373,7 +373,7 @@ export default function MembersPage() {
           <Stack spacing={3}>
             <Box>
               <Typography variant="h6" component="h2">
-                Cùng chăm sóc, đúng vai trò
+                Danh sách thành viên
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 Chỉ chủ sở hữu được thay đổi vai trò và thu hồi quyền truy cập.

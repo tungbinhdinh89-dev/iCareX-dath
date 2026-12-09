@@ -76,7 +76,7 @@ export function VerifyEmailPage() {
               Xác thực email
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Xác nhận email để bảo vệ tài khoản và mở không gian chăm xe.
+              Xác nhận địa chỉ email để kích hoạt tài khoản.
             </Typography>
           </Box>
           {error && (
@@ -89,7 +89,7 @@ export function VerifyEmailPage() {
             <>
               <Alert severity="success">Email của bạn đã được xác thực.</Alert>
               <Button variant="contained" component={Link} to="/">
-                Mở không gian của tôi
+                Về trang chủ
               </Button>
             </>
           ) : done ? (
@@ -422,7 +422,7 @@ export default function ChangePasswordPage() {
             Đổi mật khẩu
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Giữ tài khoản an toàn trên mọi hành trình.
+            Cập nhật mật khẩu đăng nhập cho tài khoản của bạn.
           </Typography>
         </Box>
       </Box>
