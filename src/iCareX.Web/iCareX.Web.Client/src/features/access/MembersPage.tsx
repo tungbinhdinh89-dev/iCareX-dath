@@ -24,6 +24,7 @@ import { api } from "@/lib/apis/iCareXApi"
 import { emailSchema } from "@/lib/models/auth"
 import { canResendInvitation } from "@/lib/models/invitations"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 export const roleLabels: Record<string, string> = {
   Owner: "Chủ sở hữu",
@@ -144,6 +145,7 @@ function EditMember({
 
 function InvitationsSection({ vehicleId }: { vehicleId: string }) {
   const { session, notify, can } = useGarage()
+  const { locale } = usePreferences()
   const client = useQueryClient()
   const [error, setError] = useState("")
   const [now, setNow] = useState(Date.now())
@@ -293,8 +295,11 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
                     {roleLabels[invite.role] ?? invite.role}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {statusLabels[invite.status] ?? invite.status} · Hết hạn{" "}
-                    {new Date(invite.expiresAtUtc).toLocaleDateString("vi-VN")}
+                    {statusLabels[invite.status] ?? invite.status} ·{" "}
+                    {locale === "en" ? "Expires" : "Hết hạn"}{" "}
+                    {new Date(invite.expiresAtUtc).toLocaleDateString(
+                      locale === "en" ? "en-US" : "vi-VN",
+                    )}
                   </Typography>
                 </Box>
                 {invite.status === "Pending" && (
@@ -328,6 +333,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
 export default function MembersPage() {
   const { id = "" } = useParams()
   const { session, data, can, notify, refreshPermissions } = useGarage()
+  const { locale } = usePreferences()
   const [editing, setEditing] = useState<VehicleMemberResponse | null>(null)
   const [removing, setRemoving] = useState<VehicleMemberResponse | null>(null)
   const [error, setError] = useState("")
@@ -405,9 +411,9 @@ export default function MembersPage() {
                         {member.userId === session?.id ? " (Bạn)" : ""}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        Tham gia{" "}
+                        {locale === "en" ? "Joined" : "Tham gia"}{" "}
                         {new Date(member.joinedAtUtc).toLocaleDateString(
-                          "vi-VN",
+                          locale === "en" ? "en-US" : "vi-VN",
                         )}
                       </Typography>
                     </Box>

@@ -173,7 +173,7 @@ export function MonthFilter({ all = true }: { all?: boolean }) {
 
 export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const { data, open, can, canCreateOdo, permissions } = useGarage()
-  const { t, fmtNumber, distValue, distUnit, fmtKm } = usePreferences()
+  const { t, fmtNumber, distValue, distUnit, fmtKm, vehicleTypeLabel } = usePreferences()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
   if (!data || !can('vehicle.read', vehicle.id)) return null
@@ -205,7 +205,7 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
             <Typography component="h3" variant="subtitle1" noWrap>{vehicle.name}</Typography>
             <Typography variant="body2" color="text.secondary" noWrap>{vehicle.vehicleBrandName} {vehicle.vehicleModelName}</Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-              {[vehicle.plate, vehicle.year, vehicle.type].filter(Boolean).join(' · ')}
+              {[vehicle.plate, vehicle.year, vehicleTypeLabel(vehicle.type)].filter(Boolean).join(' · ')}
             </Typography>
           </Box>
           <Box sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
@@ -276,7 +276,7 @@ export function HistoryTable({
   editable?: boolean
 }) {
   const { data, open, canManageOdo, can } = useGarage()
-  const { t, fmtDate, fmtDistance, fmtVolume, fmtMoney } = usePreferences()
+  const { t, fmtDate, fmtDistance, fmtVolume, fmtMoney, entryTitleLabel } = usePreferences()
   const kindText = (kind: Entry["kind"]) =>
     kind === "fuel" ? t("kind.fuel") : kind === "service" ? t("kind.service") : t("kind.odo")
   const canChange = (entry: Entry, action: "update" | "delete" = "update") => entry.kind === 'odo' ? canManageOdo(entry.vehicleId)
@@ -317,7 +317,7 @@ export function HistoryTable({
                           variant="body2"
                           sx={{ fontWeight: 500, whiteSpace: "nowrap" }}
                         >
-                          {entry.title}
+                          {entryTitleLabel(entry.kind, entry.title)}
                         </Typography>
                         <Typography
                           sx={{
@@ -423,7 +423,9 @@ export function HistoryTable({
                 </Typography>
                 <KindIcon kind={entry.kind} />
               </Box>
-              <Typography variant="body2">{entry.title}</Typography>
+              <Typography variant="body2">
+                {entryTitleLabel(entry.kind, entry.title)}
+              </Typography>
               <Typography variant="caption" color="text.secondary">
                 {vehicle?.name} · {vehicle?.plate}
               </Typography>

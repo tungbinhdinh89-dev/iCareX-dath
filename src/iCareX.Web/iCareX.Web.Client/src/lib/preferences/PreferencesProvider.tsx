@@ -20,6 +20,8 @@ import {
   formatNumber,
   formatRelativeTime,
   kmToDisplay,
+  localizeEntryTitle,
+  localizeVehicleType,
   storageDistance,
   storageVolume,
   unitSystemForLocale,
@@ -73,6 +75,8 @@ type PreferencesContextValue = {
   toStorageVol: (displayValue: number) => number
   distUnit: (vehicleUnit?: string) => string
   volUnit: string
+  vehicleTypeLabel: (type: string) => string
+  entryTitleLabel: (kind: "fuel" | "service" | "odo", title: string) => string
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
@@ -167,6 +171,8 @@ export default function PreferencesProvider({
       toStorageVol: (v) => storageVolume(v, unitSystem),
       distUnit: (vehicleUnit) => distanceUnitLabel(vehicleUnit, locale, unitSystem),
       volUnit: volumeUnitLabel(locale, unitSystem),
+      vehicleTypeLabel: (type) => localizeVehicleType(type, locale),
+      entryTitleLabel: (kind, title) => localizeEntryTitle(kind, title, locale),
     }),
     [locale, unitSystem, themeMode, setLocale, toggleLocale, setThemeMode, toggleThemeMode, t],
   )

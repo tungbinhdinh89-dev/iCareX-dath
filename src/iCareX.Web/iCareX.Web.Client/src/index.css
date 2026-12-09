@@ -523,7 +523,31 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
 .not-found-code { font-size: 72px !important; font-weight: 700 !important; color: var(--brand-primary); letter-spacing: -0.05em; }
 
 /* Dialogs */
-.dialog-header { display: flex; gap: var(--space-lg); align-items: flex-start; padding: 20px 56px 16px 24px; background: var(--bg-faint); border-bottom: 1px solid var(--border-primary); }
+.icarex-dialog .MuiDialog-paper {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+.icarex-dialog .MuiDialog-paper > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.icarex-dialog .MuiDialogContent-root {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.icarex-dialog .MuiDialogActions-root {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-primary);
+  background: var(--surface-bg);
+  padding: 14px 24px !important;
+}
+.dialog-header { flex-shrink: 0; display: flex; gap: var(--space-lg); align-items: flex-start; padding: 18px 56px 16px 24px; background: var(--bg-faint); border-bottom: 1px solid var(--border-primary); }
 .dialog-heading-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--corner-md); background: var(--brand-secondary); color: var(--brand-primary); flex-shrink: 0; }
 .dialog-header .MuiTypography-root { overflow-wrap: anywhere; }
 .dialog-form-section { grid-column: 1 / -1; padding-top: var(--space-xs); }

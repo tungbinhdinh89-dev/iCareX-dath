@@ -969,4 +969,8 @@ test("English locale switches distance, volume, date, and number formats to US u
   assert.equal(f.formatDate("2026-12-09", "vi"), "09/12/2026")
   assert.equal(f.formatDate("2026-12-09", "en"), "12/09/2026")
   assert.equal(f.formatMoney(500000, "en"), "500,000 VND")
+  assert.equal(f.localizeEntryTitle("fuel", "Nhiên liệu", "en"), "Fuel")
+  assert.equal(f.localizeEntryTitle("odo", "Cập nhật ODO", "en"), "Odometer Update")
+  assert.equal(f.localizeVehicleType("Ô tô", "en"), "Car")
+  assert.equal(f.localizeVehicleType("Ô tô", "vi"), "Ô tô")
 })

@@ -133,3 +133,48 @@ export function formatRelativeTime(
   if (days < 7) return locale === "en" ? `${days}d ago` : `${days} ngày trước`
   return new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : "vi-VN")
 }
+
+const vehicleTypeEn: Record<string, string> = {
+  "Ô tô": "Car",
+  "Xe máy": "Motorcycle",
+  "Xe tải": "Truck",
+  "Xe buýt": "Bus",
+  "Xe van": "Van",
+  "Xe đạp điện": "E-bike",
+  "Khác": "Other",
+}
+
+export function localizeVehicleType(type: string, locale: Locale): string {
+  if (locale !== "en") return type
+  return vehicleTypeEn[type] ?? type
+}
+
+export function localizeEntryTitle(
+  kind: "fuel" | "service" | "odo",
+  title: string,
+  locale: Locale,
+): string {
+  if (locale !== "en") return title
+  const normalized = title.trim().toLowerCase()
+  if (
+    kind === "fuel" &&
+    (!normalized ||
+      normalized === "nhiên liệu" ||
+      normalized === "đổ nhiên liệu")
+  ) {
+    return "Fuel"
+  }
+  if (
+    kind === "odo" &&
+    (!normalized ||
+      normalized === "cập nhật odo" ||
+      normalized === "ghi odo" ||
+      normalized === "odo")
+  ) {
+    return "Odometer Update"
+  }
+  if (kind === "service" && normalized === "bảo dưỡng") {
+    return "Maintenance"
+  }
+  return title
+}

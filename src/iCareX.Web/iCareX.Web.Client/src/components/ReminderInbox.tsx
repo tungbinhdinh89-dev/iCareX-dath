@@ -30,7 +30,7 @@ export function NotificationSettingsDialog({
   onClose: () => void
 }) {
   const { notify } = useGarage()
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -170,7 +170,7 @@ export function ReminderSnoozeDialog({
   onSaved: () => Promise<void>
 }) {
   const { notify } = useGarage()
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
   const [pref, setPref] = useState<ReminderPreferenceResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -293,9 +293,12 @@ export function ReminderSnoozeDialog({
             />
             {pref?.snoozedUntilUtc && (
               <Alert severity="info">
-                {new Date(pref.snoozedUntilUtc).toLocaleString("vi-VN", {
-                  timeZone: "Asia/Ho_Chi_Minh",
-                })}
+                {new Date(pref.snoozedUntilUtc).toLocaleString(
+                  locale === "en" ? "en-US" : "vi-VN",
+                  {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                  },
+                )}
               </Alert>
             )}
           </Stack>

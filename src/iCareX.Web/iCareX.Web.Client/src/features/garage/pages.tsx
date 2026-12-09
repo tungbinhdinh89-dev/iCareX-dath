@@ -133,7 +133,7 @@ function Stat({
 }
 function AddRecordButton() {
   const { open, canCreateOdo } = useGarage()
-  const { t } = usePreferences()
+  const { t, vehicleTypeLabel } = usePreferences()
   if (!canCreateOdo()) return null
   return (
     <Button
@@ -438,7 +438,7 @@ export default function Dashboard() {
 
 export function Vehicles() {
   const { data, open, permissions } = useGarage()
-  const { t } = usePreferences()
+  const { t, vehicleTypeLabel } = usePreferences()
   const [search, setSearch] = useState("")
   const [type, setType] = useState("all")
   const [group, setGroup] = useState<VehicleTab>("all")
@@ -495,7 +495,7 @@ export function Vehicles() {
           onChange={(e) => setType(e.target.value)}
         >
           <MenuItem value="all">{t("vehicles.allTypes")}</MenuItem>
-          {Array.from(new Set(data.vehicles.map((v) => v.type))).map((label) => <MenuItem key={label} value={label}>{label}</MenuItem>)}
+          {Array.from(new Set(data.vehicles.map((v) => v.type))).map((label) => <MenuItem key={label} value={label}>{vehicleTypeLabel(label)}</MenuItem>)}
         </TextField>
         <Typography
           className="results-count"
@@ -548,7 +548,7 @@ export function VehicleDetail() {
   const { id } = useParams()
   const { data, open, can, canCreateOdo, permissions, refetch, notify } =
     useGarage()
-  const { t, fmtDistance, fmtMoney, fmtDate, fmtNumber, locale } = usePreferences()
+  const { t, fmtDistance, fmtMoney, fmtDate, fmtNumber, locale, vehicleTypeLabel } = usePreferences()
   const navigate = useNavigate()
   const [tab, setTab] = useState(0)
   const [restoring, setRestoring] = useState(false)
@@ -582,7 +582,7 @@ export function VehicleDetail() {
       </Button>
       <Heading
         title={vehicle.name}
-        subtitle={`${vehicle.plate} · ${vehicle.type} · ${t("vehicleDetail.year", { year: vehicle.year ?? "—" })}`}
+        subtitle={`${vehicle.plate} · ${vehicleTypeLabel(vehicle.type)} · ${t("vehicleDetail.year", { year: vehicle.year ?? "—" })}`}
       >
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           {can("vehicle.member.read", vehicle.id) && (
@@ -667,7 +667,7 @@ export function VehicleDetail() {
             {vehicle.vehicleBrandName} {vehicle.vehicleModelName}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {vehicle.type} · Năm sản xuất {vehicle.year ?? "—"}
+            {vehicleTypeLabel(vehicle.type)} · {t("vehicleDetail.yearFull", { year: vehicle.year ?? "—" })}
           </Typography>
           <Chip
             className="vehicle-plate"
@@ -796,13 +796,13 @@ export function VehicleDetail() {
               {[
                 [locale === "en" ? "Vehicle name" : "Tên phương tiện", vehicle.name],
                 [locale === "en" ? "License plate" : "Biển số", vehicle.plate],
-                [locale === "en" ? "Vehicle type" : "Loại phương tiện", vehicle.type],
+                [locale === "en" ? "Vehicle type" : "Loại phương tiện", vehicleTypeLabel(vehicle.type)],
                 [
                   locale === "en" ? "Brand / Model" : "Hãng / dòng xe",
                   `${vehicle.vehicleBrandName} ${vehicle.vehicleModelName}`,
                 ],
                 [locale === "en" ? "Model year" : "Năm sản xuất", String(vehicle.year ?? "—")],
-                [locale === "en" ? "Fuel type" : "Nhiên liệu", fuelTypeLabels[vehicle.fuelType] ?? vehicle.fuelType],
+                [locale === "en" ? "Fuel type" : "Nhiên liệu", t(`fuel.${vehicle.fuelType}` as Parameters<typeof t>[0]) || fuelTypeLabels[vehicle.fuelType] || vehicle.fuelType],
                 ["VIN", vehicle.vin ?? "—"],
                 [locale === "en" ? "Registration ID" : "Số đăng ký", vehicle.registrationId ?? "—"],
                 [locale === "en" ? "Purchase price" : "Giá mua", vehicle.purchasePrice == null ? "—" : fmtMoney(vehicle.purchasePrice)],
@@ -1646,7 +1646,7 @@ export function Settings() {
 
 export function NotFound() {
   const navigate = useNavigate()
-  const { t } = usePreferences()
+  const { t, vehicleTypeLabel } = usePreferences()
   return (
     <Box className="panel not-found-panel route-fade">
       <Typography className="not-found-code" aria-hidden="true">

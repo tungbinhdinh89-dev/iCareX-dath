@@ -24,6 +24,7 @@ import AuthForm from "@/components/AuthForm"
 import { api, ApiError } from "@/lib/apis/iCareXApi"
 
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 import { useSecretFragment } from "@/features/auth/AuthPages"
 
@@ -44,6 +45,7 @@ const invitationError = (error: unknown) =>
 
 export function InvitationInboxPage() {
   const query = useInvitationInbox()
+  const { locale } = usePreferences()
 
   return (
     <Box className="route-fade">
@@ -81,9 +83,10 @@ export function InvitationInboxPage() {
                       {invite.invitedByName}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {roleLabels[invite.role] ?? invite.role} · Hết hạn{" "}
+                      {roleLabels[invite.role] ?? invite.role} ·{" "}
+                      {locale === "en" ? "Expires" : "Hết hạn"}{" "}
                       {new Date(invite.expiresAtUtc).toLocaleDateString(
-                        "vi-VN",
+                        locale === "en" ? "en-US" : "vi-VN",
                       )}
                     </Typography>
                   </Box>
@@ -111,6 +114,7 @@ export default function InvitationPage() {
 
   const { session, sessionStatus, login, logout, refreshPermissions } =
     useGarage()
+  const { locale } = usePreferences()
 
   const [invite, setInvite] = useState<VehicleInvitationResponse | null>(null)
 
@@ -249,8 +253,10 @@ export default function InvitationPage() {
                   color="text.secondary"
                   sx={{ mt: 1 }}
                 >
-                  Hết hạn:{" "}
-                  {new Date(invite.expiresAtUtc).toLocaleDateString("vi-VN")}
+                  {locale === "en" ? "Expires:" : "Hết hạn:"}{" "}
+                  {new Date(invite.expiresAtUtc).toLocaleDateString(
+                    locale === "en" ? "en-US" : "vi-VN",
+                  )}
                 </Typography>
               </Box>
               {!session ? (

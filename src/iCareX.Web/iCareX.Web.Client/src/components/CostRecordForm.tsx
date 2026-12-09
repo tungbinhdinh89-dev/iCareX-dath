@@ -225,7 +225,7 @@ export default function CostRecordForm({
                 <TextField
                   {...field}
                   select
-                  label="Phương tiện"
+                  label={t("filter.vehicle")}
                   className="full"
                   disabled={!!modal.entry}
                   error={!!errors.vehicleId}
@@ -293,14 +293,15 @@ export default function CostRecordForm({
             {!fuel && (
               <Box className="full">
                 <Typography variant="subtitle2" sx={{ mb: 2 }}>
-                  Hạng mục dịch vụ
+                  {locale === "en" ? "Service items" : "Hạng mục dịch vụ"}
                 </Typography>
                 {fields.map((item, index) => (
                   <Box key={item.id} sx={{ display: "grid", gap: 2, mb: 3 }}>
                     {item.planId && (
                       <Alert severity="info">
-                        Hạng mục đang liên kết kế hoạch bảo dưỡng. Sửa ngày hoặc ODO
-                        sẽ tính lại kỳ; xóa hạng mục sẽ gỡ liên kết này.
+                        {locale === "en"
+                          ? "Linked to a maintenance plan. Changing date or odometer recalculates the next due interval."
+                          : "Hạng mục đang liên kết kế hoạch bảo dưỡng. Sửa ngày hoặc ODO sẽ tính lại kỳ; xóa hạng mục sẽ gỡ liên kết này."}
                       </Alert>
                     )}
                     <Controller
@@ -310,22 +311,38 @@ export default function CostRecordForm({
                         <TextField
                           {...field}
                           select
-                          label={`Loại hạng mục ${index + 1}`}
+                          label={
+                            locale === "en"
+                              ? `Item type ${index + 1}`
+                              : `Loại hạng mục ${index + 1}`
+                          }
                           disabled={!!item.planId || isSubmitting}
                         >
-                          <MenuItem value="Repair">Sửa chữa</MenuItem>
-                          <MenuItem value="Maintenance">Bảo dưỡng</MenuItem>
+                          <MenuItem value="Repair">
+                            {locale === "en" ? "Repair" : "Sửa chữa"}
+                          </MenuItem>
+                          <MenuItem value="Maintenance">
+                            {locale === "en" ? "Maintenance" : "Bảo dưỡng"}
+                          </MenuItem>
                         </TextField>
                       )}
                     />
                     <TextField
-                      label={`Nội dung ${index + 1}`}
+                      label={
+                        locale === "en"
+                          ? `Description ${index + 1}`
+                          : `Nội dung ${index + 1}`
+                      }
                       {...register(`items.${index}.title`)}
                       error={!!errors.items?.[index]?.title}
                       helperText={errors.items?.[index]?.title?.message}
                     />
                     <TextField
-                      label={`Chi phí ${index + 1} (VNĐ)`}
+                      label={
+                        locale === "en"
+                          ? `Cost ${index + 1} (VND)`
+                          : `Chi phí ${index + 1} (VNĐ)`
+                      }
                       type="number"
                       {...register(`items.${index}.cost`, {
                         valueAsNumber: true,
@@ -338,7 +355,9 @@ export default function CostRecordForm({
                       disabled={fields.length === 1}
                       onClick={() => remove(index)}
                     >
-                      Xóa hạng mục {index + 1}
+                      {locale === "en"
+                        ? `Remove item ${index + 1}`
+                        : `Xóa hạng mục ${index + 1}`}
                     </Button>
                   </Box>
                 ))}
@@ -348,7 +367,7 @@ export default function CostRecordForm({
                     append({ type: "Maintenance", title: "", cost: 0 })
                   }
                 >
-                  Thêm hạng mục
+                  {locale === "en" ? "Add item" : "Thêm hạng mục"}
                 </Button>
                 <Typography sx={{ mt: 2 }}>
                   {t("reports.totalCost")}: {fmtMoney(total)}
@@ -356,7 +375,7 @@ export default function CostRecordForm({
               </Box>
             )}
             <TextField
-              label="Ghi chú"
+              label={locale === "en" ? "Notes" : "Ghi chú"}
               className="full"
               multiline
               minRows={2}
