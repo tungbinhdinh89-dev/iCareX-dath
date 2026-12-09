@@ -1,6 +1,12 @@
 import ProfileAvatar from "@/components/ProfileAvatar"
 import MaintenanceStatusChip from "@/components/MaintenanceStatusChip"
 import ReportExportPreview from "@/components/ReportExportPreview"
+import {
+  MaintenanceHealthChart,
+  MonthlyDistanceChart,
+  MonthlyExpenseBarChart,
+  VehicleCostBarChart,
+} from "@/components/AnalyticsCharts"
 import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
 import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
@@ -177,7 +183,7 @@ function driven(data: Garage, vehicle: string, month: string) {
 
 export default function Dashboard() {
   const { data, open, month, selectedVehicle, canCreateOdo } = useGarage()
-  const { t, fmtMonth, fmtDate, fmtNumber, fmtKm, fmtMoney, fmtDistance } = usePreferences()
+  const { t, locale, fmtMonth, fmtDate, fmtNumber, fmtKm, fmtMoney, fmtDistance } = usePreferences()
   const navigate = useNavigate()
   if (!data) return null
   const activeMonth = month === "all" ? today().slice(0, 7) : month
@@ -258,6 +264,55 @@ export default function Dashboard() {
               : t("dashboard.statMonthCostEmpty")
           }
         />
+      </Box>
+      <Box className="analytics-grid section-space">
+        <Box className="panel">
+          <Box className="panel-header">
+            <Box>
+              <Typography variant="h6" component="h2">
+                {t("reports.trend6Months")}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {t("reports.trendCaption")}
+              </Typography>
+            </Box>
+            <Button
+              size="small"
+              onClick={() => navigate("/reports")}
+              endIcon={<ArrowForwardRounded />}
+            >
+              {t("nav.reports")}
+            </Button>
+          </Box>
+          <Box sx={{ height: 230 }}>
+            <MonthlyExpenseBarChart
+              entries={currentEntries(data, selectedVehicle, "all")}
+              endMonth={activeMonth}
+            />
+          </Box>
+        </Box>
+        <Box className="panel">
+          <Box className="panel-header">
+            <Box>
+              <Typography variant="h6" component="h2">
+                {locale === "en" ? "Maintenance Health" : "Tình trạng bảo dưỡng"}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {locale === "en"
+                  ? "Distribution across active plans"
+                  : "Phân bổ trạng thái các kế hoạch"}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ height: 230 }}>
+            <MaintenanceHealthChart
+              plans={data.plans.filter(
+                (p) =>
+                  selectedVehicle === "all" || p.vehicleId === selectedVehicle,
+              )}
+            />
+          </Box>
+        </Box>
       </Box>
       <Box className="dashboard-grid section-space">
         <Box className="panel">
@@ -1280,6 +1335,47 @@ export function Reports() {
                 </Box>
               </Box>
             ))}
+          </Box>
+        </Box>
+      </Box>
+      <Box className="analytics-grid-equal section-space">
+        <Box className="panel">
+          <Box className="panel-header">
+            <Box>
+              <Typography variant="h6">{t("reports.costByVehicle")}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {isEn
+                  ? "Ranked spend comparison across vehicles"
+                  : "So sánh chi phí giữa các phương tiện"}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ height: 260 }}>
+            <VehicleCostBarChart
+              vehicles={filteredVehicles}
+              entries={entries}
+            />
+          </Box>
+        </Box>
+        <Box className="panel">
+          <Box className="panel-header">
+            <Box>
+              <Typography variant="h6">
+                {isEn ? "6-Month Distance Trend" : "Quãng đường vận hành 6 tháng"}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {isEn
+                  ? `Monthly distance logged (${distUnitLabel})`
+                  : `Quãng đường ghi nhận theo tháng (${distUnitLabel})`}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ height: 260 }}>
+            <MonthlyDistanceChart
+              vehicles={filteredVehicles}
+              entries={currentEntries(data, selectedVehicle, "all")}
+              endMonth={month}
+            />
           </Box>
         </Box>
       </Box>
