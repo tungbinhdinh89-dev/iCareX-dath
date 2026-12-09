@@ -99,7 +99,7 @@ function EntryForm({
 }) {
   const { data, save, pending, setModal, refetch, notify, canManageOdo, canCreateOdo } =
     useGarage()
-  const { distValue, toStorageDist, distUnit, fmtDistance, t, locale } = usePreferences()
+  const { distValue, toStorageDist, distUnit, fmtDistance, t, locale, localizeText } = usePreferences()
   const canWriteOdo = (vehicleId: string) => modal.entry ? canManageOdo(vehicleId) : canCreateOdo(vehicleId)
   const [error, setError] = useState("")
   const initialVehicle =
@@ -221,7 +221,7 @@ function EntryForm({
         )}
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         <Box className="form-grid">
@@ -389,7 +389,7 @@ const vehicleSchema = z.object({
 type VehicleFields = z.infer<typeof vehicleSchema>
 function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   const { data, notify, refetch, setModal, can } = useGarage()
-  const { t, locale, unitSystem, vehicleTypeLabel } = usePreferences()
+  const { t, locale, unitSystem, vehicleTypeLabel, localizeText } = usePreferences()
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const [types, setTypes] = useState<{ id: string; name: string }[]>([])
@@ -520,7 +520,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       <DialogContent>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         <Box className="form-grid">

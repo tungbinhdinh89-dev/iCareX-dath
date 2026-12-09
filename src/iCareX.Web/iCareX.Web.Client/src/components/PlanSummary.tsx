@@ -16,7 +16,7 @@ export default function PlanSummary({
   data: Garage
   compact?: boolean
 }) {
-  const { t, locale, fmtDate, fmtKm, fmtDistance } = usePreferences()
+  const { t, locale, fmtDate, fmtKm, fmtDistance, evalReason } = usePreferences()
   const state = planState(plan),
     e = plan.evaluation
   const vehicle = data.vehicles.find((v) => v.id === plan.vehicleId)
@@ -53,7 +53,7 @@ export default function PlanSummary({
         )}
       </Box>
       <Typography variant="body2" color="text.secondary">
-        {e.reason}
+        {evalReason(e.reasonCodes, e.reason)}
       </Typography>
       <Typography variant="body2" sx={{ mt: 1 }}>
         {[

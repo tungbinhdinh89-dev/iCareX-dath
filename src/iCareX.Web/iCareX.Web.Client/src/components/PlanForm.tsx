@@ -43,6 +43,7 @@ export default function PlanForm({
     kmValue,
     toStorageKm,
     fmtNumber,
+    localizeText,
   } = usePreferences()
   const client = useQueryClient()
   const [error, setError] = useState("")
@@ -219,7 +220,7 @@ export default function PlanForm({
             severity={saved ? "warning" : conflict ? "warning" : "error"}
             sx={{ mb: 2 }}
           >
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         {notice && (
@@ -288,7 +289,7 @@ export default function PlanForm({
                   className="full"
                   disabled={!!modal.plan || busy || saved || loading}
                   error={!!errors.vehicleId}
-                  helperText={errors.vehicleId?.message}
+                  helperText={localizeText(errors.vehicleId?.message)}
                   onChange={(e) => {
                     field.onChange(e)
                     if (mode !== "Time") {
@@ -313,7 +314,7 @@ export default function PlanForm({
               className="full"
               {...register("title")}
               error={!!errors.title}
-              helperText={errors.title?.message}
+              helperText={localizeText(errors.title?.message)}
             />
             <Controller
               name="mode"
@@ -395,7 +396,7 @@ export default function PlanForm({
                   {...register("baselineDate")}
                   slotProps={{ inputLabel: { shrink: true } }}
                   error={!!errors.baselineDate}
-                  helperText={errors.baselineDate?.message}
+                  helperText={localizeText(errors.baselineDate?.message)}
                 />
                 <TextField
                   label={
@@ -406,7 +407,7 @@ export default function PlanForm({
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.cycleMonths}
-                  helperText={errors.cycleMonths?.message}
+                  helperText={localizeText(errors.cycleMonths?.message)}
                 />
                 <TextField
                   label={
@@ -419,7 +420,7 @@ export default function PlanForm({
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.thresholdDays}
-                  helperText={errors.thresholdDays?.message}
+                  helperText={localizeText(errors.thresholdDays?.message)}
                 />
               </>
             )}
@@ -433,7 +434,7 @@ export default function PlanForm({
                   })}
                   error={!!errors.baselineOdo}
                   helperText={
-                    errors.baselineOdo?.message ??
+                    localizeText(errors.baselineOdo?.message) ??
                     (watch("baselineOdo") != null &&
                     Number.isFinite(watch("baselineOdo"))
                       ? `${fmtNumber(watch("baselineOdo")!)} ${distUnit(data?.vehicles.find((v) => v.id === vehicleId)?.odometerUnit)}`
@@ -448,7 +449,7 @@ export default function PlanForm({
                   })}
                   error={!!errors.cycleKm}
                   helperText={
-                    errors.cycleKm?.message ??
+                    localizeText(errors.cycleKm?.message) ??
                     (watch("cycleKm") != null &&
                     Number.isFinite(watch("cycleKm"))
                       ? `${fmtNumber(watch("cycleKm")!)} ${unitSystem === "us" ? "mi" : "km"}`
@@ -463,7 +464,7 @@ export default function PlanForm({
                   })}
                   error={!!errors.thresholdKm}
                   helperText={
-                    errors.thresholdKm?.message ??
+                    localizeText(errors.thresholdKm?.message) ??
                     (watch("thresholdKm") != null &&
                     Number.isFinite(watch("thresholdKm"))
                       ? `${fmtNumber(watch("thresholdKm")!)} ${unitSystem === "us" ? "mi" : "km"}`

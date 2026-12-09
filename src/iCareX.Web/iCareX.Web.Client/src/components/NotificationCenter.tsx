@@ -57,7 +57,7 @@ type FeedItem = {
 
 export default function NotificationCenter() {
   const { session, data, can, notify } = useGarage()
-  const { t, fmtRelative, locale } = usePreferences()
+  const { t, fmtRelative, locale, evalReason } = usePreferences()
   const invitations = useInvitationInbox()
   const navigate = useNavigate()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -174,7 +174,7 @@ export default function NotificationCenter() {
         description: vehicleName
           ? `${vehicleName} — ${plan.title}`
           : plan.title,
-        timeLabel: plan.evaluation.reason,
+        timeLabel: evalReason(plan.evaluation.reasonCodes, plan.evaluation.reason),
         timestamp: 0,
         unread: true,
         tone: isOverdue ? "red" : "amber",

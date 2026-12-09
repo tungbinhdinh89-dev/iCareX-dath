@@ -973,4 +973,15 @@ test("English locale switches distance, volume, date, and number formats to US u
   assert.equal(f.localizeEntryTitle("odo", "Cập nhật ODO", "en"), "Odometer Update")
   assert.equal(f.localizeVehicleType("Ô tô", "en"), "Car")
   assert.equal(f.localizeVehicleType("Ô tô", "vi"), "Ô tô")
+  assert.equal(
+    f.localizeEvaluationReason(["ODO_DUE", "PLAN_PAUSED"], "ODO bằng hạn bảo dưỡng.", "en"),
+    "Odometer reached the maintenance due point. Plan is paused.",
+  )
+  assert.equal(
+    f.localizeEvaluationReason(["ODO_DUE"], "ODO bằng hạn bảo dưỡng.", "vi"),
+    "ODO bằng hạn bảo dưỡng.",
+  )
+  assert.equal(f.localizeMessage("Đã lưu thay đổi.", "en"), "Changes saved.")
+  assert.equal(f.localizeMessage("Xin chào Jon Do!", "en"), "Welcome back, Jon Do!")
+  assert.equal(f.localizeMessage("Email không hợp lệ.", "en"), "Please enter a valid email address.")
 })

@@ -28,7 +28,7 @@ export default function AuthForm({
   initialMode?: "login" | "register"
 }) {
   const { login, notify } = useGarage()
-  const { t } = usePreferences()
+  const { t, localizeText } = usePreferences()
   const [mode, setMode] = useState(initialMode)
   const [show, setShow] = useState(false)
   const [error, setError] = useState("")
@@ -85,10 +85,14 @@ export default function AuthForm({
         >
           {error && (
             <Alert severity="error" role="alert">
-              {error}
+              {localizeText(error)}
             </Alert>
           )}
-          {success && <Alert severity={emailUnavailable ? "warning" : "success"}>{success}</Alert>}
+          {success && (
+            <Alert severity={emailUnavailable ? "warning" : "success"}>
+              {localizeText(success)}
+            </Alert>
+          )}
           {registering && (
             <>
               <TextField
@@ -97,7 +101,7 @@ export default function AuthForm({
                 required
                 {...register("name")}
                 error={!!errors.name}
-                helperText={errors.name?.message}
+                helperText={localizeText(errors.name?.message)}
                 disabled={isSubmitting}
               />
               <TextField
@@ -106,7 +110,7 @@ export default function AuthForm({
                 autoComplete="tel"
                 {...register("phone")}
                 error={!!errors.phone}
-                helperText={errors.phone?.message ?? t("common.optional")}
+                helperText={localizeText(errors.phone?.message) ?? t("common.optional")}
                 disabled={isSubmitting}
               />
             </>
@@ -118,7 +122,7 @@ export default function AuthForm({
             required
             {...register("email")}
             error={!!errors.email}
-            helperText={errors.email?.message}
+            helperText={localizeText(errors.email?.message)}
             disabled={isSubmitting}
           />
           <TextField
@@ -129,7 +133,7 @@ export default function AuthForm({
             {...register("password")}
             error={!!errors.password}
             helperText={
-              errors.password?.message ??
+              localizeText(errors.password?.message) ??
               (registering ? t("auth.passwordHint") : undefined)
             }
             disabled={isSubmitting}

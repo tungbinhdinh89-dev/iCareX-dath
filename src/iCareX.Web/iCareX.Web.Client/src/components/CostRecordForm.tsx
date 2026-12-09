@@ -84,6 +84,7 @@ export default function CostRecordForm({
     volValue,
     toStorageVol,
     volUnit,
+    localizeText,
   } = usePreferences()
   const fuel = modal.kind === "fuel"
   const [error, setError] = useState("")
@@ -209,7 +210,7 @@ export default function CostRecordForm({
       <DialogContent>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         <Box
@@ -229,7 +230,7 @@ export default function CostRecordForm({
                   className="full"
                   disabled={!!modal.entry}
                   error={!!errors.vehicleId}
-                  helperText={errors.vehicleId?.message}
+                  helperText={localizeText(errors.vehicleId?.message)}
                   onChange={(e) => {
                     field.onChange(e)
                     const vehicle = data?.vehicles.find(
@@ -253,7 +254,7 @@ export default function CostRecordForm({
               {...register("date")}
               slotProps={{ inputLabel: { shrink: true } }}
               error={!!errors.date}
-              helperText={errors.date?.message}
+              helperText={localizeText(errors.date?.message)}
             />
             <TextField
               label={`ODO (${distUnit(selectedVehicle?.odometerUnit)})`}
@@ -261,7 +262,7 @@ export default function CostRecordForm({
               {...register("odo", { valueAsNumber: true })}
               error={!!errors.odo}
               helperText={
-                errors.odo?.message ??
+                localizeText(errors.odo?.message) ??
                 (selectedVehicle && data
                   ? `${t("dashboard.currentOdo")}: ${fmtDistance(odoOf(selectedVehicle, data.entries), selectedVehicle.odometerUnit)}`
                   : undefined)
@@ -274,7 +275,7 @@ export default function CostRecordForm({
                   type="number"
                   {...register("cost", { valueAsNumber: true })}
                   error={!!errors.cost}
-                  helperText={errors.cost?.message ?? moneyPreview(values.cost)}
+                  helperText={localizeText(errors.cost?.message) ?? moneyPreview(values.cost)}
                 />
                 <TextField
                   label={
@@ -285,7 +286,7 @@ export default function CostRecordForm({
                   type="number"
                   {...register("liters", { valueAsNumber: true })}
                   error={!!errors.liters}
-                  helperText={errors.liters?.message}
+                  helperText={localizeText(errors.liters?.message)}
                   slotProps={{ htmlInput: { step: "0.001" } }}
                 />
               </>

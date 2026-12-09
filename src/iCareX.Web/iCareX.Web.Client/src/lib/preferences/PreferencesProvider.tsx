@@ -21,6 +21,8 @@ import {
   formatRelativeTime,
   kmToDisplay,
   localizeEntryTitle,
+  localizeEvaluationReason,
+  localizeMessage,
   localizeVehicleType,
   storageDistance,
   storageVolume,
@@ -77,6 +79,8 @@ type PreferencesContextValue = {
   volUnit: string
   vehicleTypeLabel: (type: string) => string
   entryTitleLabel: (kind: "fuel" | "service" | "odo", title: string) => string
+  evalReason: (reasonCodes: string[] | undefined, fallback: string) => string
+  localizeText: (message: string | undefined) => string | undefined
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
@@ -173,6 +177,8 @@ export default function PreferencesProvider({
       volUnit: volumeUnitLabel(locale, unitSystem),
       vehicleTypeLabel: (type) => localizeVehicleType(type, locale),
       entryTitleLabel: (kind, title) => localizeEntryTitle(kind, title, locale),
+      evalReason: (codes, fallback) => localizeEvaluationReason(codes, fallback, locale),
+      localizeText: (msg) => localizeMessage(msg, locale),
     }),
     [locale, unitSystem, themeMode, setLocale, toggleLocale, setThemeMode, toggleThemeMode, t],
   )
