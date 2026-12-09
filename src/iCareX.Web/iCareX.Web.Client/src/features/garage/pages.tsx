@@ -1156,6 +1156,7 @@ export function Reports() {
             `Odometer (${distUnitLabel})`,
             "Cost (VND)",
             `Fuel (${volUnit})`,
+            "Receipt",
             "Notes",
           ]
         : [
@@ -1167,6 +1168,7 @@ export function Reports() {
             `ODO (${distUnitLabel})`,
             "Chi phí (VNĐ)",
             `Nhiên liệu (${volUnit})`,
+            "Hóa đơn",
             "Ghi chú",
           ],
       ...[...entries]
@@ -1186,6 +1188,7 @@ export function Reports() {
             String(distValue(e.odo, v?.odometerUnit)),
             String(e.cost),
             String(e.kind === "fuel" ? volValue(e.liters) : 0),
+            e.receiptUrl ? `${window.location.origin}${e.receiptUrl}` : "",
             e.note,
           ]
         }),

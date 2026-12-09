@@ -1,15 +1,18 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import {
   Box,
   Button,
   Chip,
   Dialog,
   IconButton,
+  Tooltip,
   Typography,
 } from "@mui/material"
 import CloseRounded from "@mui/icons-material/CloseRounded"
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined"
 import PictureAsPdfOutlined from "@mui/icons-material/PictureAsPdfOutlined"
+import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined"
+import ReceiptViewerDialog from "@/components/ReceiptViewerDialog"
 import {
   today,
   type Entry,
@@ -61,12 +64,14 @@ export default function ReportExportPreview({
     entryTitleLabel,
   } = usePreferences()
   const isEn = locale === "en"
+  const [receiptEntry, setReceiptEntry] = useState<Entry | null>(null)
   const totalCost = fuelCost + serviceCost
   const displayDist = kmValue(distanceKm)
   const distUnit = unitSystem === "us" ? "mi" : "km"
   const sortedEntries = [...entries].sort(
     (a, b) => b.date.localeCompare(a.date) || b.odo - a.odo,
   )
+  const receiptCount = sortedEntries.filter((entry) => !!entry.receiptUrl).length
 
   useEffect(() => {
     const cleanup = () => document.body.classList.remove("printing-report")
@@ -281,6 +286,7 @@ export default function ReportExportPreview({
                     <th className="num">{t("table.odo")}</th>
                     <th className="num">{isEn ? "Volume" : "Nhiên liệu"}</th>
                     <th className="num">{t("table.cost")}</th>
+                    <th className="center nowrap">{isEn ? "Receipt" : "Hóa đơn"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -292,6 +298,9 @@ export default function ReportExportPreview({
                         : entry.kind === "service"
                           ? t("kind.service")
                           : t("kind.odo")
+                    const receiptAbsoluteUrl = entry.receiptUrl
+                      ? `${window.location.origin}${entry.receiptUrl}`
+                      : null
                     return (
                       <tr key={entry.id}>
                         <td className="nowrap">{fmtDate(entry.date)}</td>
@@ -312,6 +321,44 @@ export default function ReportExportPreview({
                         <td className="num nowrap">
                           {entry.kind === "odo" ? "—" : fmtMoney(entry.cost)}
                         </td>
+                        <td className="center nowrap">
+                          {entry.receiptUrl ? (
+                            <>
+                              <span className="report-receipt-screen">
+                                <Tooltip
+                                  title={
+                                    isEn
+                                      ? "View or download receipt"
+                                      : "Xem hoặc tải hóa đơn"
+                                  }
+                                >
+                                  <IconButton
+                                    size="small"
+                                    aria-label={
+                                      isEn
+                                        ? "View or download receipt"
+                                        : "Xem hoặc tải hóa đơn"
+                                    }
+                                    onClick={() => setReceiptEntry(entry)}
+                                    sx={{ color: "#256b4e", p: 0.25 }}
+                                  >
+                                    <ReceiptLongOutlined fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              </span>
+                              <a
+                                className="report-receipt-print"
+                                href={receiptAbsoluteUrl ?? entry.receiptUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {isEn ? "View" : "Xem"}
+                              </a>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
                       </tr>
                     )
                   })}
@@ -326,6 +373,15 @@ export default function ReportExportPreview({
                     </td>
                     <td className="num nowrap">
                       <strong>{fmtMoney(totalCost)}</strong>
+                    </td>
+                    <td className="center nowrap">
+                      <strong>
+                        {receiptCount > 0
+                          ? isEn
+                            ? `${receiptCount} file${receiptCount > 1 ? "s" : ""}`
+                            : `${receiptCount} ảnh`
+                          : "—"}
+                      </strong>
                     </td>
                   </tr>
                 </tfoot>
@@ -346,6 +402,25 @@ export default function ReportExportPreview({
           </Box>
         </Box>
       </Box>
+      <ReceiptViewerDialog
+        url={receiptEntry?.receiptUrl ?? null}
+        title={
+          receiptEntry
+            ? entryTitleLabel(receiptEntry.kind, receiptEntry.title)
+            : ""
+        }
+        subtitle={
+          receiptEntry
+            ? `${fmtDate(receiptEntry.date)} · ${fmtMoney(receiptEntry.cost)}`
+            : undefined
+        }
+        downloadName={
+          receiptEntry
+            ? `icarex-receipt-${receiptEntry.date}-${receiptEntry.id.slice(0, 8)}.jpg`
+            : undefined
+        }
+        onClose={() => setReceiptEntry(null)}
+      />
     </Dialog>
   )
 }

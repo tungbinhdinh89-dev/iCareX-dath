@@ -1,3 +1,4 @@
+import { useState } from "react"
 import {
   Box,
   Button,
@@ -9,6 +10,7 @@ import {
   Typography,
 } from "@mui/material"
 import CloseRounded from "@mui/icons-material/CloseRounded"
+import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined"
 import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded"
 import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined"
 import { usePreferences } from "@/lib/preferences/PreferencesProvider"
@@ -17,15 +19,52 @@ export default function ReceiptViewerDialog({
   url,
   title,
   subtitle,
+  downloadName,
   onClose,
 }: {
   url: string | null
   title: string
   subtitle?: string
+  downloadName?: string
   onClose: () => void
 }) {
   const { locale, t } = usePreferences()
   const isEn = locale === "en"
+  const [downloading, setDownloading] = useState(false)
+
+  const handleDownload = async () => {
+    if (!url || downloading) return
+    const fallbackName =
+      downloadName ||
+      `icarex-receipt-${title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-|-$/g, "") || "image"}.jpg`
+    setDownloading(true)
+    try {
+      const response = await fetch(url, { credentials: "include" })
+      if (!response.ok) throw new Error("Download failed")
+      const blob = await response.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = objectUrl
+      link.download = fallbackName
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+    } catch {
+      const link = document.createElement("a")
+      link.href = url
+      link.download = fallbackName
+      link.target = "_blank"
+      link.rel = "noopener noreferrer"
+      link.click()
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   return (
     <Dialog
       open={!!url}
@@ -76,15 +115,25 @@ export default function ReceiptViewerDialog({
       </DialogContent>
       <DialogActions>
         {url && (
-          <Button
-            component="a"
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            startIcon={<OpenInNewRounded />}
-          >
-            {isEn ? "Open full image" : "Mở ảnh gốc"}
-          </Button>
+          <>
+            <Button
+              component="a"
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              startIcon={<OpenInNewRounded />}
+            >
+              {isEn ? "Open full image" : "Mở ảnh gốc"}
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={handleDownload}
+              disabled={downloading}
+              startIcon={<FileDownloadOutlined />}
+            >
+              {isEn ? "Download" : "Tải hóa đơn"}
+            </Button>
+          </>
         )}
         <Button variant="contained" onClick={onClose}>
           {t("common.close")}
