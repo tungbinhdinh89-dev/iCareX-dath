@@ -11,7 +11,8 @@ import { InvitationInboxPage } from "./InvitationPages"
 export default function SharingPage() {
   const [tab, setTab] = useState(0)
   const { data, can, hasRole } = useGarage()
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const invitations = useInvitationInbox()
   const vehicles = data?.vehicles ?? []
   return (
@@ -85,14 +86,19 @@ export default function SharingPage() {
           aria-labelledby="sharing-vehicles-tab"
         >
           <Alert severity="info" sx={{ mb: 2 }}>
-            Chủ xe quản lý lời mời và vai trò. Manager được xem danh sách thành
-            viên; các quyền khác phụ thuộc từng xe.
+            {isEn
+              ? "Owners manage invitations and member roles. Managers can view the member list; other permissions depend on the vehicle."
+              : "Chủ xe quản lý lời mời và vai trò. Manager được xem danh sách thành viên; các quyền khác phụ thuộc từng xe."}
           </Alert>
           {!vehicles.length ? (
             <Box className="panel">
-              <Typography>Bạn chưa có phương tiện để chia sẻ.</Typography>
+              <Typography>
+                {isEn
+                  ? "You do not have any vehicles to share yet."
+                  : "Bạn chưa có phương tiện để chia sẻ."}
+              </Typography>
               <Button component={Link} to="/vehicles">
-                Đến Xe của tôi
+                {t("nav.vehicles")}
               </Button>
             </Box>
           ) : (
@@ -105,15 +111,15 @@ export default function SharingPage() {
                   <Box className="sharing-vehicle-info">
                     <Typography fontWeight={600}>{vehicle.name}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {vehicle.plate || "Chưa có biển số"}
+                      {vehicle.plate || (isEn ? "No license plate" : "Chưa có biển số")}
                     </Typography>
                   </Box>
                   <Chip
                     size="small"
                     label={
                       hasRole("Owner", vehicle.id)
-                        ? "Chủ sở hữu"
-                        : "Được chia sẻ"
+                        ? t("role.Owner")
+                        : t("vehicles.tabShared")
                     }
                     variant="outlined"
                   />

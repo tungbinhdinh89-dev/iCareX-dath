@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react"
 import { Alert, Avatar, Box, Button, Typography } from "@mui/material"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import { ApiError } from "@/lib/apis/iCareXApi"
 
 export default function ProfileAvatar() {
   const { session, pending, changeAvatar } = useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string>()
   const [error, setError] = useState("")
@@ -67,15 +70,17 @@ export default function ProfileAvatar() {
           .join("")}
       </Avatar>
       <Typography variant="body2" color="text.secondary">
-        JPEG, PNG hoặc WebP, tối đa 2 MB. Ảnh được cắt vuông ở giữa.
+        {isEn
+          ? "JPEG, PNG, or WebP, max 2 MB. Cropped square from center."
+          : "JPEG, PNG hoặc WebP, tối đa 2 MB. Ảnh được cắt vuông ở giữa."}
       </Typography>
       <Button component="label" variant="outlined" disabled={pending}>
-        Chọn ảnh đại diện
+        {isEn ? "Choose avatar" : "Chọn ảnh đại diện"}
         <input
           ref={input}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          aria-label="Chọn ảnh đại diện"
+          aria-label={isEn ? "Choose avatar" : "Chọn ảnh đại diện"}
           hidden
           disabled={pending}
           onChange={(e) => {
@@ -90,7 +95,11 @@ export default function ProfileAvatar() {
               selected.size === 0 ||
               selected.size > 2 * 1024 * 1024
             ) {
-              setError("Chọn ảnh JPEG, PNG hoặc WebP lớn hơn 0 và tối đa 2 MB.")
+              setError(
+                isEn
+                  ? "Select a JPEG, PNG, or WebP image under 2 MB."
+                  : "Chọn ảnh JPEG, PNG hoặc WebP lớn hơn 0 và tối đa 2 MB.",
+              )
               e.target.value = ""
               return
             }
@@ -99,7 +108,9 @@ export default function ProfileAvatar() {
         />
       </Button>
       {preview && (
-        <Typography variant="caption">Ảnh xem trước chưa được lưu.</Typography>
+        <Typography variant="caption">
+          {isEn ? "Preview not saved yet." : "Ảnh xem trước chưa được lưu."}
+        </Typography>
       )}
       {error && <Alert severity="error">{error}</Alert>}
       {notice && <Alert severity="success">{notice}</Alert>}
@@ -111,10 +122,10 @@ export default function ProfileAvatar() {
               disabled={pending}
               onClick={() => void save(file)}
             >
-              {pending ? "Đang lưu ảnh..." : "Lưu ảnh đại diện"}
+              {pending ? t("common.saving") : isEn ? "Save avatar" : "Lưu ảnh đại diện"}
             </Button>
             <Button disabled={pending} onClick={clear}>
-              Hủy chọn ảnh
+              {t("common.cancel")}
             </Button>
           </>
         )}
@@ -124,7 +135,7 @@ export default function ProfileAvatar() {
             disabled={pending}
             onClick={() => void save(null)}
           >
-            Xóa ảnh đại diện
+            {isEn ? "Remove avatar" : "Xóa ảnh đại diện"}
           </Button>
         )}
       </Box>

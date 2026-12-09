@@ -628,9 +628,9 @@ export function VehicleDetail() {
               </Button>
           )}
           {can("vehicle.archive", vehicle.id) && (
-            <Tooltip title="Lưu trữ phương tiện">
+            <Tooltip title={t("vehicles.archive")}>
               <IconButton
-                aria-label="Lưu trữ phương tiện"
+                aria-label={t("vehicles.archive")}
                 color="error"
                 onClick={() =>
                   open({
@@ -652,17 +652,18 @@ export function VehicleDetail() {
           component="img"
           className="detail-image"
           src={vehicle.image}
-          alt={`Ảnh minh họa ${vehicle.name}`}
+          alt={vehicle.name}
         />
         <Box className="detail-identity-copy">
           <Typography variant="caption" color="text.secondary">
-            {
-              permissions?.vehicles.find(
+            {(() => {
+              const role = permissions?.vehicles.find(
                 (access) => access.vehicleId === vehicle.id,
               )?.role
-            }
+              return role ? t(`role.${role}` as Parameters<typeof t>[0]) || role : ""
+            })()}
           </Typography>
-          <Typography className="section-kicker">HỒ SƠ PHƯƠNG TIỆN</Typography>
+          <Typography className="section-kicker">{t("vehicleDetail.profileKicker")}</Typography>
           <Typography variant="h5" component="h2">
             {vehicle.vehicleBrandName} {vehicle.vehicleModelName}
           </Typography>
@@ -675,7 +676,7 @@ export function VehicleDetail() {
             variant="outlined"
           />
           <Typography variant="caption" color="text.secondary">
-            Ảnh minh họa phương tiện
+            {locale === "en" ? "Illustrative vehicle photo" : "Ảnh minh họa phương tiện"}
           </Typography>
         </Box>
         {canCreateOdo(vehicle.id) && (
@@ -687,7 +688,7 @@ export function VehicleDetail() {
               open({ type: "entry", kind: "odo", vehicleId: vehicle.id })
             }
           >
-            Cập nhật ODO
+            {t("dashboard.updateOdo")}
           </Button>
         )}
       </Box>
@@ -820,8 +821,9 @@ export function VehicleDetail() {
                 </Box>
               ))}
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                ODO được nhập thủ công và tính từ lịch sử. Ảnh phương tiện là
-                ảnh minh họa từ Unsplash.
+                {locale === "en"
+                  ? "Odometer values are manually entered and derived from history. Vehicle photo is illustrative."
+                  : "ODO được nhập thủ công và tính từ lịch sử. Ảnh phương tiện là ảnh minh họa từ Unsplash."}
               </Typography>
             </Box>
           )}
@@ -1032,13 +1034,14 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
       </Box>
       {kind === "service" && (
         <Alert severity="info" sx={{ mt: 3 }}>
-          Muốn hoàn tất một kế hoạch? Chọn “Thực hiện” tại màn hình Kế hoạch bảo
-          dưỡng. Bản ghi dịch vụ được liên kết và chi phí không bị tính trùng.
+          {locale === "en"
+            ? "To complete a maintenance plan, link it when logging a service record. Linked costs are never double-counted."
+            : "Muốn hoàn tất một kế hoạch? Chọn “Thực hiện” tại màn hình Kế hoạch bảo dưỡng. Bản ghi dịch vụ được liên kết và chi phí không bị tính trùng."}
         </Alert>
       )}
       {month !== "all" && !entries.length && (
         <Button onClick={() => setMonth("all")} sx={{ mt: 2 }}>
-          Xem tất cả thời gian
+          {t("records.viewAllTime")}
         </Button>
       )}
     </Box>
@@ -1303,6 +1306,8 @@ const profileSchema = z.object({
 
 export function Profile() {
   const { data, session, updateProfile, pending, open, globalRoles } = useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const {
     register,
     handleSubmit,
@@ -1322,19 +1327,23 @@ export function Profile() {
     return (
       <Box className="route-fade">
         <Heading
-          title="Hồ sơ cá nhân"
-          subtitle="Quản lý thông tin tài khoản của bạn."
+          title={t("profile.title")}
+          subtitle={t("profile.subtitle")}
         />
         <Box className="panel account-guest">
           <Empty
-            title="Chưa đăng nhập"
-            description="Đăng nhập để quản lý hồ sơ và dữ liệu cá nhân."
+            title={isEn ? "Not signed in" : "Chưa đăng nhập"}
+            description={
+              isEn
+                ? "Sign in to manage your profile and personal data."
+                : "Đăng nhập để quản lý hồ sơ và dữ liệu cá nhân."
+            }
             action={
               <Button
                 variant="contained"
                 onClick={() => open({ type: "login" })}
               >
-                Đăng nhập
+                {t("auth.loginTitle")}
               </Button>
             }
           />
@@ -1344,8 +1353,8 @@ export function Profile() {
   return (
     <Box className="route-fade">
       <Heading
-        title="Hồ sơ cá nhân"
-        subtitle="Cập nhật tên hiển thị, số điện thoại và bảo mật tài khoản."
+        title={t("profile.title")}
+        subtitle={t("profile.subtitle")}
       />
       <Box className="settings-layout">
         <Box className="settings-aside">
@@ -1354,7 +1363,7 @@ export function Profile() {
             <Box>
               <Typography variant="h6">{data?.profile.name}</Typography>
               <Chip
-                label={globalRoles.join(" \u00b7 ") || "T\u00e0i kho\u1ea3n"}
+                label={globalRoles.join(" · ") || t("common.account")}
                 size="small"
                 color="primary"
                 variant="outlined"
@@ -1367,36 +1376,38 @@ export function Profile() {
               <ShieldOutlined />
             </Box>
             <Typography variant="subtitle1" sx={{ mt: 2 }}>
-              Thông tin tài khoản
+              {isEn ? "Account details" : "Thông tin tài khoản"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Cập nhật đầy đủ thông tin liên hệ và xem hướng dẫn khi cần.
+              {isEn
+                ? "Keep your contact info up to date and check the quick guide whenever needed."
+                : "Cập nhật đầy đủ thông tin liên hệ và xem hướng dẫn khi cần."}
             </Typography>
             <Button
               onClick={() => open({ type: "help" })}
               endIcon={<ArrowForwardRounded />}
               sx={{ mt: 2 }}
             >
-              Hướng dẫn sử dụng
+              {t("settings.helpButton")}
             </Button>
           </Box>
         </Box>
         <Box className="settings-stack">
           <Box className="panel">
             <Typography variant="h6" component="h2">
-              Bảo mật tài khoản
+              {t("profile.security")}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ my: 2 }}>
               {session.emailVerified
-                ? "Email đã được xác thực"
-                : "Email chưa xác thực"}
+                ? isEn ? "Email verified" : "Email đã được xác thực"
+                : isEn ? "Email not verified" : "Email chưa xác thực"}
             </Typography>
             <Button
               variant="outlined"
               component={RouterLink}
               to="/profile/change-password"
             >
-              Đổi mật khẩu
+              {t("nav.changePassword")}
             </Button>
           </Box>
           <Box
@@ -1408,30 +1419,36 @@ export function Profile() {
             })}
           >
             <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-              Thông tin cá nhân
+              {t("profile.personalInfo")}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              Tên hiển thị và thông tin liên hệ của bạn.
+              {isEn
+                ? "Your display name and contact details."
+                : "Tên hiển thị và thông tin liên hệ của bạn."}
             </Typography>
             <Box className="form-grid">
               <TextField
-                label="Họ và tên *"
+                label={`${t("auth.fullName")} *`}
                 {...register("name")}
                 error={!!errors.name}
                 helperText={errors.name?.message}
               />
               <TextField
-                label="Số điện thoại"
+                label={t("auth.phone")}
                 {...register("phone")}
                 error={!!errors.phone}
                 helperText={errors.phone?.message}
               />
               <TextField
                 className="full"
-                label="Email đăng nhập"
+                label={isEn ? "Login email" : "Email đăng nhập"}
                 value={session.email}
                 disabled
-                helperText="Email không thể thay đổi sau khi đăng ký."
+                helperText={
+                  isEn
+                    ? "Email cannot be changed after registration."
+                    : "Email không thể thay đổi sau khi đăng ký."
+                }
               />
             </Box>
             <Button
@@ -1440,12 +1457,13 @@ export function Profile() {
               disabled={pending}
               sx={{ mt: 3 }}
             >
-              {pending ? "Đang lưu..." : "Lưu thông tin"}
+              {pending ? t("common.saving") : t("profile.save")}
             </Button>
           </Box>
           <Alert severity="info">
-            Thông tin hồ sơ được lưu theo tài khoản của bạn. Để trống số điện
-            thoại nếu bạn muốn xóa thông tin này.
+            {isEn
+              ? "Profile info is saved to your account. Leave phone blank to remove it."
+              : "Thông tin hồ sơ được lưu theo tài khoản của bạn. Để trống số điện thoại nếu bạn muốn xóa thông tin này."}
           </Alert>
         </Box>
       </Box>

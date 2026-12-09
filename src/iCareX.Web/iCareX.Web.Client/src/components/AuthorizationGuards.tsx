@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Alert, Box, Button, CircularProgress } from "@mui/material"
 import { Link, Outlet, useParams } from "react-router"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 export function RequireVehicleAccess({
   permission = "vehicle.read",
@@ -9,6 +10,8 @@ export function RequireVehicleAccess({
   permission?: string
 }) {
   const { id } = useParams()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const {
     permissionsLoading,
     permissionsError,
@@ -27,27 +30,31 @@ export function RequireVehicleAccess({
       <Alert
         severity="error"
         action={
-          <Button onClick={() => void refreshPermissions()}>Thử lại</Button>
+          <Button onClick={() => void refreshPermissions()}>{t("common.retry")}</Button>
         }
       >
-        Không thể kiểm tra quyền truy cập.
+        {isEn ? "Could not check permissions." : "Không thể kiểm tra quyền truy cập."}
       </Alert>
     )
   if (!id || !canAccessVehicle(id))
     return (
       <Box className="panel">
         <Alert severity="warning">
-          Phương tiện không còn khả dụng hoặc bạn không có quyền truy cập.
+          {isEn
+            ? "This vehicle is no longer available or you do not have access."
+            : "Phương tiện không còn khả dụng hoặc bạn không có quyền truy cập."}
         </Alert>
         <Button component={Link} to="/vehicles" sx={{ mt: 2 }}>
-          Về danh sách xe
+          {t("vehicleDetail.backToList")}
         </Button>
       </Box>
     )
   if (!can(permission, id))
     return (
       <Alert severity="info">
-        Bạn không có quyền mở mục này trên phương tiện.
+        {isEn
+          ? "You do not have permission to view this section."
+          : "Bạn không có quyền mở mục này trên phương tiện."}
       </Alert>
     )
   return <Outlet />
@@ -61,11 +68,14 @@ export function RequirePermission({
   children: ReactNode
 }) {
   const { can } = useGarage()
+  const { locale } = usePreferences()
   return can(permission) ? (
     children
   ) : (
     <Alert severity="info">
-      Mục này chưa khả dụng với quyền truy cập hiện tại.
+      {locale === "en"
+        ? "This section is not available with your current permissions."
+        : "Mục này chưa khả dụng với quyền truy cập hiện tại."}
     </Alert>
   )
 }

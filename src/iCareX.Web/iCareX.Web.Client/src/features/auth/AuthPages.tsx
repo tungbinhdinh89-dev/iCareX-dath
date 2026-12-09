@@ -20,6 +20,7 @@ import {
   newPasswordSchema,
 } from "@/lib/models/auth"
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 export function useSecretFragment() {
   const captured = useRef(false)
@@ -43,6 +44,8 @@ function message(error: unknown) {
 export function VerifyEmailPage() {
   const secret = useSecretFragment()
   const { session, sessionStatus, login, logout } = useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -73,10 +76,10 @@ export function VerifyEmailPage() {
         <Stack spacing={3}>
           <Box>
             <Typography variant="h5" component="h1">
-              Xác thực email
+              {t("auth.verifyEmailTitle")}
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Xác nhận địa chỉ email để kích hoạt tài khoản.
+              {t("auth.verifyEmailSubtitle")}
             </Typography>
           </Box>
           {error && (
@@ -87,14 +90,14 @@ export function VerifyEmailPage() {
           {notice && <Alert severity="success">{notice}</Alert>}
           {session?.emailVerified && session.accountStatus === "Active" ? (
             <>
-              <Alert severity="success">Email của bạn đã được xác thực.</Alert>
+              <Alert severity="success">{t("auth.emailVerified")}</Alert>
               <Button variant="contained" component={Link} to="/">
-                Về trang chủ
+                {t("auth.backHome")}
               </Button>
             </>
           ) : done ? (
             <Button component={Link} to="/login" variant="contained">
-              Đăng nhập để tiếp tục
+              {t("auth.loginTitle")}
             </Button>
           ) : (
             <>
@@ -161,7 +164,7 @@ export function VerifyEmailPage() {
                     disabled={pending}
                   />
                   <Button variant="outlined" type="submit" disabled={pending}>
-                    Gửi lại email xác thực
+                    {isEn ? "Resend verification email" : "Gửi lại email xác thực"}
                   </Button>
                 </Stack>
               </Box>
@@ -192,11 +195,11 @@ export function VerifyEmailPage() {
           )}
           {session ? (
             <Button disabled={pending} onClick={() => void logout()}>
-              Đăng xuất
+              {t("nav.logout")}
             </Button>
           ) : (
             <Button component={Link} to="/login">
-              Về trang đăng nhập
+              {t("auth.backLogin")}
             </Button>
           )}
         </Stack>
@@ -206,6 +209,7 @@ export function VerifyEmailPage() {
 }
 
 export function ForgotPasswordPage() {
+  const { t } = usePreferences()
   const [notice, setNotice] = useState("")
   const [error, setError] = useState("")
   const {
@@ -238,10 +242,10 @@ export function ForgotPasswordPage() {
         <Stack spacing={3}>
           <Box>
             <Typography variant="h5" component="h1">
-              Quên mật khẩu?
+              {t("auth.forgotTitle")}
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Nhập email để nhận hướng dẫn đặt lại mật khẩu.
+              {t("auth.forgotSubtitle")}
             </Typography>
           </Box>
           {error && (
@@ -251,7 +255,7 @@ export function ForgotPasswordPage() {
           )}
           {notice && <Alert severity="success">{notice}</Alert>}
           <TextField
-            label="Email"
+            label={t("auth.email")}
             type="email"
             autoComplete="email"
             required
@@ -261,10 +265,10 @@ export function ForgotPasswordPage() {
             disabled={isSubmitting}
           />
           <Button type="submit" variant="contained" disabled={isSubmitting}>
-            {isSubmitting ? "Đang gửi…" : "Gửi hướng dẫn"}
+            {isSubmitting ? t("common.processing") : t("auth.sendGuide")}
           </Button>
           <Button component={Link} to="/login">
-            Về trang đăng nhập
+            {t("auth.backLogin")}
           </Button>
         </Stack>
       </Box>
@@ -399,6 +403,8 @@ const changeSchema = z
 
 export default function ChangePasswordPage() {
   const { logout, notify } = useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const navigate = useNavigate()
   const [error, setError] = useState("")
   const {
@@ -419,10 +425,10 @@ export default function ChangePasswordPage() {
       <Box className="page-heading">
         <Box>
           <Typography variant="h4" component="h1">
-            Đổi mật khẩu
+            {t("nav.changePassword")}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Cập nhật mật khẩu đăng nhập cho tài khoản của bạn.
+            {t("auth.changePasswordSubtitle")}
           </Typography>
         </Box>
       </Box>
@@ -437,7 +443,12 @@ export default function ChangePasswordPage() {
             await api.changePassword({ currentPassword, newPassword })
             reset()
             await logout()
-            notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.", "info")
+            notify(
+              isEn
+                ? "Password updated. Please sign in again."
+                : "Đã đổi mật khẩu. Vui lòng đăng nhập lại.",
+              "info",
+            )
             navigate("/login", { replace: true })
           } catch (error) {
             setError(message(error))
@@ -446,8 +457,9 @@ export default function ChangePasswordPage() {
       >
         <Stack spacing={3}>
           <Alert severity="info">
-            Sau khi đổi mật khẩu, các phiên đăng nhập sẽ kết thúc. Bạn cần đăng
-            nhập lại.
+            {isEn
+              ? "After changing your password, all active sessions will end and you will need to sign in again."
+              : "Sau khi đổi mật khẩu, các phiên đăng nhập sẽ kết thúc. Bạn cần đăng nhập lại."}
           </Alert>
           {error && (
             <Alert severity="error" role="alert">
@@ -455,7 +467,7 @@ export default function ChangePasswordPage() {
             </Alert>
           )}
           <TextField
-            label="Mật khẩu hiện tại"
+            label={isEn ? "Current password" : "Mật khẩu hiện tại"}
             type="password"
             autoComplete="current-password"
             required
@@ -465,20 +477,17 @@ export default function ChangePasswordPage() {
             disabled={isSubmitting}
           />
           <TextField
-            label="Mật khẩu mới"
+            label={isEn ? "New password" : "Mật khẩu mới"}
             type="password"
             autoComplete="new-password"
             required
             {...register("newPassword")}
             error={!!errors.newPassword}
-            helperText={
-              errors.newPassword?.message ??
-              "Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt."
-            }
+            helperText={errors.newPassword?.message ?? t("auth.passwordHint")}
             disabled={isSubmitting}
           />
           <TextField
-            label="Nhập lại mật khẩu mới"
+            label={isEn ? "Confirm new password" : "Nhập lại mật khẩu mới"}
             type="password"
             autoComplete="new-password"
             required
@@ -489,10 +498,10 @@ export default function ChangePasswordPage() {
           />
           <Box sx={{ display: "flex", gap: 2 }}>
             <Button component={Link} to="/profile" disabled={isSubmitting}>
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button variant="contained" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Đang cập nhật…" : "Đổi mật khẩu"}
+              {isSubmitting ? t("common.saving") : t("nav.changePassword")}
             </Button>
           </Box>
         </Stack>

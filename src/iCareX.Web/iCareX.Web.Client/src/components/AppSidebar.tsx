@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import {
-  Avatar,
   Box,
   Button,
   Collapse,
@@ -81,7 +80,7 @@ export default function AppSidebar({
   onToggle?: () => void
   onClose?: () => void
 }) {
-  const { can, session } = useGarage()
+  const { can } = useGarage()
   const { t, themeMode } = usePreferences()
   const invitations = useInvitationInbox()
   const location = useLocation()
@@ -221,28 +220,8 @@ export default function AppSidebar({
           </Box>
         ))}
       </Box>
-      <Box className="sidebar-bottom" component="nav" aria-label="Hệ thống">
+      <Box className="sidebar-bottom" component="nav" aria-label="System">
         {systemNavigation.map((item) => renderItem(item))}
-        <Tooltip
-          title={
-            rail ? `${session?.name} · ${session?.email ?? t("common.account")}` : ""
-          }
-          placement="right"
-        >
-          <Box className="sidebar-workspace">
-            <Avatar src={session?.avatarUrl ?? undefined}>
-              {session?.name.slice(0, 1)}
-            </Avatar>
-            <Box className="workspace-label">
-              <Typography variant="body2" fontWeight={600} noWrap>
-                {session?.name}
-              </Typography>
-              <Typography variant="caption" noWrap>
-                {session?.email ?? t("common.account")}
-              </Typography>
-            </Box>
-          </Box>
-        </Tooltip>
       </Box>
       <Menu
         id={submenuId}

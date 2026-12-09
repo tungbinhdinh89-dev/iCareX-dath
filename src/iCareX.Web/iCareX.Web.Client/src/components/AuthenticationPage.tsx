@@ -144,7 +144,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           color="text.secondary"
           className="auth-page-footer"
         >
-          © {new Date().getFullYear()} iCareX · {t("auth.pageFooter")}
+          © {new Date().getFullYear()} Nguyễn Thanh Tùng · iCareX · {t("auth.pageFooter")}
         </Typography>
       </Box>
     </Box>

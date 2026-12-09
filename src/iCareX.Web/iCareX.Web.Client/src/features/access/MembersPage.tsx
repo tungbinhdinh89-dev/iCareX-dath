@@ -61,6 +61,8 @@ function EditMember({
 }) {
   const [error, setError] = useState("")
   const { notify, can } = useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const {
     register,
     handleSubmit,
@@ -101,7 +103,7 @@ function EditMember({
         })}
       >
         <DialogTitle id="member-role-title">
-          Đổi vai trò của {member.name}
+          {isEn ? `Change role for ${member.name}` : `Đổi vai trò của ${member.name}`}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ pt: 1 }}>
@@ -112,7 +114,7 @@ function EditMember({
             )}
             <TextField
               select
-              label="Vai trò"
+              label={isEn ? "Role" : "Vai trò"}
               defaultValue={member.role}
               {...register("role")}
               error={!!errors.role}
@@ -121,21 +123,23 @@ function EditMember({
             >
               {editableRoles.map((role) => (
                 <MenuItem key={role} value={role}>
-                  {roleLabels[role]}
+                  {t(`role.${role}`)}
                 </MenuItem>
               ))}
             </TextField>
             <Typography variant="body2" color="text.secondary">
-              Vai trò được áp dụng riêng cho phương tiện này.
+              {isEn
+                ? "Roles apply only to this vehicle."
+                : "Vai trò được áp dụng riêng cho phương tiện này."}
             </Typography>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button disabled={isSubmitting} onClick={onClose}>
-            Hủy
+            {t("common.cancel")}
           </Button>
           <Button variant="contained" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Đang lưu…" : "Lưu vai trò"}
+            {isSubmitting ? t("common.saving") : isEn ? "Save role" : "Lưu vai trò"}
           </Button>
         </DialogActions>
       </Box>
@@ -145,7 +149,8 @@ function EditMember({
 
 function InvitationsSection({ vehicleId }: { vehicleId: string }) {
   const { session, notify, can } = useGarage()
-  const { locale } = usePreferences()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const client = useQueryClient()
   const [error, setError] = useState("")
   const [now, setNow] = useState(Date.now())
@@ -195,12 +200,12 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
       <Stack spacing={3}>
         <Box>
           <Typography variant="h6" component="h2">
-            Mời thành viên mới
+            {t("members.inviteTitle")}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Lời mời được gửi qua email. Người nhận cần đăng nhập bằng đúng email
-            đã được mời. Một email có thể nhận lời mời cho nhiều xe với vai trò
-            khác nhau; mỗi lời mời chỉ áp dụng cho xe này.
+            {isEn
+              ? "Invitations are sent by email. Recipients must sign in with the invited email address. Each invitation applies to this vehicle only."
+              : "Lời mời được gửi qua email. Người nhận cần đăng nhập bằng đúng email đã được mời. Một email có thể nhận lời mời cho nhiều xe với vai trò khác nhau; mỗi lời mời chỉ áp dụng cho xe này."}
           </Typography>
         </Box>
         {error && (
@@ -230,7 +235,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
             alignItems={{ sm: "flex-start" }}
           >
             <TextField
-              label="Email người nhận"
+              label={isEn ? "Recipient email" : "Email người nhận"}
               type="email"
               fullWidth
               required
@@ -241,7 +246,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
             />
             <TextField
               select
-              label="Vai trò"
+              label={isEn ? "Role" : "Vai trò"}
               defaultValue="Viewer"
               {...register("role")}
               error={!!errors.role}
@@ -251,7 +256,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
             >
               {editableRoles.map((role) => (
                 <MenuItem key={role} value={role}>
-                  {roleLabels[role]}
+                  {t(`role.${role}`)}
                 </MenuItem>
               ))}
             </TextField>
@@ -261,14 +266,14 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
               disabled={isSubmitting}
               sx={{ flexShrink: 0 }}
             >
-              {isSubmitting ? "Đang gửi…" : "Gửi lời mời"}
+              {isSubmitting ? t("common.processing") : isEn ? "Send invite" : "Gửi lời mời"}
             </Button>
           </Stack>
         </Box>
         <Typography variant="body2" color="text.secondary">
-          Muốn đổi vai trò khi đang chờ: thu hồi lời mời cũ rồi tạo lời mời mới.
-          Người đã là thành viên cần được đổi vai trò ở danh sách thành viên.
-          Gửi lại không gia hạn lời mời và cần chờ ít nhất 60 giây giữa các lần gửi.
+          {isEn
+            ? "To change a pending invite role, revoke it and send a new one. Resending waits 60 seconds between attempts."
+            : "Muốn đổi vai trò khi đang chờ: thu hồi lời mời cũ rồi tạo lời mời mới. Người đã là thành viên cần được đổi vai trò ở danh sách thành viên. Gửi lại không gia hạn lời mời và cần chờ ít nhất 60 giây giữa các lần gửi."}
         </Typography>
         {query.isPending ? (
           <CircularProgress size={24} aria-label="Đang tải lời mời" />
@@ -282,7 +287,9 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
             Không thể tải danh sách lời mời.
           </Alert>
         ) : !query.data?.length ? (
-          <Typography color="text.secondary">Chưa có lời mời nào.</Typography>
+          <Typography color="text.secondary">
+            {isEn ? "No invitations yet." : "Chưa có lời mời nào."}
+          </Typography>
         ) : (
           <Stack spacing={2}>
             {query.data.map((invite) => (
@@ -292,13 +299,13 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
                     {invite.invitedEmail}
                   </Typography>
                   <Typography variant="body2">
-                    {roleLabels[invite.role] ?? invite.role}
+                    {t(`role.${invite.role}` as Parameters<typeof t>[0]) || roleLabels[invite.role] || invite.role}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {statusLabels[invite.status] ?? invite.status} ·{" "}
-                    {locale === "en" ? "Expires" : "Hết hạn"}{" "}
+                    {isEn ? invite.status : (statusLabels[invite.status] ?? invite.status)} ·{" "}
+                    {isEn ? "Expires" : "Hết hạn"}{" "}
                     {new Date(invite.expiresAtUtc).toLocaleDateString(
-                      locale === "en" ? "en-US" : "vi-VN",
+                      isEn ? "en-US" : "vi-VN",
                     )}
                   </Typography>
                 </Box>
@@ -308,7 +315,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
                     disabled={resend.isPending || revoke.isPending || !canResendInvitation(invite, now)}
                     onClick={() => resend.mutate({ id: invite.id, version: invite.version })}
                   >
-                    Gửi lại email
+                    {isEn ? "Resend email" : "Gửi lại email"}
                   </Button>
                   <Button
                     color="error"
@@ -317,7 +324,7 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
                       revoke.mutate({ id: invite.id, version: invite.version })
                     }
                   >
-                    Thu hồi lời mời
+                    {isEn ? "Revoke invite" : "Thu hồi lời mời"}
                   </Button>
                   </Stack>
                 )}
@@ -333,7 +340,8 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
 export default function MembersPage() {
   const { id = "" } = useParams()
   const { session, data, can, notify, refreshPermissions } = useGarage()
-  const { locale } = usePreferences()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
   const [editing, setEditing] = useState<VehicleMemberResponse | null>(null)
   const [removing, setRemoving] = useState<VehicleMemberResponse | null>(null)
   const [error, setError] = useState("")
@@ -365,10 +373,10 @@ export default function MembersPage() {
         <Box className="page-heading">
           <Box>
             <Button component={Link} to={`/vehicles/${id}`} sx={{ mb: 1 }}>
-              Về hồ sơ xe
+              {t("members.backToVehicle")}
             </Button>
             <Typography variant="h4" component="h1">
-              Thành viên phương tiện
+              {t("members.title")}
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
               {vehicle?.name} · {vehicle?.plate}
@@ -379,10 +387,12 @@ export default function MembersPage() {
           <Stack spacing={3}>
             <Box>
               <Typography variant="h6" component="h2">
-                Danh sách thành viên
+                {t("members.listTitle")}
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Chỉ chủ sở hữu được thay đổi vai trò và thu hồi quyền truy cập.
+                {isEn
+                  ? "Only the owner can change member roles or revoke access."
+                  : "Chỉ chủ sở hữu được thay đổi vai trò và thu hồi quyền truy cập."}
               </Typography>
             </Box>
             {error && (
@@ -426,7 +436,7 @@ export default function MembersPage() {
                       }}
                     >
                       <Chip
-                        label={roleLabels[member.role] ?? member.role}
+                        label={t(`role.${member.role}` as Parameters<typeof t>[0]) || roleLabels[member.role] || member.role}
                         variant="outlined"
                       />
                       {member.role !== "Owner" &&
@@ -435,7 +445,7 @@ export default function MembersPage() {
                             size="small"
                             onClick={() => setEditing(member)}
                           >
-                            Đổi vai trò
+                            {t("members.changeRole")}
                           </Button>
                         )}
                       {member.role !== "Owner" &&
@@ -448,7 +458,7 @@ export default function MembersPage() {
                               setRemoving(member)
                             }}
                           >
-                            Thu hồi
+                            {t("members.revoke")}
                           </Button>
                         )}
                     </Box>

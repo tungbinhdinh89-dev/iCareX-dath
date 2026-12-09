@@ -192,8 +192,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
   gap: 8px;
 }
 .sidebar-brand.MuiButton-root { padding: 0; min-width: 0; }
-.sidebar-logo { width: 112px; height: 30px; display: block; }
-.sidebar-symbol { display: none; width: 32px; height: 32px; }
+.sidebar-logo { width: 112px; height: 30px; display: block; border-radius: 6px; }
+.sidebar-symbol { display: none; width: 32px; height: 32px; border-radius: 6px; }
 .sidebar-toggle.MuiIconButton-root {
   width: 30px;
   height: 30px;

@@ -32,14 +32,23 @@ export default function PlanSummary({
         <MaintenanceStatusChip status={state.status} />
       </Box>
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", my: 1 }}>
-        {plan.isPaused && <Chip size="small" label="Đang tạm dừng" />}
-        {e.isArchived && <Chip size="small" label="Xe đã lưu trữ" />}
+        {plan.isPaused && <Chip size="small" label={t("status.paused")} />}
+        {e.isArchived && (
+          <Chip
+            size="small"
+            label={locale === "en" ? "Vehicle archived" : "Xe đã lưu trữ"}
+          />
+        )}
         {e.isOdoStale && (
           <Chip
             size="small"
             color="warning"
             variant="outlined"
-            label="ODO cũ hoặc thiếu ngày đo"
+            label={
+              locale === "en"
+                ? "Stale or undated ODO"
+                : "ODO cũ hoặc thiếu ngày đo"
+            }
           />
         )}
       </Box>

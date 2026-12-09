@@ -284,7 +284,7 @@ export default function Layout() {
             <Outlet />
           )}
           <Box component="footer" className="footer">
-            <Box>© {new Date().getFullYear()} iCareX</Box>
+            <Box>© {new Date().getFullYear()} Nguyễn Thanh Tùng · iCareX</Box>
             <Box>{t("common.footerTagline")}</Box>
           </Box>
         </Box>
