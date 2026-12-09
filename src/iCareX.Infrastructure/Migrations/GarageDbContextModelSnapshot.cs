@@ -289,6 +289,9 @@ namespace iCareX.Infrastructure.Migrations
                         .HasPrecision(20, 6)
                         .HasColumnType("numeric(20,6)");
 
+                    b.Property<Guid?>("ReceiptRevision")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -445,6 +448,9 @@ namespace iCareX.Infrastructure.Migrations
                     b.Property<Guid?>("PlanId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ReceiptRevision")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -592,6 +598,51 @@ namespace iCareX.Infrastructure.Migrations
                     b.ToTable("odometer_readings", null, t =>
                         {
                             t.HasCheckConstraint("ck_odometer_reading_odo", "\"Odo\" BETWEEN 0 AND 9999999999.99");
+                        });
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.RecordReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("FuelEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("ImageData")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid?>("MaintenanceRecordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UploadedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FuelEntryId")
+                        .IsUnique();
+
+                    b.HasIndex("MaintenanceRecordId")
+                        .IsUnique();
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("VehicleId");
+
+                    b.ToTable("record_receipts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_record_receipt_owner", "(\"FuelEntryId\" IS NOT NULL AND \"MaintenanceRecordId\" IS NULL) OR (\"FuelEntryId\" IS NULL AND \"MaintenanceRecordId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_record_receipt_size", "octet_length(\"ImageData\") BETWEEN 1 AND 2097152");
                         });
                 });
 
@@ -1517,6 +1568,31 @@ namespace iCareX.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("AccountId", "VehicleId")
                         .HasPrincipalKey("AccountId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.RecordReceipt", b =>
+                {
+                    b.HasOne("iCareX.Domain.Entities.FuelEntry", null)
+                        .WithOne()
+                        .HasForeignKey("iCareX.Domain.Entities.RecordReceipt", "FuelEntryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("iCareX.Domain.Entities.MaintenanceRecord", null)
+                        .WithOne()
+                        .HasForeignKey("iCareX.Domain.Entities.RecordReceipt", "MaintenanceRecordId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("iCareX.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iCareX.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

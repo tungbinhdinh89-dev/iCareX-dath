@@ -36,6 +36,7 @@ export type FuelResponse = {
   liters: number
   note: string
   version: number
+  receiptUrl?: string | null
 }
 
 export type ServiceResponse = {
@@ -47,5 +48,11 @@ export type ServiceResponse = {
   cost: number
   note: string
   items: Array<ServiceItemRequest>
+  version: number
+  receiptUrl?: string | null
+}
+
+export type ReceiptResponse = {
+  receiptUrl?: string | null
   version: number
 }

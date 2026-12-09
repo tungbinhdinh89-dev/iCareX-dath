@@ -431,6 +431,21 @@ export const api = {
     if (entry.kind === 'odo') throw new Error('Loại bản ghi không hợp lệ.')
     await apiRequest<void>(`/vehicles/${entry.vehicleId}/${entry.kind === 'fuel' ? 'fuel' : 'service'}-records/${entry.id}?version=${entry.version ?? 0}`, { method: 'DELETE' })
   },
+  async uploadReceipt(vehicleId: string, kind: 'fuel' | 'service', id: string, file: File, version: number) {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('version', String(version))
+    return apiRequest<import('@shared/record-contracts').ReceiptResponse>(
+      `/vehicles/${vehicleId}/${kind === 'fuel' ? 'fuel' : 'service'}-records/${id}/receipt`,
+      { method: 'POST', body },
+    )
+  },
+  async deleteReceipt(vehicleId: string, kind: 'fuel' | 'service', id: string, version: number) {
+    return apiRequest<import('@shared/record-contracts').ReceiptResponse>(
+      `/vehicles/${vehicleId}/${kind === 'fuel' ? 'fuel' : 'service'}-records/${id}/receipt?version=${version}`,
+      { method: 'DELETE' },
+    )
+  },
   async get(account: Account | null, signal?: AbortSignal, permissions?: CurrentUserPermissionsResponse): Promise<Garage> {
     if (!account)
       return {

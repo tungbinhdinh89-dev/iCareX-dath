@@ -1,5 +1,7 @@
 import PlanSummary from "@/components/PlanSummary"
+import ReceiptViewerDialog from "@/components/ReceiptViewerDialog"
 import MoreVertRounded from "@mui/icons-material/MoreVertRounded"
+import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined"
 import DirectionsCarOutlined from "@mui/icons-material/DirectionsCarOutlined"
 import { fuelTypeLabels, vehicleRoleLabels, vehicleMaintenanceSummary } from "@/lib/models/vehiclePresentation"
 import { useMemo, useState } from "react"
@@ -276,7 +278,12 @@ export function HistoryTable({
   editable?: boolean
 }) {
   const { data, open, canManageOdo, can } = useGarage()
-  const { t, fmtDate, fmtDistance, fmtVolume, fmtMoney, entryTitleLabel } = usePreferences()
+  const { t, locale, fmtDate, fmtDistance, fmtVolume, fmtMoney, entryTitleLabel } = usePreferences()
+  const [viewingReceipt, setViewingReceipt] = useState<{
+    url: string
+    title: string
+    subtitle: string
+  } | null>(null)
   const kindText = (kind: Entry["kind"]) =>
     kind === "fuel" ? t("kind.fuel") : kind === "service" ? t("kind.service") : t("kind.odo")
   const canChange = (entry: Entry, action: "update" | "delete" = "update") => entry.kind === 'odo' ? canManageOdo(entry.vehicleId)
@@ -361,7 +368,27 @@ export function HistoryTable({
                     align="right"
                     sx={{ fontWeight: 600, whiteSpace: "nowrap" }}
                   >
-                    {entry.kind === "odo" ? "—" : fmtMoney(entry.cost)}
+                    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                      {entry.receiptUrl && (
+                        <Tooltip title={locale === "en" ? "View receipt" : "Xem hóa đơn"}>
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            aria-label={locale === "en" ? "View receipt" : "Xem hóa đơn"}
+                            onClick={() =>
+                              setViewingReceipt({
+                                url: entry.receiptUrl!,
+                                title: entryTitleLabel(entry.kind, entry.title),
+                                subtitle: `${vehicle?.name ?? ""} · ${fmtDate(entry.date)} · ${fmtMoney(entry.cost)}`,
+                              })
+                            }
+                          >
+                            <ReceiptLongOutlined sx={{ fontSize: 17 }} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      <span>{entry.kind === "odo" ? "—" : fmtMoney(entry.cost)}</span>
+                    </Box>
                   </TableCell>
                   {hasActions && (
                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
@@ -442,41 +469,66 @@ export function HistoryTable({
                   {entry.kind === "odo" ? "—" : fmtMoney(entry.cost)}
                 </Typography>
               </Box>
-              {editable &&
-                (canChange(entry) || canChange(entry, "delete")) && (
+              {(entry.receiptUrl ||
+                (editable && (canChange(entry) || canChange(entry, "delete")))) && (
                   <Box className="activity-card-actions">
-                    <Button
-                      size="small"
-                      startIcon={<EditOutlined />}
-                      onClick={() =>
-                        open({ type: "entry", kind: entry.kind, entry })
-                      }
-                      disabled={!canChange(entry)} aria-label={`${t("common.edit")} ${entry.title}`}
-                    >
-                      {t("common.edit")}
-                    </Button>
-                    <Button
-                      size="small"
-                      color="error"
-                      startIcon={<DeleteOutline />}
-                      onClick={() =>
-                        open({
-                          type: "delete",
-                          entity: "entry",
-                          id: entry.id,
-                          title: entry.title,
-                        })
-                      }
-                      disabled={!canChange(entry, "delete")} aria-label={`${t("common.delete")} ${entry.title}`}
-                    >
-                      {t("common.delete")}
-                    </Button>
+                    {entry.receiptUrl && (
+                      <Button
+                        size="small"
+                        startIcon={<ReceiptLongOutlined />}
+                        onClick={() =>
+                          setViewingReceipt({
+                            url: entry.receiptUrl!,
+                            title: entryTitleLabel(entry.kind, entry.title),
+                            subtitle: `${vehicle?.name ?? ""} · ${fmtDate(entry.date)} · ${fmtMoney(entry.cost)}`,
+                          })
+                        }
+                      >
+                        {locale === "en" ? "Receipt" : "Hóa đơn"}
+                      </Button>
+                    )}
+                    {editable && (canChange(entry) || canChange(entry, "delete")) && (
+                      <>
+                        <Button
+                          size="small"
+                          startIcon={<EditOutlined />}
+                          onClick={() =>
+                            open({ type: "entry", kind: entry.kind, entry })
+                          }
+                          disabled={!canChange(entry)} aria-label={`${t("common.edit")} ${entry.title}`}
+                        >
+                          {t("common.edit")}
+                        </Button>
+                        <Button
+                          size="small"
+                          color="error"
+                          startIcon={<DeleteOutline />}
+                          onClick={() =>
+                            open({
+                              type: "delete",
+                              entity: "entry",
+                              id: entry.id,
+                              title: entry.title,
+                            })
+                          }
+                          disabled={!canChange(entry, "delete")} aria-label={`${t("common.delete")} ${entry.title}`}
+                        >
+                          {t("common.delete")}
+                        </Button>
+                      </>
+                    )}
                   </Box>
                 )}
             </Box>
           )
         })}
       </Box>
+      <ReceiptViewerDialog
+        url={viewingReceipt?.url ?? null}
+        title={viewingReceipt?.title ?? ""}
+        subtitle={viewingReceipt?.subtitle}
+        onClose={() => setViewingReceipt(null)}
+      />
     </Box>
   )
 }

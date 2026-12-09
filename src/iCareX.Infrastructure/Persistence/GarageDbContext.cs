@@ -16,6 +16,7 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
     public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
     public DbSet<FuelEntry> FuelEntries => Set<FuelEntry>();
     public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
+    public DbSet<RecordReceipt> RecordReceipts => Set<RecordReceipt>();
     public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
     public DbSet<VehicleMember> VehicleMembers => Set<VehicleMember>();
     public DbSet<VehicleInvitation> VehicleInvitations => Set<VehicleInvitation>();
@@ -172,6 +173,23 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
             e.Property(x => x.Title).HasMaxLength(100);
             e.HasOne<MaintenanceRecord>().WithMany(x => x.Items).HasForeignKey(x => x.MaintenanceRecordId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<MaintenancePlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<RecordReceipt>(e =>
+        {
+            e.ToTable("record_receipts", t =>
+            {
+                t.HasCheckConstraint("ck_record_receipt_owner",
+                    "(\"FuelEntryId\" IS NOT NULL AND \"MaintenanceRecordId\" IS NULL) OR (\"FuelEntryId\" IS NULL AND \"MaintenanceRecordId\" IS NOT NULL)");
+                t.HasCheckConstraint("ck_record_receipt_size",
+                    "octet_length(\"ImageData\") BETWEEN 1 AND 2097152");
+            });
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.FuelEntryId).IsUnique();
+            e.HasIndex(x => x.MaintenanceRecordId).IsUnique();
+            e.HasOne<FuelEntry>().WithOne().HasForeignKey<RecordReceipt>(x => x.FuelEntryId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<MaintenanceRecord>().WithOne().HasForeignKey<RecordReceipt>(x => x.MaintenanceRecordId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<VehicleMember>(e =>
         {

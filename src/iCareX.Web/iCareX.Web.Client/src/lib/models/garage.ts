@@ -44,6 +44,7 @@ export type Entry = {
   note: string
   planId?: string
   version?: number
+  receiptUrl?: string | null
 }
 export type Plan = PlanResponse & { evaluation: PlanEvaluationResponse }
 export type Garage = {
