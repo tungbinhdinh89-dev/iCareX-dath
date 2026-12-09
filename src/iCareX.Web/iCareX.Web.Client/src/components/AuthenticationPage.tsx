@@ -30,7 +30,7 @@ function SessionStatus() {
           <>
             <CircularProgress size={28} />
             <Typography color="text.secondary">
-              Đang mở không gian của bạn…
+              Đang kiểm tra đăng nhập…
             </Typography>
           </>
         )}
@@ -107,22 +107,22 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </Box>
         <Box className="auth-story-copy">
           <Typography className="auth-eyebrow">
-            CHĂM XE · AN TÂM MỖI NGÀY
+            QUẢN LÝ PHƯƠNG TIỆN
           </Typography>
           <Typography component="h1" className="auth-story-title">
-            Mỗi hành trình,
+            Quản lý xe của bạn
             <br />
-            thêm một an tâm.
+            dễ dàng hơn.
           </Typography>
           <Typography className="auth-story-description">
-            Một không gian riêng để theo dõi phương tiện, số km và những lần
-            chăm sóc xe của bạn.
+            Ghi lại số km, chi phí xăng dầu, lịch bảo dưỡng và chia sẻ quyền
+            theo dõi xe với gia đình.
           </Typography>
           <Box className="auth-benefits">
             {[
-              "Phương tiện luôn trong tầm tay",
-              "Theo dõi số km theo thời gian",
-              "Lưu giữ hành trình chăm xe",
+              "Lưu đầy đủ thông tin từng xe",
+              "Ghi ODO, nhiên liệu và chi phí sửa chữa",
+              "Nhắc lịch bảo dưỡng đúng hạn",
             ].map((label) => (
               <Box key={label}>
                 <CheckCircleOutline fontSize="small" />
@@ -134,7 +134,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <Box className="auth-story-footer">
           <ShieldOutlined fontSize="small" />
           <Typography variant="caption">
-            Chăm xe hôm nay. An tâm ngày mai.
+            Dữ liệu được lưu theo tài khoản của bạn.
           </Typography>
         </Box>
       </Box>
@@ -145,7 +145,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           color="text.secondary"
           className="auth-page-footer"
         >
-          © {new Date().getFullYear()} iCareX · Không gian chăm xe cá nhân
+          © {new Date().getFullYear()} iCareX · Quản lý và theo dõi phương tiện
         </Typography>
       </Box>
     </Box>

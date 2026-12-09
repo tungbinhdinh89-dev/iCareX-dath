@@ -68,7 +68,7 @@ export default function NotificationCenter() {
         <Box className="notification-heading">
           <Typography variant="h6">Thông báo</Typography>
           <Typography variant="body2" color="text.secondary">
-            Các việc cần chú ý trong garage của bạn.
+            Nhắc lịch bảo dưỡng và lời mời chia sẻ xe.
           </Typography>
         </Box>
         <Divider />

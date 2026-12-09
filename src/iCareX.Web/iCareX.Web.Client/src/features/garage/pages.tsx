@@ -392,7 +392,7 @@ export function Vehicles() {
     <Box className="route-fade">
       <Heading
         title="Phương tiện của tôi"
-        subtitle="Mỗi chiếc xe, một người bạn đồng hành."
+        subtitle="Danh sách xe bạn sở hữu và xe được chia sẻ."
       >
         <Button
           variant="contained"
@@ -404,12 +404,12 @@ export function Vehicles() {
       </Heading>
       <Box className="collection-summary panel">
         <Box>
-          <Typography className="section-kicker">GARAGE CÁ NHÂN</Typography>
+          <Typography className="section-kicker">DANH SÁCH XE</Typography>
           <Typography variant="h6" component="h2">
-            Những người bạn đồng hành
+            Tất cả phương tiện
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Hồ sơ xe, số km và lịch chăm sóc trong cùng một không gian.
+            Quản lý thông tin xe, cập nhật số km và theo dõi lịch bảo dưỡng.
           </Typography>
         </Box>
         <Box className="collection-count">
@@ -479,7 +479,7 @@ export function Vehicles() {
             description={
               data.vehicles.length
                 ? "Thử từ khóa hoặc loại phương tiện khác."
-                : "Thêm xe đầu tiên và bắt đầu hành trình chăm sóc."
+                : "Thêm chiếc xe đầu tiên để bắt đầu theo dõi ODO và bảo dưỡng."
             }
             action={
               <Button
@@ -818,10 +818,10 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
         }
         subtitle={
           kind === "fuel"
-            ? "Theo dõi từng lần đổ nhiên liệu, nắm rõ chi phí sử dụng."
+            ? "Ghi lại các lần đổ xăng, dầu và theo dõi chi phí nhiên liệu."
             : kind === "service"
-              ? "Lưu giữ mọi dịch vụ, chăm sóc xe đúng cách."
-              : "Toàn bộ hành trình chăm sóc xe, được sắp xếp rõ ràng."
+              ? "Ghi chép các lần bảo dưỡng, thay thế phụ tùng và sửa chữa."
+              : "Tổng hợp toàn bộ lịch sử ODO, nhiên liệu và bảo dưỡng."
         }
       >
         {!kind && <AddRecordButton />}
@@ -887,7 +887,7 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
                 ? "Các lần tiếp nhiên liệu"
                 : kind === "service"
                   ? "Nhật ký dịch vụ"
-                  : "Nhật ký chăm sóc xe"}
+                  : "Toàn bộ bản ghi"}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Tra cứu và quản lý từng ghi nhận theo phương tiện.
@@ -1040,7 +1040,7 @@ export function Reports() {
     <Box className="route-fade">
       <Heading
         title="Báo cáo & thống kê"
-        subtitle="Bức tranh chi phí rõ ràng cho những quyết định thông minh hơn."
+        subtitle="Tổng hợp chi phí nhiên liệu, bảo dưỡng và quãng đường theo thời gian."
       >
         <Button
           variant="outlined"
@@ -1239,11 +1239,11 @@ export function Profile() {
       <Box className="route-fade">
         <Heading
           title="Hồ sơ cá nhân"
-          subtitle="Không gian dành riêng cho bạn và những hành trình."
+          subtitle="Quản lý thông tin tài khoản của bạn."
         />
         <Box className="panel account-guest">
           <Empty
-            title="Hồ sơ của riêng bạn"
+            title="Chưa đăng nhập"
             description="Đăng nhập để quản lý hồ sơ và dữ liệu cá nhân."
             action={
               <Button
@@ -1261,7 +1261,7 @@ export function Profile() {
     <Box className="route-fade">
       <Heading
         title="Hồ sơ cá nhân"
-        subtitle="Thông tin tài khoản và không gian chăm sóc xe của bạn."
+        subtitle="Cập nhật tên hiển thị, số điện thoại và bảo mật tài khoản."
       />
       <Box className="settings-layout">
         <Box className="settings-aside">
@@ -1283,10 +1283,10 @@ export function Profile() {
               <ShieldOutlined />
             </Box>
             <Typography variant="subtitle1" sx={{ mt: 2 }}>
-              Không gian của riêng bạn
+              Thông tin tài khoản
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Kiểm tra thông tin liên hệ để hồ sơ chăm sóc xe luôn đầy đủ.
+              Cập nhật đầy đủ thông tin liên hệ và xem hướng dẫn khi cần.
             </Typography>
             <Button
               onClick={() => open({ type: "help" })}
@@ -1386,7 +1386,7 @@ export function Settings() {
     <Box className="route-fade">
       <Heading
         title="Cài đặt"
-        subtitle="Điều chỉnh iCareX theo cách bạn chăm sóc xe."
+        subtitle="Tùy chỉnh ngưỡng nhắc bảo dưỡng và định dạng hiển thị."
       />
       <Box className="settings-layout">
         <Box className="settings-stack">
@@ -1422,12 +1422,13 @@ export function Settings() {
                   Nhắc bảo dưỡng
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Chủ động trước mỗi kỳ chăm sóc
+                  Nhắc trước khi đến hạn bảo dưỡng
                 </Typography>
               </Box>
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Chủ động nhắc trước khi đến hạn, theo điều kiện nào đến trước.
+              Hệ thống sẽ nhắc khi sắp đến ngày hoặc số km bảo dưỡng, tùy mốc
+              nào tới trước.
             </Typography>
             <FormControlLabel
               sx={{ my: 2 }}

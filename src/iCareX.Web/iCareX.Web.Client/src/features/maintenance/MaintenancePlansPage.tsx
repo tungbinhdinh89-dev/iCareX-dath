@@ -61,7 +61,7 @@ export default function MaintenancePlansPage({
             {reminders ? "Theo dõi hạn bảo dưỡng" : "Kế hoạch bảo dưỡng"}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Theo dõi mốc ban đầu, chu kỳ và các hạng mục cần chăm sóc.
+            Theo dõi chu kỳ và tình trạng các hạng mục bảo dưỡng của xe.
           </Typography>
         </Box>
         {canCreate && (

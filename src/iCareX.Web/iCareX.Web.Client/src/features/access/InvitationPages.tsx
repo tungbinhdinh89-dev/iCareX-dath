@@ -186,7 +186,7 @@ export default function InvitationPage() {
         <Stack spacing={3}>
           <Box>
             <Typography variant="h5" component="h1">
-              Cùng chăm sóc một hành trình
+              Lời mời chia sẻ phương tiện
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
               Kiểm tra phương tiện và vai trò trước khi phản hồi lời mời.

@@ -17,13 +17,13 @@ export default function SharingPage() {
       <Box className="page-heading">
         <Box>
           <Typography className="section-kicker">
-            ĐỒNG HÀNH CÙNG NHAU
+            CHIA SẺ QUYỀN TRUY CẬP
           </Typography>
           <Typography variant="h4" component="h1">
             Chia sẻ phương tiện
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Lời mời, thành viên và quyền truy cập — trong cùng một không gian.
+            Quản lý lời mời nhận được và phân quyền cho từng xe.
           </Typography>
         </Box>
       </Box>
