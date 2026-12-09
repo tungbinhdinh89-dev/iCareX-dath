@@ -23,6 +23,7 @@ import {
   type PlanFormFields,
 } from "@/lib/models/maintenance"
 import { useGarage, type ModalState } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 import type { PlanResponse } from "@shared/maintenance-contracts"
 export default function PlanForm({
   modal,
@@ -32,6 +33,18 @@ export default function PlanForm({
   onPendingChange: (value: boolean) => void
 }) {
   const { session, data, can, setModal, notify, refetch } = useGarage()
+  const {
+    t,
+    locale,
+    unitSystem,
+    distValue,
+    toStorageDist,
+    distUnit,
+    kmValue,
+    toStorageKm,
+    fmtNumber,
+    localizeText,
+  } = usePreferences()
   const client = useQueryClient()
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -70,6 +83,20 @@ export default function PlanForm({
     retry: false,
     refetchOnWindowFocus: false,
   })
+  const toDisplayDefaults = (plan?: PlanResponse | null) => {
+    const base = planFormDefaults(
+      plan ?? undefined,
+      initialId,
+      data?.vehicles.find((v) => v.id === (plan?.vehicleId ?? initialId))?.currentOdo ?? 0,
+    )
+    const vUnit = data?.vehicles.find((v) => v.id === base.vehicleId)?.odometerUnit
+    return {
+      ...base,
+      baselineOdo: base.baselineOdo == null ? null : distValue(base.baselineOdo, vUnit),
+      cycleKm: base.cycleKm == null ? null : Math.round(kmValue(base.cycleKm)),
+      thresholdKm: base.thresholdKm == null ? null : Math.round(kmValue(base.thresholdKm)),
+    }
+  }
   const {
     register,
     control,
@@ -80,16 +107,12 @@ export default function PlanForm({
     formState: { errors, isSubmitting },
   } = useForm<PlanFormFields>({
     resolver: zodResolver(planFormSchema),
-    defaultValues: planFormDefaults(
-      modal.plan,
-      initialId,
-      data?.vehicles.find((v) => v.id === initialId)?.currentOdo ?? 0,
-    ),
+    defaultValues: toDisplayDefaults(modal.plan),
   })
   useEffect(() => {
     if (detail.data && !initialized.current) {
       initialized.current = true
-      reset(planFormDefaults(detail.data))
+      reset(toDisplayDefaults(detail.data))
       setVersion(detail.data.version)
       setDetailReady(true)
     }
@@ -147,10 +170,26 @@ export default function PlanForm({
         setConflict(false)
         onPendingChange(true)
         try {
+          const vUnit = data?.vehicles.find((v) => v.id === values.vehicleId)?.odometerUnit
+          const storageValues: PlanFormFields = {
+            ...values,
+            baselineOdo:
+              values.baselineOdo == null
+                ? null
+                : toStorageDist(values.baselineOdo, vUnit),
+            cycleKm:
+              values.cycleKm == null
+                ? null
+                : Math.round(toStorageKm(values.cycleKm)),
+            thresholdKm:
+              values.thresholdKm == null
+                ? null
+                : Math.round(toStorageKm(values.thresholdKm)),
+          }
           await api.savePlan(
             values.vehicleId,
             modal.plan?.id,
-            planWriteRequest(values, version),
+            planWriteRequest(storageValues, version),
           )
           if (!alive.current) return
           setSaved(true)
@@ -181,7 +220,7 @@ export default function PlanForm({
             severity={saved ? "warning" : conflict ? "warning" : "error"}
             sx={{ mb: 2 }}
           >
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         {notice && (
@@ -246,19 +285,20 @@ export default function PlanForm({
                 <TextField
                   {...field}
                   select
-                  label="Phương tiện"
+                  label={t("filter.vehicle")}
                   className="full"
                   disabled={!!modal.plan || busy || saved || loading}
                   error={!!errors.vehicleId}
-                  helperText={errors.vehicleId?.message}
+                  helperText={localizeText(errors.vehicleId?.message)}
                   onChange={(e) => {
                     field.onChange(e)
-                    if (mode !== "Time")
+                    if (mode !== "Time") {
+                      const v = data?.vehicles.find((x) => x.id === e.target.value)
                       setValue(
                         "baselineOdo",
-                        data?.vehicles.find((v) => v.id === e.target.value)
-                          ?.currentOdo ?? null,
+                        v ? distValue(v.currentOdo, v.odometerUnit) : null,
                       )
+                    }
                   }}
                 >
                   {available.map((v) => (
@@ -270,11 +310,11 @@ export default function PlanForm({
               )}
             />
             <TextField
-              label="Tên kế hoạch"
+              label={locale === "en" ? "Plan title" : "Tên kế hoạch"}
               className="full"
               {...register("title")}
               error={!!errors.title}
-              helperText={errors.title?.message}
+              helperText={localizeText(errors.title?.message)}
             />
             <Controller
               name="mode"
@@ -283,7 +323,7 @@ export default function PlanForm({
                 <TextField
                   {...field}
                   select
-                  label="Chế độ"
+                  label={locale === "en" ? "Schedule mode" : "Chế độ"}
                   disabled={busy || saved || loading}
                   onChange={(e) => {
                     const value = e.target.value as PlanFormFields["mode"]
@@ -302,9 +342,17 @@ export default function PlanForm({
                     }
                   }}
                 >
-                  <MenuItem value="Time">Theo thời gian</MenuItem>
-                  <MenuItem value="Distance">Theo quãng đường</MenuItem>
-                  <MenuItem value="Either">Thời gian hoặc quãng đường</MenuItem>
+                  <MenuItem value="Time">
+                    {locale === "en" ? "By time" : "Theo thời gian"}
+                  </MenuItem>
+                  <MenuItem value="Distance">
+                    {locale === "en" ? "By distance" : "Theo quãng đường"}
+                  </MenuItem>
+                  <MenuItem value="Either">
+                    {locale === "en"
+                      ? "Time or distance"
+                      : "Thời gian hoặc quãng đường"}
+                  </MenuItem>
                 </TextField>
               )}
             />
@@ -315,12 +363,18 @@ export default function PlanForm({
                 <TextField
                   {...field}
                   select
-                  label="Ý nghĩa mốc ban đầu"
+                  label={
+                    locale === "en" ? "Baseline meaning" : "Ý nghĩa mốc ban đầu"
+                  }
                   disabled={busy || saved || loading}
                 >
-                  <MenuItem value="TrackingStart">Bắt đầu theo dõi</MenuItem>
+                  <MenuItem value="TrackingStart">
+                    {locale === "en" ? "Tracking start" : "Bắt đầu theo dõi"}
+                  </MenuItem>
                   <MenuItem value="LastMaintenance">
-                    Lần bảo dưỡng đã biết
+                    {locale === "en"
+                      ? "Last known maintenance"
+                      : "Lần bảo dưỡng đã biết"}
                   </MenuItem>
                 </TextField>
               )}
@@ -330,67 +384,92 @@ export default function PlanForm({
               color="text.secondary"
               className="full"
             >
-              Mốc ban đầu không tạo giao dịch chi phí. Ngưỡng là khoảng sắp đến
-              hạn, không phải ngưỡng ODO cũ.
+              {locale === "en"
+                ? "The baseline does not create an expense record. Thresholds define when reminders turn Due Soon."
+                : "Mốc ban đầu không tạo giao dịch chi phí. Ngưỡng là khoảng sắp đến hạn, không phải ngưỡng ODO cũ."}
             </Typography>
             {mode !== "Distance" && (
               <>
                 <TextField
-                  label="Ngày mốc"
+                  label={locale === "en" ? "Baseline date" : "Ngày mốc"}
                   type="date"
                   {...register("baselineDate")}
                   slotProps={{ inputLabel: { shrink: true } }}
                   error={!!errors.baselineDate}
-                  helperText={errors.baselineDate?.message}
+                  helperText={localizeText(errors.baselineDate?.message)}
                 />
                 <TextField
-                  label="Chu kỳ (tháng)"
+                  label={
+                    locale === "en" ? "Interval (months)" : "Chu kỳ (tháng)"
+                  }
                   type="number"
                   {...register("cycleMonths", {
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.cycleMonths}
-                  helperText={errors.cycleMonths?.message}
+                  helperText={localizeText(errors.cycleMonths?.message)}
                 />
                 <TextField
-                  label="Ngưỡng nhắc (ngày)"
+                  label={
+                    locale === "en"
+                      ? "Remind ahead (days)"
+                      : "Ngưỡng nhắc (ngày)"
+                  }
                   type="number"
                   {...register("thresholdDays", {
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.thresholdDays}
-                  helperText={errors.thresholdDays?.message}
+                  helperText={localizeText(errors.thresholdDays?.message)}
                 />
               </>
             )}
             {mode !== "Time" && (
               <>
                 <TextField
-                  label={`ODO mốc (${odometerUnitLabel(data?.vehicles.find((v) => v.id === vehicleId))})`}
+                  label={`${locale === "en" ? "Baseline ODO" : "ODO mốc"} (${distUnit(data?.vehicles.find((v) => v.id === vehicleId)?.odometerUnit)})`}
                   type="number"
                   {...register("baselineOdo", {
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.baselineOdo}
-                  helperText={errors.baselineOdo?.message ?? odometerPreview(watch("baselineOdo"), data?.vehicles.find(v => v.id === vehicleId)?.odometerUnit)}
+                  helperText={
+                    localizeText(errors.baselineOdo?.message) ??
+                    (watch("baselineOdo") != null &&
+                    Number.isFinite(watch("baselineOdo"))
+                      ? `${fmtNumber(watch("baselineOdo")!)} ${distUnit(data?.vehicles.find((v) => v.id === vehicleId)?.odometerUnit)}`
+                      : undefined)
+                  }
                 />
                 <TextField
-                  label="Chu kỳ (km)"
+                  label={`${locale === "en" ? "Interval" : "Chu kỳ"} (${unitSystem === "us" ? "mi" : "km"})`}
                   type="number"
                   {...register("cycleKm", {
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.cycleKm}
-                  helperText={errors.cycleKm?.message ?? numberPreview(watch("cycleKm"), "KM")}
+                  helperText={
+                    localizeText(errors.cycleKm?.message) ??
+                    (watch("cycleKm") != null &&
+                    Number.isFinite(watch("cycleKm"))
+                      ? `${fmtNumber(watch("cycleKm")!)} ${unitSystem === "us" ? "mi" : "km"}`
+                      : undefined)
+                  }
                 />
                 <TextField
-                  label="Ngưỡng nhắc (km)"
+                  label={`${locale === "en" ? "Remind ahead" : "Ngưỡng nhắc"} (${unitSystem === "us" ? "mi" : "km"})`}
                   type="number"
                   {...register("thresholdKm", {
                     setValueAs: (x) => (x === "" ? null : Number(x)),
                   })}
                   error={!!errors.thresholdKm}
-                  helperText={errors.thresholdKm?.message ?? numberPreview(watch("thresholdKm"), "KM")}
+                  helperText={
+                    localizeText(errors.thresholdKm?.message) ??
+                    (watch("thresholdKm") != null &&
+                    Number.isFinite(watch("thresholdKm"))
+                      ? `${fmtNumber(watch("thresholdKm")!)} ${unitSystem === "us" ? "mi" : "km"}`
+                      : undefined)
+                  }
                 />
               </>
             )}
@@ -399,7 +478,7 @@ export default function PlanForm({
       </DialogContent>
       <DialogActions>
         <Button disabled={busy} onClick={() => setModal(null)}>
-          Hủy
+          {t("common.cancel")}
         </Button>
         {saved ? (
           <Button
@@ -417,7 +496,7 @@ export default function PlanForm({
               }
             }}
           >
-            Tải lại danh sách
+            {t("common.reload")}
           </Button>
         ) : (
           <Button
@@ -425,7 +504,11 @@ export default function PlanForm({
             variant="contained"
             disabled={busy || loading || !available.length}
           >
-            {busy ? "Đang lưu..." : "Lưu kế hoạch"}
+            {busy
+              ? t("common.saving")
+              : locale === "en"
+                ? "Save plan"
+                : "Lưu kế hoạch"}
           </Button>
         )}
       </DialogActions>

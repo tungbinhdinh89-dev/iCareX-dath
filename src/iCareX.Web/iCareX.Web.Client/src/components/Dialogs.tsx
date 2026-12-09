@@ -43,6 +43,7 @@ import {
 } from "@/lib/models/garage"
 import { api } from "@/lib/apis/iCareXApi"
 import { useGarage, type ModalState } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 const entrySchema = z.object({
   vehicleId: z.string().min(1, "Vui lòng chọn xe."),
   title: z
@@ -52,12 +53,12 @@ const entrySchema = z.object({
     .max(100, "Tối đa 100 ký tự."),
   date: z
     .string()
-    .regex(/^\d{2}\/\d{2}\/\d{4}$/, "Nhập ngày theo dd/MM/yyyy.")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ.")
     .refine((value) => {
-      const iso = value.split("/").reverse().join("-")
-      const date = new Date(`${iso}T12:00:00Z`)
+      const date = new Date(`${value}T12:00:00Z`)
       return (
-        !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
       )
     }, "Ngày không hợp lệ."),
   odo: z
@@ -98,6 +99,7 @@ function EntryForm({
 }) {
   const { data, save, pending, setModal, refetch, notify, canManageOdo, canCreateOdo } =
     useGarage()
+  const { distValue, toStorageDist, distUnit, fmtDistance, t, locale, localizeText } = usePreferences()
   const canWriteOdo = (vehicleId: string) => modal.entry ? canManageOdo(vehicleId) : canCreateOdo(vehicleId)
   const [error, setError] = useState("")
   const initialVehicle =
@@ -121,14 +123,17 @@ function EntryForm({
         modal.entry?.title ??
         modal.plan?.title ??
         (modal.kind === "fuel"
-          ? "Đổ xăng RON 95"
+          ? locale === "en" ? "Fuel Fill-up" : "Đổ xăng RON 95"
           : modal.kind === "odo"
-            ? "Cập nhật ODO"
+            ? locale === "en" ? "Odometer Update" : "Cập nhật ODO"
             : ""),
-      date: dateLabel(modal.entry?.date ?? today()),
+      date: modal.entry?.date ?? today(),
       odo:
-        modal.entry?.odo ??
-        (vehicle && data ? odoOf(vehicle, data.entries) : 0),
+        modal.entry?.odo != null
+          ? distValue(modal.entry.odo, vehicle?.odometerUnit)
+          : vehicle && data
+            ? distValue(odoOf(vehicle, data.entries), vehicle.odometerUnit)
+            : 0,
       cost: modal.entry?.cost ?? 0,
       liters: modal.entry?.liters ?? 0,
       note: modal.entry?.note ?? "",
@@ -142,9 +147,12 @@ function EntryForm({
       setError("Bạn không có quyền ghi ODO cho phương tiện này.")
       return
     }
+    const targetVehicle = data.vehicles.find((v) => v.id === values.vehicleId)
+    const storageOdo = toStorageDist(values.odo, targetVehicle?.odometerUnit)
     const entry: Entry = {
       ...values,
-      date: values.date.split("/").reverse().join("-"),
+      odo: storageOdo,
+      date: values.date,
       kind: modal.kind,
       id: modal.entry?.id ?? crypto.randomUUID(),
       planId: modal.entry?.planId ?? modal.plan?.id,
@@ -213,13 +221,17 @@ function EntryForm({
         )}
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         <Box className="form-grid">
           <FormSection
-            title="Thông tin ghi nhận"
-            description="Chọn phương tiện và ghi lại số km tại thời điểm thực hiện."
+            title={locale === "en" ? "Reading details" : "Thông tin ghi nhận"}
+            description={
+              locale === "en"
+                ? "Select the vehicle and enter the odometer reading."
+                : "Chọn phương tiện và ghi lại số ODO tại thời điểm thực hiện."
+            }
           />
           <Controller
             name="vehicleId"
@@ -228,7 +240,7 @@ function EntryForm({
               <TextField
                 {...field}
                 select
-                label="Phương tiện *"
+                label={`${t("filter.vehicle")} *`}
                 disabled={!!modal.entry || !!modal.plan}
                 error={!!errors.vehicleId}
                 helperText={errors.vehicleId?.message}
@@ -236,7 +248,7 @@ function EntryForm({
                 onChange={(e) => {
                   field.onChange(e)
                   const v = data.vehicles.find((v) => v.id === e.target.value)
-                  if (v) setValue("odo", odoOf(v, data.entries))
+                  if (v) setValue("odo", distValue(odoOf(v, data.entries), v.odometerUnit))
                 }}
               >
                 {data.vehicles
@@ -251,32 +263,31 @@ function EntryForm({
           />
           <TextField
             className="full"
-            label="Nội dung *"
+            label={locale === "en" ? "Title *" : "Nội dung *"}
             {...register("title")}
             error={!!errors.title}
             helperText={errors.title?.message}
           />
           <TextField
-            label="Ngày ghi nhận *"
-            placeholder="dd/MM/yyyy"
+            label={locale === "en" ? "Date *" : "Ngày ghi nhận *"}
+            type="date"
+            slotProps={{ inputLabel: { shrink: true } }}
             {...register("date")}
             error={!!errors.date}
-            helperText={
-              errors.date?.message ?? "Định dạng dd/MM/yyyy · Giờ Việt Nam"
-            }
+            helperText={errors.date?.message}
           />
           <TextField
-            label="Số ODO *"
+            label={locale === "en" ? "Odometer *" : "Số ODO *"}
             type="number"
             {...register("odo", { valueAsNumber: true })}
             error={!!errors.odo}
             helperText={
-              errors.odo?.message ?? (selectedVehicle ? `ODO hiện tại: ${number(odoOf(selectedVehicle, data.entries))} ${odometerUnitLabel(selectedVehicle)}. Phải nhất quán với lịch sử trước và sau.` : "Chọn phương tiện.")
+              errors.odo?.message ?? (selectedVehicle ? `${t("dashboard.currentOdo")}: ${fmtDistance(odoOf(selectedVehicle, data.entries), selectedVehicle.odometerUnit)}.` : t("filter.vehicle"))
             }
             slotProps={{
               input: {
                 endAdornment: (
-                  <InputAdornment position="end">{odometerUnitLabel(data.vehicles.find(v => v.id === watch("vehicleId")))}</InputAdornment>
+                  <InputAdornment position="end">{distUnit(selectedVehicle?.odometerUnit)}</InputAdornment>
                 ),
               },
             }}
@@ -317,9 +328,11 @@ function EntryForm({
           <TextField
             className="full"
             label={
-              modal.kind === "service"
-                ? "Garage / ghi chú"
-                : "Địa điểm / ghi chú"
+              locale === "en"
+                ? "Location / notes"
+                : modal.kind === "service"
+                  ? "Garage / ghi chú"
+                  : "Địa điểm / ghi chú"
             }
             multiline
             minRows={2}
@@ -335,7 +348,7 @@ function EntryForm({
           onClick={() => setModal(null)}
           disabled={pending || isSubmitting}
         >
-          Hủy
+          {t("common.cancel")}
         </Button>
         <Button
           type="submit"
@@ -348,10 +361,8 @@ function EntryForm({
           }
         >
           {pending || isSubmitting
-            ? "Đang lưu..."
-            : modal.plan
-              ? "Lưu dịch vụ & hoàn tất"
-              : "Lưu bản ghi"}
+            ? t("common.saving")
+            : t("common.save")}
         </Button>
       </DialogActions>
     </Box>
@@ -378,6 +389,7 @@ const vehicleSchema = z.object({
 type VehicleFields = z.infer<typeof vehicleSchema>
 function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   const { data, notify, refetch, setModal, can } = useGarage()
+  const { t, locale, unitSystem, vehicleTypeLabel, localizeText } = usePreferences()
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const [types, setTypes] = useState<{ id: string; name: string }[]>([])
@@ -400,7 +412,15 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     formState: { errors },
   } = useForm<VehicleFields>({
     resolver: zodResolver(vehicleSchema),
-    defaultValues: vehicleFormDefaults(vehicle),
+    defaultValues: {
+      ...vehicleFormDefaults(vehicle),
+      odometerUnit:
+        vehicle?.odometerUnit
+          ? (vehicle.odometerUnit as "Kilometres" | "Miles" | "Hours")
+          : unitSystem === "us"
+            ? "Miles"
+            : "Kilometres",
+    },
   })
   const selectedTypeId = watch("vehicleTypeId")
   const selectedBrandId = watch("vehicleBrandId")
@@ -500,17 +520,21 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       <DialogContent>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         <Box className="form-grid">
           <FormSection
-            title="Nhận diện phương tiện"
-            description="Đặt tên dễ nhớ và chọn đúng loại, hãng, dòng xe của bạn."
+            title={locale === "en" ? "Vehicle identity" : "Nhận diện phương tiện"}
+            description={
+              locale === "en"
+                ? "Enter a recognizable name and choose the type, brand, and model."
+                : "Đặt tên dễ nhớ và chọn đúng loại, hãng, dòng xe của bạn."
+            }
           />
           <TextField
-            label="Tên phương tiện (tùy chọn)"
-            placeholder="VD: Toyota Vios"
+            label={locale === "en" ? "Vehicle name (optional)" : "Tên phương tiện (tùy chọn)"}
+            placeholder="Toyota Vios"
             className="full"
             {...register("name")}
             error={!!errors.name}
@@ -523,13 +547,13 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
               <TextField
                 {...field}
                 select
-                label="Loại phương tiện *"
+                label={locale === "en" ? "Vehicle type *" : "Loại phương tiện *"}
                 error={!!errors.vehicleTypeId}
                 helperText={errors.vehicleTypeId?.message}
               >
                 {types.map((item) => (
                   <MenuItem key={item.id} value={item.id}>
-                    {item.name}
+                    {vehicleTypeLabel(item.name)}
                   </MenuItem>
                 ))}
               </TextField>
@@ -542,7 +566,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
               <TextField
                 {...field}
                 select
-                label="Hãng xe *"
+                label={locale === "en" ? "Brand *" : "Hãng xe *"}
                 error={!!errors.vehicleBrandId}
                 helperText={errors.vehicleBrandId?.message}
                 disabled={!selectedTypeId}
@@ -562,7 +586,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
               <TextField
                 {...field}
                 select
-                label="Dòng xe *"
+                label={locale === "en" ? "Model *" : "Dòng xe *"}
                 error={!!errors.vehicleModelId}
                 helperText={errors.vehicleModelId?.message}
                 disabled={!selectedBrandId}
@@ -576,54 +600,61 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             )}
           />
           <TextField
-            label="Biển số (tùy chọn)"
+            label={locale === "en" ? "License plate (optional)" : "Biển số (tùy chọn)"}
             placeholder="51G-12345"
             {...register("plate")}
             error={!!errors.plate}
-            helperText={errors.plate?.message ?? "Ví dụ: 51G-12345"}
+            helperText={errors.plate?.message ?? (locale === "en" ? "e.g. 51G-12345" : "Ví dụ: 51G-12345")}
           />
           <TextField
-            label="Năm sản xuất (tùy chọn)"
+            label={locale === "en" ? "Model year (optional)" : "Năm sản xuất (tùy chọn)"}
             type="number"
             {...register("year", { setValueAs: (v) => v === "" ? null : Number(v) })}
             error={!!errors.year}
             helperText={errors.year?.message}
           />
           <TextField
-            label="ODO ban đầu *"
+            label={locale === "en" ? "Initial odometer *" : "ODO ban đầu *"}
             type="number"
             {...register("baseOdo", { valueAsNumber: true })}
             error={!!errors.baseOdo}
             helperText={
-              errors.baseOdo?.message ?? odometerPreview(watch("baseOdo"), watch("odometerUnit")) ?? "ODO lúc bắt đầu theo dõi xe"
+              errors.baseOdo?.message ?? odometerPreview(watch("baseOdo"), watch("odometerUnit")) ?? (locale === "en" ? "Starting odometer reading" : "ODO lúc bắt đầu theo dõi xe")
             }
           />
           <Controller name="fuelType" control={control} render={({ field }) => (
-            <TextField {...field} select label="Loại nhiên liệu *" error={!!errors.fuelType} helperText={errors.fuelType?.message}>
-              {Object.entries({ Gasoline: "Xăng", Diesel: "Dầu diesel", Electric: "Điện", Hybrid: "Hybrid", PlugInHybrid: "Plug-in hybrid", Ethanol: "Ethanol", Biodiesel: "Biodiesel", LPG: "LPG", CNG: "CNG", Hydrogen: "Hydrogen", Other: "Khác" }).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+            <TextField {...field} select label={locale === "en" ? "Fuel type *" : "Loại nhiên liệu *"} error={!!errors.fuelType} helperText={errors.fuelType?.message}>
+              {(["Gasoline", "Diesel", "Electric", "Hybrid", "PlugInHybrid", "Ethanol", "Biodiesel", "LPG", "CNG", "Hydrogen", "Other"] as const).map((value) => (
+                <MenuItem key={value} value={value}>{t(`fuel.${value}`)}</MenuItem>
+              ))}
             </TextField>
           )} />
           <Controller name="odometerUnit" control={control} render={({ field }) => (
-            <TextField {...field} select label="Đơn vị ODO *">
-              <MenuItem value="Kilometres">Kilômét (km)</MenuItem><MenuItem value="Miles">Dặm (mi)</MenuItem><MenuItem value="Hours">Giờ vận hành</MenuItem>
+            <TextField {...field} select label={locale === "en" ? "Odometer unit *" : "Đơn vị ODO *"}>
+              <MenuItem value="Kilometres">{locale === "en" ? "Kilometers (km)" : "Kilômét (km)"}</MenuItem>
+              <MenuItem value="Miles">{locale === "en" ? "Miles (mi)" : "Dặm (mi)"}</MenuItem>
+              <MenuItem value="Hours">{locale === "en" ? "Operating hours (hrs)" : "Giờ vận hành"}</MenuItem>
             </TextField>
           )} />
-          {([['fuelCapacity', 'Dung tích nhiên liệu (US gallon)'], ['purchasePrice', 'Giá mua (VNĐ)']] as const).map(([key, label]) => (
+          {([
+            ['fuelCapacity', locale === "en" ? 'Fuel capacity (US gal)' : 'Dung tích nhiên liệu (US gallon)'],
+            ['purchasePrice', locale === "en" ? 'Purchase price (VND)' : 'Giá mua (VNĐ)'],
+          ] as const).map(([key, label]) => (
             <TextField key={key} label={label} type="number" {...register(key, { setValueAs: (v) => v === "" ? null : Number(v) })} error={!!errors[key]} helperText={errors[key]?.message ?? (key === "fuelCapacity" ? undefined : moneyPreview(watch(key)))} />
           ))}
-          <TextField label="Ngày mua (tùy chọn)" type="date" slotProps={{ inputLabel: { shrink: true } }} {...register("purchaseDate")} error={!!errors.purchaseDate} helperText={errors.purchaseDate?.message} />
-          <TextField label="VIN (tùy chọn)" {...register("vin")} error={!!errors.vin} helperText={errors.vin?.message} />
-          <TextField label="Số đăng ký (tùy chọn)" {...register("registrationId")} error={!!errors.registrationId} helperText={errors.registrationId?.message} />
-          <TextField label="Đường dẫn ảnh (tùy chọn)" className="full" {...register("imageUrl")} error={!!errors.imageUrl} helperText={errors.imageUrl?.message} />
-          <TextField label="Ghi chú (tùy chọn)" multiline minRows={2} className="full" {...register("notes")} error={!!errors.notes} helperText={errors.notes?.message} />
+          <TextField label={locale === "en" ? "Purchase date (optional)" : "Ngày mua (tùy chọn)"} type="date" slotProps={{ inputLabel: { shrink: true } }} {...register("purchaseDate")} error={!!errors.purchaseDate} helperText={errors.purchaseDate?.message} />
+          <TextField label={locale === "en" ? "VIN (optional)" : "VIN (tùy chọn)"} {...register("vin")} error={!!errors.vin} helperText={errors.vin?.message} />
+          <TextField label={locale === "en" ? "Registration ID (optional)" : "Số đăng ký (tùy chọn)"} {...register("registrationId")} error={!!errors.registrationId} helperText={errors.registrationId?.message} />
+          <TextField label={locale === "en" ? "Image URL (optional)" : "Đường dẫn ảnh (tùy chọn)"} className="full" {...register("imageUrl")} error={!!errors.imageUrl} helperText={errors.imageUrl?.message} />
+          <TextField label={locale === "en" ? "Notes (optional)" : "Ghi chú (tùy chọn)"} multiline minRows={2} className="full" {...register("notes")} error={!!errors.notes} helperText={errors.notes?.message} />
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3 }}>
         <Button color="inherit" onClick={() => setModal(null)}>
-          Hủy
+          {t("common.cancel")}
         </Button>
         <Button type="submit" variant="contained" disabled={pending}>
-          {pending ? "Đang lưu..." : "Lưu phương tiện"}
+          {pending ? t("common.saving") : locale === "en" ? "Save vehicle" : "Lưu phương tiện"}
         </Button>
       </DialogActions>
     </Box>
@@ -631,44 +662,58 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
 }
 export default function Dialogs() {
   const { modal, setModal, data, pending: serverPending, notify, refetch, can } = useGarage()
+  const { t, locale, fmtDate, fmtNumber } = usePreferences()
   const [localPending, setLocalPending] = useState(false)
   const [deleteError, setDeleteError] = useState("")
   const [deleteCommitted, setDeleteCommitted] = useState(false)
   useEffect(() => { setDeleteError(""); setDeleteCommitted(false) }, [modal])
   const pending = serverPending || localPending
   if (!modal) return null
+  const isEn = locale === "en"
   const title =
     modal.type === "login"
-      ? "Chào mừng đến iCareX"
+      ? isEn ? "Sign in to iCareX" : "Đăng nhập iCareX"
       : modal.type === "entry"
-        ? `${modal.entry ? "Chỉnh sửa" : "Thêm"} ${
-            modal.kind === "fuel"
-              ? "lần đổ nhiên liệu"
-              : modal.kind === "service"
-                ? "dịch vụ bảo dưỡng"
-                : "bản ghi ODO"
-          }`
+        ? isEn
+          ? `${modal.entry ? "Edit" : "Add"} ${
+              modal.kind === "fuel"
+                ? "fuel record"
+                : modal.kind === "service"
+                  ? "service record"
+                  : "odometer reading"
+            }`
+          : `${modal.entry ? "Chỉnh sửa" : "Thêm"} ${
+              modal.kind === "fuel"
+                ? "lần đổ nhiên liệu"
+                : modal.kind === "service"
+                  ? "dịch vụ bảo dưỡng"
+                  : "bản ghi ODO"
+            }`
         : modal.type === "vehicle"
-          ? `${modal.vehicle ? "Chỉnh sửa" : "Thêm"} phương tiện`
+          ? isEn
+            ? `${modal.vehicle ? "Edit" : "Add"} vehicle`
+            : `${modal.vehicle ? "Chỉnh sửa" : "Thêm"} phương tiện`
           : modal.type === "plan"
-            ? `${modal.plan ? "Chỉnh sửa" : "Tạo"} kế hoạch bảo dưỡng`
+            ? isEn
+              ? `${modal.plan ? "Edit" : "Create"} maintenance plan`
+              : `${modal.plan ? "Chỉnh sửa" : "Tạo"} kế hoạch bảo dưỡng`
             : modal.type === "help"
-              ? "Đồng hành cùng chiếc xe của bạn"
+              ? isEn ? "User Guide" : "Hướng dẫn sử dụng"
               : modal.entity === "vehicle"
-                ? "Lưu trữ phương tiện"
-                : "Xóa bản ghi"
+                ? isEn ? "Archive vehicle" : "Lưu trữ phương tiện"
+                : isEn ? "Delete record" : "Xóa bản ghi"
   const description =
     modal.type === "login"
-      ? "CHĂM XE · AN TÂM MỖI NGÀY"
+      ? isEn ? "Sign in or create a new account." : "Đăng nhập hoặc tạo tài khoản mới."
       : modal.type === "vehicle"
-        ? "Mỗi chiếc xe, một hành trình được chăm sóc."
+        ? isEn ? "Enter basic details and initial odometer." : "Nhập thông tin cơ bản và ODO ban đầu của xe."
         : modal.type === "entry"
-          ? "Lưu lại hôm nay, dễ dàng theo dõi ngày mai."
+          ? isEn ? "Log details to update history and expenses." : "Ghi lại thông tin để cập nhật lịch sử và chi phí."
           : modal.type === "plan"
-            ? "Chủ động lên lịch cho lần chăm xe tiếp theo."
+            ? isEn ? "Set time or distance intervals for reminders." : "Đặt chu kỳ theo thời gian hoặc quãng đường để nhận nhắc lịch."
             : modal.type === "help"
-              ? "Một nơi để quản lý hành trình chăm xe."
-              : "Kiểm tra thông tin trước khi xác nhận."
+              ? isEn ? "Basic steps to get started with iCareX." : "Các bước cơ bản để bắt đầu sử dụng iCareX."
+              : isEn ? "Review details before confirming." : "Kiểm tra thông tin trước khi xác nhận."
   const icon =
     modal.type === "login" ? (
       <ShieldOutlined />
@@ -736,22 +781,28 @@ export default function Dialogs() {
           <DialogContent>
             <Typography variant="body2">
               {modal.entity === "vehicle"
-                ? "Bạn muốn lưu trữ"
-                : "Bạn có chắc muốn xóa"}{" "}
+                ? isEn ? "Archive" : "Bạn muốn lưu trữ"
+                : isEn ? "Are you sure you want to delete" : "Bạn có chắc muốn xóa"}{" "}
               “{modal.title}”?
             </Typography>
             <Alert severity="warning" sx={{ mt: 2 }}>
               {modal.entity === "vehicle"
-                ? "Phương tiện sẽ được lưu trữ. Lịch sử đã ghi nhận được giữ lại."
+                ? isEn
+                  ? "The vehicle will be archived. Logged history is preserved."
+                  : "Phương tiện sẽ được lưu trữ. Lịch sử đã ghi nhận được giữ lại."
                 : modal.entity === "entry"
-                  ? "Bản ghi sẽ bị xóa. ODO nguồn và tổng chi phí liên quan được cập nhật cùng lúc."
-                  : "Chỉ xóa kế hoạch chưa có lịch sử hoàn thành liên kết. Máy chủ sẽ kiểm tra lại trước khi xóa."}
+                  ? isEn
+                    ? "This record will be deleted. Related odometer and totals will be updated."
+                    : "Bản ghi sẽ bị xóa. ODO nguồn và tổng chi phí liên quan được cập nhật cùng lúc."
+                  : isEn
+                    ? "Only plans with no linked maintenance completions can be deleted."
+                    : "Chỉ xóa kế hoạch chưa có lịch sử hoàn thành liên kết. Máy chủ sẽ kiểm tra lại trước khi xóa."}
             </Alert>
             {deleteError && <Alert severity="error" sx={{ mt: 2 }}>{deleteError}</Alert>}
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 3 }}>
             <Button color="inherit" disabled={pending} onClick={() => setModal(null)}>
-              Giữ lại
+              {t("common.cancel")}
             </Button>
             <Button
               variant="contained"
@@ -835,10 +886,10 @@ export default function Dialogs() {
               }}
             >
               {pending
-                ? "Đang xử lý..."
+                ? t("common.processing")
                 : modal.entity === "vehicle"
-                  ? "Lưu trữ xe"
-                  : "Xác nhận xóa"}
+                  ? isEn ? "Archive vehicle" : "Lưu trữ xe"
+                  : isEn ? "Confirm delete" : "Xác nhận xóa"}
             </Button>
             {modal.entity === "plan" && deleteError && <Button disabled={pending} onClick={async () => {
               setLocalPending(true)
@@ -852,34 +903,30 @@ export default function Dialogs() {
         <>
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              iCareX giúp bạn theo dõi nhiều phương tiện trong một không gian.
-              Bắt đầu chỉ với vài bước:
+              {isEn
+                ? "Get started managing your vehicles in 3 simple steps:"
+                : "Bắt đầu quản lý phương tiện với 3 bước cơ bản:"}
             </Typography>
-            {[
-              [
-                "01",
-                "Thêm phương tiện",
-                "Khai báo biển số và ODO ban đầu của xe.",
-              ],
-              [
-                "02",
-                "Ghi lại mỗi hành trình",
-                "Cập nhật ODO, các lần đổ nhiên liệu và dịch vụ.",
-              ],
-              [
-                "03",
-                "Chăm xe đúng lúc",
-                "Tạo kế hoạch theo ngày và km; ghi dịch vụ để hoàn tất.",
-              ],
-            ].map(([n, t, s]) => (
+            {(isEn
+              ? [
+                  ["01", "Add a vehicle", "Enter plate and initial odometer."],
+                  ["02", "Log ODO & expenses", "Record mileage, fuel fill-ups, and services."],
+                  ["03", "Set maintenance plans", "Create time/distance plans and track due dates."],
+                ]
+              : [
+                  ["01", "Thêm phương tiện", "Khai báo biển số và ODO ban đầu của xe."],
+                  ["02", "Ghi ODO và chi phí", "Cập nhật ODO, các lần đổ nhiên liệu và dịch vụ."],
+                  ["03", "Lập kế hoạch bảo dưỡng", "Tạo kế hoạch theo ngày và km; ghi dịch vụ để hoàn tất."],
+                ]
+            ).map(([n, titleStep, subStep]) => (
               <Box
                 key={n}
                 className="help-step"
                 sx={{
                   display: "flex",
                   gap: "var(--space-xl)",
-                  mb: "var(--space-2xl)",
-                  p: "var(--space-xl)",
+                  mb: "var(--space-xl)",
+                  p: "var(--space-lg)",
                   bgcolor: "var(--bg-faint)",
                   borderRadius: "var(--corner-md)",
                 }}
@@ -891,25 +938,22 @@ export default function Dialogs() {
                   {n}
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2">{t}</Typography>
+                  <Typography variant="subtitle2">{titleStep}</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {s}
+                    {subStep}
                   </Typography>
                 </Box>
               </Box>
             ))}
-            <Alert severity="info">
-              Nhắc bảo dưỡng chỉ hiển thị trong ứng dụng khi đang mở web. Không
-              có thông báo nền, email hay SMS. Múi giờ: Asia/Ho_Chi_Minh.
-            </Alert>
             {data && (
               <Typography
                 variant="caption"
                 color="text.secondary"
                 sx={{ display: "block", mt: 2 }}
               >
-                Bạn đang theo dõi {number(data.vehicles.length)} phương tiện.
-                Ngày Việt Nam: {dateLabel(today())}.
+                {isEn
+                  ? `Tracking ${fmtNumber(data.vehicles.length, 0)} vehicles · Date: ${fmtDate(today())}.`
+                  : `Bạn đang theo dõi ${fmtNumber(data.vehicles.length, 0)} phương tiện. Ngày: ${fmtDate(today())}.`}
               </Typography>
             )}
           </DialogContent>
@@ -919,7 +963,7 @@ export default function Dialogs() {
               startIcon={<CheckCircleOutline />}
               onClick={() => setModal(null)}
             >
-              Đã hiểu
+              {t("common.understood")}
             </Button>
           </DialogActions>
         </>

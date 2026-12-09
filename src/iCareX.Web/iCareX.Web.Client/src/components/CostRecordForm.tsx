@@ -17,6 +17,7 @@ import { money, number, odoOf, odometerUnitLabel, today, validateOdometer } from
 import { moneyPreview, odometerPreview } from "@/lib/models/numberPreview"
 import { recordRequestKey, type RecordCommand } from "@/lib/models/recordRequest"
 import { useGarage, type ModalState } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 const itemSchema = z.object({
   planId: z.string().uuid().nullable().optional(),
@@ -72,6 +73,19 @@ export default function CostRecordForm({
   onPendingChange: (pending: boolean) => void
 }) {
   const { data, can, refetch, notify, setModal } = useGarage()
+  const {
+    t,
+    locale,
+    fmtMoney,
+    fmtDistance,
+    distValue,
+    toStorageDist,
+    distUnit,
+    volValue,
+    toStorageVol,
+    volUnit,
+    localizeText,
+  } = usePreferences()
   const fuel = modal.kind === "fuel"
   const [error, setError] = useState("")
   const command = useRef<RecordCommand | null>(null)
@@ -96,10 +110,13 @@ export default function CostRecordForm({
       vehicleId: initialId,
       date: modal.entry?.date ?? today(),
       odo:
-        modal.entry?.odo ??
-        (initialVehicle && data ? odoOf(initialVehicle, data.entries) : 0),
+        modal.entry?.odo != null
+          ? distValue(modal.entry.odo, initialVehicle?.odometerUnit)
+          : initialVehicle && data
+            ? distValue(odoOf(initialVehicle, data.entries), initialVehicle.odometerUnit)
+            : 0,
       cost: modal.entry?.cost ?? 0,
-      liters: modal.entry?.liters ?? 0,
+      liters: modal.entry?.liters != null ? volValue(modal.entry.liters) : 0,
       note: modal.entry?.note ?? "",
       items: modal.entry?.items?.map((x) => ({
         type: x.type as "Repair" | "Maintenance",
@@ -132,20 +149,22 @@ export default function CostRecordForm({
     }
     const vehicle = data?.vehicles.find(v => v.id === values.vehicleId)
     if (!vehicle || !data) return
+    const storageOdo = toStorageDist(values.odo, vehicle.odometerUnit)
+    const storageLiters = fuel ? toStorageVol(values.liters) : 0
     try {
-      validateOdometer(vehicle, data.entries, { id: modal.entry?.id ?? "", date: values.date, odo: values.odo }, !!modal.entry)
+      validateOdometer(vehicle, data.entries, { id: modal.entry?.id ?? "", date: values.date, odo: storageOdo }, !!modal.entry)
     } catch (e) {
       setError(e instanceof Error ? e.message : "ODO không hợp lệ.")
       return
     }
     const common = {
       date: values.date,
-      odo: values.odo,
+      odo: storageOdo,
       note: values.note,
       version: modal.entry?.version ?? null,
     }
     const body = fuel
-      ? { ...common, cost: values.cost, liters: values.liters }
+      ? { ...common, cost: values.cost, liters: storageLiters }
       : {
           ...common,
           items: values.items.map((x) => ({
@@ -191,7 +210,7 @@ export default function CostRecordForm({
       <DialogContent>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            {localizeText(error)}
           </Alert>
         )}
         <Box
@@ -207,18 +226,18 @@ export default function CostRecordForm({
                 <TextField
                   {...field}
                   select
-                  label="Phương tiện"
+                  label={t("filter.vehicle")}
                   className="full"
                   disabled={!!modal.entry}
                   error={!!errors.vehicleId}
-                  helperText={errors.vehicleId?.message}
+                  helperText={localizeText(errors.vehicleId?.message)}
                   onChange={(e) => {
                     field.onChange(e)
                     const vehicle = data?.vehicles.find(
                       (v) => v.id === e.target.value,
                     )
                     if (vehicle && data)
-                      setValue("odo", odoOf(vehicle, data.entries))
+                      setValue("odo", distValue(odoOf(vehicle, data.entries), vehicle.odometerUnit))
                   }}
                 >
                   {available.map((v) => (
@@ -230,35 +249,44 @@ export default function CostRecordForm({
               )}
             />
             <TextField
-              label="Ngày ghi nhận"
+              label={locale === "en" ? "Date" : "Ngày ghi nhận"}
               type="date"
               {...register("date")}
               slotProps={{ inputLabel: { shrink: true } }}
               error={!!errors.date}
-              helperText={errors.date?.message}
+              helperText={localizeText(errors.date?.message)}
             />
             <TextField
-              label={`ODO (${odometerUnitLabel(data?.vehicles.find((v) => v.id === values.vehicleId))})`}
+              label={`ODO (${distUnit(selectedVehicle?.odometerUnit)})`}
               type="number"
               {...register("odo", { valueAsNumber: true })}
               error={!!errors.odo}
-              helperText={errors.odo?.message ?? (selectedVehicle && data ? `ODO hiện tại: ${number(odoOf(selectedVehicle, data.entries))} ${odometerUnitLabel(selectedVehicle)}. ${odometerPreview(values.odo, selectedVehicle.odometerUnit) ?? ""}` : undefined)}
+              helperText={
+                localizeText(errors.odo?.message) ??
+                (selectedVehicle && data
+                  ? `${t("dashboard.currentOdo")}: ${fmtDistance(odoOf(selectedVehicle, data.entries), selectedVehicle.odometerUnit)}`
+                  : undefined)
+              }
             />
             {fuel && (
               <>
                 <TextField
-                  label="Chi phí (VNĐ)"
+                  label={locale === "en" ? "Cost (VND)" : "Chi phí (VNĐ)"}
                   type="number"
                   {...register("cost", { valueAsNumber: true })}
                   error={!!errors.cost}
-                  helperText={errors.cost?.message ?? moneyPreview(values.cost)}
+                  helperText={localizeText(errors.cost?.message) ?? moneyPreview(values.cost)}
                 />
                 <TextField
-                  label="Lượng nhiên liệu (lít)"
+                  label={
+                    locale === "en"
+                      ? `Fuel volume (${volUnit})`
+                      : `Lượng nhiên liệu (${volUnit})`
+                  }
                   type="number"
                   {...register("liters", { valueAsNumber: true })}
                   error={!!errors.liters}
-                  helperText={errors.liters?.message}
+                  helperText={localizeText(errors.liters?.message)}
                   slotProps={{ htmlInput: { step: "0.001" } }}
                 />
               </>
@@ -266,14 +294,15 @@ export default function CostRecordForm({
             {!fuel && (
               <Box className="full">
                 <Typography variant="subtitle2" sx={{ mb: 2 }}>
-                  Hạng mục dịch vụ
+                  {locale === "en" ? "Service items" : "Hạng mục dịch vụ"}
                 </Typography>
                 {fields.map((item, index) => (
                   <Box key={item.id} sx={{ display: "grid", gap: 2, mb: 3 }}>
                     {item.planId && (
                       <Alert severity="info">
-                        Hạng mục đang liên kết kế hoạch bảo dưỡng. Sửa ngày hoặc ODO
-                        sẽ tính lại kỳ; xóa hạng mục sẽ gỡ liên kết này.
+                        {locale === "en"
+                          ? "Linked to a maintenance plan. Changing date or odometer recalculates the next due interval."
+                          : "Hạng mục đang liên kết kế hoạch bảo dưỡng. Sửa ngày hoặc ODO sẽ tính lại kỳ; xóa hạng mục sẽ gỡ liên kết này."}
                       </Alert>
                     )}
                     <Controller
@@ -283,22 +312,38 @@ export default function CostRecordForm({
                         <TextField
                           {...field}
                           select
-                          label={`Loại hạng mục ${index + 1}`}
+                          label={
+                            locale === "en"
+                              ? `Item type ${index + 1}`
+                              : `Loại hạng mục ${index + 1}`
+                          }
                           disabled={!!item.planId || isSubmitting}
                         >
-                          <MenuItem value="Repair">Sửa chữa</MenuItem>
-                          <MenuItem value="Maintenance">Bảo dưỡng</MenuItem>
+                          <MenuItem value="Repair">
+                            {locale === "en" ? "Repair" : "Sửa chữa"}
+                          </MenuItem>
+                          <MenuItem value="Maintenance">
+                            {locale === "en" ? "Maintenance" : "Bảo dưỡng"}
+                          </MenuItem>
                         </TextField>
                       )}
                     />
                     <TextField
-                      label={`Nội dung ${index + 1}`}
+                      label={
+                        locale === "en"
+                          ? `Description ${index + 1}`
+                          : `Nội dung ${index + 1}`
+                      }
                       {...register(`items.${index}.title`)}
                       error={!!errors.items?.[index]?.title}
                       helperText={errors.items?.[index]?.title?.message}
                     />
                     <TextField
-                      label={`Chi phí ${index + 1} (VNĐ)`}
+                      label={
+                        locale === "en"
+                          ? `Cost ${index + 1} (VND)`
+                          : `Chi phí ${index + 1} (VNĐ)`
+                      }
                       type="number"
                       {...register(`items.${index}.cost`, {
                         valueAsNumber: true,
@@ -311,7 +356,9 @@ export default function CostRecordForm({
                       disabled={fields.length === 1}
                       onClick={() => remove(index)}
                     >
-                      Xóa hạng mục {index + 1}
+                      {locale === "en"
+                        ? `Remove item ${index + 1}`
+                        : `Xóa hạng mục ${index + 1}`}
                     </Button>
                   </Box>
                 ))}
@@ -321,15 +368,15 @@ export default function CostRecordForm({
                     append({ type: "Maintenance", title: "", cost: 0 })
                   }
                 >
-                  Thêm hạng mục
+                  {locale === "en" ? "Add item" : "Thêm hạng mục"}
                 </Button>
                 <Typography sx={{ mt: 2 }}>
-                  Tổng chi phí: {money(total)}
+                  {t("reports.totalCost")}: {fmtMoney(total)}
                 </Typography>
               </Box>
             )}
             <TextField
-              label="Ghi chú"
+              label={locale === "en" ? "Notes" : "Ghi chú"}
               className="full"
               multiline
               minRows={2}
@@ -342,14 +389,14 @@ export default function CostRecordForm({
       </DialogContent>
       <DialogActions>
         <Button disabled={isSubmitting} onClick={() => setModal(null)}>
-          Hủy
+          {t("common.cancel")}
         </Button>
         <Button
           type="submit"
           variant="contained"
           disabled={isSubmitting || !available.length}
         >
-          {isSubmitting ? "Đang lưu..." : "Lưu bản ghi"}
+          {isSubmitting ? t("common.saving") : t("common.save")}
         </Button>
       </DialogActions>
     </Box>

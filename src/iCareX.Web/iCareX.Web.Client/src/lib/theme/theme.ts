@@ -1,31 +1,32 @@
 import { createTheme } from "@mui/material/styles"
+import type { ThemeMode } from "@/lib/i18n/formatters"
 
-const css = (name: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-export function makeTheme() {
+export function makeTheme(mode: ThemeMode = "light") {
+  const dark = mode === "dark"
   return createTheme({
     palette: {
+      mode,
       primary: {
-        main: css("--brand-primary"),
-        dark: css("--brand-hover"),
-        light: css("--brand-secondary"),
+        main: dark ? "#34a874" : "#256b4e",
+        dark: dark ? "#2c9264" : "#1d553e",
+        light: dark ? "#5ec294" : "#eaf4ee",
       },
       background: {
-        default: css("--brand-tertiary"),
-        paper: css("--surface-bg"),
+        default: dark ? "#0b1120" : "#f6f8fa",
+        paper: dark ? "#151f32" : "#ffffff",
       },
       text: {
-        primary: css("--text-primary"),
-        secondary: css("--text-secondary"),
+        primary: dark ? "#f1f5f9" : "#0f172a",
+        secondary: dark ? "#94a3b8" : "#475569",
       },
-      divider: css("--border-secondary"),
-      success: { main: css("--success") },
-      warning: { main: css("--warning") },
-      error: { main: css("--danger") },
-      info: { main: css("--brand-primary") },
+      divider: dark ? "#273549" : "#e2e8f0",
+      success: { main: dark ? "#4ade80" : "#1f7a4c" },
+      warning: { main: dark ? "#fbbf24" : "#9a5b13" },
+      error: { main: dark ? "#f87171" : "#b91c1c" },
+      info: { main: dark ? "#34a874" : "#256b4e" },
     },
     typography: {
-      fontFamily: css("--font-sans"),
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
       fontSize: 14,
       h4: {
         fontSize: "var(--title-size)",
@@ -57,15 +58,19 @@ export function makeTheme() {
         styleOverrides: {
           root: {
             borderRadius: "var(--corner-md)",
-            padding: "var(--space-md) var(--space-xl)",
-            minHeight: 44,
+            padding: "8px 16px",
+            minHeight: 40,
             fontSize: "var(--text-small-size)",
-            "&.Mui-disabled": { background: "var(--unknown-soft)", color: "var(--text-secondary)" },
+            "&.Mui-disabled": { background: "var(--unknown-soft)", color: "var(--text-tertiary)" },
           },
           outlined: {
             borderColor: "var(--border-primary)",
             color: "var(--text-primary)",
             background: "var(--surface-bg)",
+            "&:hover": {
+              background: "var(--bg-faint)",
+              borderColor: "var(--brand-primary)",
+            },
           },
           text: { minWidth: 0 },
         },
@@ -98,8 +103,8 @@ export function makeTheme() {
             borderRadius: "var(--corner-md)",
             fontSize: "var(--text-small-size)",
             background: "var(--surface-bg)",
-            minHeight: 44,
-            "&.Mui-focused": { outline: "3px solid var(--brand-primary)", outlineOffset: 2 },
+            minHeight: 40,
+            "&.Mui-focused": { outline: "2px solid var(--brand-primary)", outlineOffset: 1 },
           },
           notchedOutline: { borderColor: "var(--border-primary)", "& legend": { display: "none" }, top: 0 },
         },
@@ -119,12 +124,13 @@ export function makeTheme() {
           root: {
             borderColor: "var(--border-secondary)",
             fontSize: "var(--text-small-size)",
-            padding: "var(--space-xl)",
+            padding: "12px 16px",
           },
           head: {
             background: "var(--bg-faint)",
             color: "var(--text-secondary)",
-            fontWeight: 500,
+            fontWeight: 600,
+            fontSize: "12.5px",
           },
         },
       },

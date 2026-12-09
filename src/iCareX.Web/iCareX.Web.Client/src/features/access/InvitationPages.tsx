@@ -24,6 +24,7 @@ import AuthForm from "@/components/AuthForm"
 import { api, ApiError } from "@/lib/apis/iCareXApi"
 
 import { useGarage } from "@/lib/state/store"
+import { usePreferences } from "@/lib/preferences/PreferencesProvider"
 
 import { useSecretFragment } from "@/features/auth/AuthPages"
 
@@ -44,6 +45,8 @@ const invitationError = (error: unknown) =>
 
 export function InvitationInboxPage() {
   const query = useInvitationInbox()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
 
   return (
     <Box className="route-fade">
@@ -51,8 +54,9 @@ export function InvitationInboxPage() {
         <Box className="panel">
           <Stack spacing={3}>
             <Alert severity="info">
-              Mỗi lời mời áp dụng cho một xe và vai trò riêng. Mở liên kết trong
-              email tương ứng để xem chi tiết và phản hồi.
+              {isEn
+                ? "Each invitation applies to a specific vehicle and role. Open the link in your email to review and respond."
+                : "Mỗi lời mời áp dụng cho một xe và vai trò riêng. Mở liên kết trong email tương ứng để xem chi tiết và phản hồi."}
             </Alert>
             {query.isPending ? (
               <CircularProgress size={24} />
@@ -60,14 +64,16 @@ export function InvitationInboxPage() {
               <Alert
                 severity="error"
                 action={
-                  <Button onClick={() => void query.refetch()}>Thử lại</Button>
+                  <Button onClick={() => void query.refetch()}>
+                    {t("common.retry")}
+                  </Button>
                 }
               >
-                Không thể tải lời mời.
+                {isEn ? "Could not load invitations." : "Không thể tải lời mời."}
               </Alert>
             ) : !query.data?.length ? (
               <Typography color="text.secondary">
-                Bạn chưa có lời mời đang chờ.
+                {isEn ? "You have no pending invitations." : "Bạn chưa có lời mời đang chờ."}
               </Typography>
             ) : (
               query.data.map((invite) => (
@@ -77,18 +83,19 @@ export function InvitationInboxPage() {
                       {invite.vehicleName}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {invite.vehiclePlate ?? "Chưa có biển số"} · Người mời:{" "}
-                      {invite.invitedByName}
+                      {invite.vehiclePlate ?? (isEn ? "No license plate" : "Chưa có biển số")} ·{" "}
+                      {isEn ? "Invited by:" : "Người mời:"} {invite.invitedByName}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {roleLabels[invite.role] ?? invite.role} · Hết hạn{" "}
+                      {t(`role.${invite.role}` as Parameters<typeof t>[0]) || roleLabels[invite.role] || invite.role} ·{" "}
+                      {isEn ? "Expires" : "Hết hạn"}{" "}
                       {new Date(invite.expiresAtUtc).toLocaleDateString(
-                        "vi-VN",
+                        isEn ? "en-US" : "vi-VN",
                       )}
                     </Typography>
                   </Box>
                   <Chip
-                    label="Đang chờ phản hồi"
+                    label={isEn ? "Pending" : "Đang chờ phản hồi"}
                     size="small"
                     color="warning"
                     variant="outlined"
@@ -111,6 +118,8 @@ export default function InvitationPage() {
 
   const { session, sessionStatus, login, logout, refreshPermissions } =
     useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
 
   const [invite, setInvite] = useState<VehicleInvitationResponse | null>(null)
 
@@ -186,10 +195,10 @@ export default function InvitationPage() {
         <Stack spacing={3}>
           <Box>
             <Typography variant="h5" component="h1">
-              Cùng chăm sóc một hành trình
+              {t("invitations.title")}
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Kiểm tra phương tiện và vai trò trước khi phản hồi lời mời.
+              {t("invitations.subtitle")}
             </Typography>
           </Box>
           {error && (
@@ -249,8 +258,10 @@ export default function InvitationPage() {
                   color="text.secondary"
                   sx={{ mt: 1 }}
                 >
-                  Hết hạn:{" "}
-                  {new Date(invite.expiresAtUtc).toLocaleDateString("vi-VN")}
+                  {locale === "en" ? "Expires:" : "Hết hạn:"}{" "}
+                  {new Date(invite.expiresAtUtc).toLocaleDateString(
+                    locale === "en" ? "en-US" : "vi-VN",
+                  )}
                 </Typography>
               </Box>
               {!session ? (
@@ -322,14 +333,14 @@ export default function InvitationPage() {
                       disabled={pending}
                       onClick={() => void respond(false)}
                     >
-                      Từ chối lời mời
+                      {t("invitations.reject")}
                     </Button>
                     <Button
                       variant="contained"
                       disabled={pending}
                       onClick={() => void respond(true)}
                     >
-                      {pending ? "Đang xử lý…" : "Chấp nhận lời mời"}
+                      {pending ? t("common.processing") : t("invitations.accept")}
                     </Button>
                   </Stack>
                 </>
