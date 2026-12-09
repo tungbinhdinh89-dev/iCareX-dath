@@ -985,3 +985,36 @@ test("English locale switches distance, volume, date, and number formats to US u
   assert.equal(f.localizeMessage("Xin chào Jon Do!", "en"), "Welcome back, Jon Do!")
   assert.equal(f.localizeMessage("Email không hợp lệ.", "en"), "Please enter a valid email address.")
 })
+
+test("receipt upload and delete use multipart FormData, version, cookie credentials, and CSRF", async () => {
+  const original = globalThis.fetch
+  const calls: { url: string; init?: RequestInit }[] = []
+  resetSessionRequests()
+  globalThis.fetch = (async (url, init) => {
+    if (String(url).endsWith("/auth/csrf")) return Response.json({ token: "receipt-csrf" })
+    calls.push({ url: String(url), init })
+    return Response.json({
+      receiptUrl: init?.method === "DELETE" ? null : "/api/v1/vehicles/car-1/fuel-records/rec-1/receipt?v=abc",
+      version: 2,
+    })
+  }) as typeof fetch
+  try {
+    const file = new File(["jpg"], "receipt.jpg", { type: "image/jpeg" })
+    const uploaded = await api.uploadReceipt("car-1", "fuel", "rec-1", file, 1)
+    assert.equal(calls[0].url, "/api/v1/vehicles/car-1/fuel-records/rec-1/receipt")
+    assert.equal(calls[0].init?.method, "POST")
+    const body = calls[0].init?.body as FormData
+    assert.deepEqual([...body.keys()], ["file", "version"])
+    assert.equal(body.get("version"), "1")
+    assert.equal((calls[0].init?.headers as Record<string, string>)["X-CSRF-TOKEN"], "receipt-csrf")
+    assert.equal(uploaded.version, 2)
+    const deleted = await api.deleteReceipt("car-1", "service", "svc-1", 2)
+    assert.equal(calls[1].url, "/api/v1/vehicles/car-1/service-records/svc-1/receipt?version=2")
+    assert.equal(calls[1].init?.method, "DELETE")
+    assert.equal(deleted.receiptUrl, null)
+    assert.ok(calls.every((c) => c.init?.credentials === "include"))
+  } finally {
+    globalThis.fetch = original
+    resetSessionRequests()
+  }
+})
