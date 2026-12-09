@@ -248,8 +248,12 @@ không bị xóa khi đọc/complete. Kế hoạch tạm dừng/xe lưu trữ r�
 cần chú ý; các thông báo cũ vẫn giữ làm lịch sử. UI hiện 10 thông báo gần nhất.
 
 
-### Bật gửi có giới hạn người nhận (#80)
+### Người nhận nhắc bảo dưỡng (#80)
 
-`MaintenanceDelivery:RecipientEmails` là danh sách email tùy chọn, so khớp không phân biệt hoa/thường. Danh sách rỗng giữ chế độ gửi cho tất cả người nhận đủ quyền. Khi kiểm chứng trên database demo, đặt `MaintenanceDelivery:RecipientEmails:0` bằng email đã được chủ sở hữu đồng ý, rồi mới bật `MaintenanceDelivery:Enabled`. Giới hạn được kiểm lại cả lúc tạo outbox và lúc retry, không thay quyền đọc/snooze hoặc sửa settings của demo users.
+Worker tự xác định người nhận từ membership của chính xe có kế hoạch sắp đến hạn/đến hạn/quá hạn: Owner và Manager còn quyền, tài khoản verified và không bị lockout. Mỗi người nhận qua email của mình và push subscription của mình; không có danh sách email chỉ định toàn hệ thống. Tôn trọng Reminders, tùy chọn email từng kế hoạch, snooze, pause/archive và chu kỳ completion.
 
-Evidence phải phân biệt: `SentAtUtc` email chỉ chứng minh SMTP chấp nhận; `SentAtUtc` push chỉ chứng minh push provider chấp nhận. Bằng chứng người dùng nhận email/notification phải lấy thêm từ inbox hoặc thiết bị, không dùng mock hoặc tự gọi `showNotification` để coi là push thật. Không lưu private key, auth key, endpoint hay cookie vào evidence được chia sẻ.
+Địa chỉ demo/test thuộc domain dành riêng (.test/.invalid/.localhost/.example/.local và example.com/net/org) vẫn có thông báo trong ứng dụng nhưng không tạo/gửi SMTP ra ngoài. Kiểm tra domain cũng áp dụng lúc retry nếu email đã đổi. Không thay settings hoặc membership của tài khoản demo.
+
+Cấu hình RecipientEmails của lượt kiểm chứng cũ đã bỏ; xóa các key MaintenanceDelivery:RecipientEmails:* khỏi User Secrets/environment. Worker Enabled=true hoạt động cho tất cả tài khoản đủ điều kiện theo từng xe.
+
+Evidence phải phân biệt: SentAtUtc email chứng minh SMTP chấp nhận; SentAtUtc push chứng minh provider chấp nhận. Bằng chứng thiết bị/inbox cần xác nhận phía nhận, không dùng mock hoặc tự gọi showNotification để coi là push thật. Không lưu private key, auth key, endpoint hay cookie vào evidence được chia sẻ.
