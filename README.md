@@ -246,3 +246,14 @@ nhận/quyền hiện tại. Client poll 60 giây, không toast lại lịch s�
 những ID mới chưa đọc trong phiên đang mở mới bật toast 3–5 giây. Thông báo lịch sử
 không bị xóa khi đọc/complete. Kế hoạch tạm dừng/xe lưu trữ rời danh sách việc đang
 cần chú ý; các thông báo cũ vẫn giữ làm lịch sử. UI hiện 10 thông báo gần nhất.
+
+
+### Người nhận nhắc bảo dưỡng (#80)
+
+Worker tự xác định người nhận từ membership của chính xe có kế hoạch sắp đến hạn/đến hạn/quá hạn: Owner và Manager còn quyền, tài khoản verified và không bị lockout. Mỗi người nhận qua email của mình và push subscription của mình; không có danh sách email chỉ định toàn hệ thống. Tôn trọng Reminders, tùy chọn email từng kế hoạch, snooze, pause/archive và chu kỳ completion.
+
+Địa chỉ demo/test thuộc domain dành riêng (.test/.invalid/.localhost/.example/.local và example.com/net/org) vẫn có thông báo trong ứng dụng nhưng không tạo/gửi SMTP ra ngoài. Kiểm tra domain cũng áp dụng lúc retry nếu email đã đổi. Không thay settings hoặc membership của tài khoản demo.
+
+Cấu hình RecipientEmails của lượt kiểm chứng cũ đã bỏ; xóa các key MaintenanceDelivery:RecipientEmails:* khỏi User Secrets/environment. Worker Enabled=true hoạt động cho tất cả tài khoản đủ điều kiện theo từng xe.
+
+Evidence phải phân biệt: SentAtUtc email chứng minh SMTP chấp nhận; SentAtUtc push chứng minh provider chấp nhận. Bằng chứng thiết bị/inbox cần xác nhận phía nhận, không dùng mock hoặc tự gọi showNotification để coi là push thật. Không lưu private key, auth key, endpoint hay cookie vào evidence được chia sẻ.

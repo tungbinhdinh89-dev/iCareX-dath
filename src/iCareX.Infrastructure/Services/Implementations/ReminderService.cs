@@ -48,6 +48,8 @@ public sealed class ReminderService(GarageDbContext db, IBusinessClock clock, IA
         await db.VehicleMembers.AnyAsync(m => m.VehicleId == vehicle && m.UserId == actor && m.RevokedAtUtc == null && (m.Role == VehicleMemberRole.Owner || m.Role == VehicleMemberRole.Manager), ct)
         && await db.Users.AnyAsync(u => u.Id == actor && u.EmailConfirmed && (!u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd <= clock.UtcNow), ct);
     private async Task<bool> Enabled(Guid actor, CancellationToken ct) => !await db.Settings.AnyAsync(s => s.AccountId == actor && !s.Reminders, ct);
+    private async Task<bool> HasExternalMailbox(Guid actor, CancellationToken ct) =>
+        ReminderEmailRules.IsExternalMailbox(await db.Users.Where(u => u.Id == actor).Select(u => u.Email).SingleOrDefaultAsync(ct));
     private async Task<ReminderPreference?> Preference(Guid actor, Guid plan, CancellationToken ct) =>
         await db.ReminderPreferences.SingleOrDefaultAsync(p => p.UserId == actor && p.PlanId == plan, ct);
 
@@ -89,7 +91,7 @@ public sealed class ReminderService(GarageDbContext db, IBusinessClock clock, IA
                     var notification = new Notification { RecipientUserId = user, VehicleId = vehicle.Id, ReferenceType = "MaintenancePlan", ReferenceId = plan.Id,
                         DeduplicationKey = key, Snapshot = JsonSerializer.Serialize(new Snapshot(plan.Id, plan.Title, evaluation.Status.ToString(), cycle, recipientSlot)), CreatedAtUtc = clock.UtcNow, UpdatedAtUtc = clock.UtcNow };
                     db.Notifications.Add(notification);
-                    if (preference?.EmailEnabled != false) db.ReminderDeliveries.Add(new ReminderDelivery { NotificationId = notification.Id, NextAttemptAtUtc = clock.UtcNow });
+                    if (preference?.EmailEnabled != false && await HasExternalMailbox(user, ct)) db.ReminderDeliveries.Add(new ReminderDelivery { NotificationId = notification.Id, NextAttemptAtUtc = clock.UtcNow });
                     var subscriptions = await db.PushSubscriptions.Where(s => s.UserId == user).ToListAsync(ct);
                     foreach (var subscription in subscriptions)
                         if (await ActiveSession(subscription, ct)) db.ReminderDeliveries.Add(new ReminderDelivery { NotificationId = notification.Id, Channel = "Push", SubscriptionId = subscription.Id, NextAttemptAtUtc = clock.UtcNow });
@@ -125,7 +127,7 @@ public sealed class ReminderService(GarageDbContext db, IBusinessClock clock, IA
                 if (allowed && evaluation.Status == MaintenanceStatus.Overdue)
                     allowed = snapshot.Slot == ReminderSchedule.Slot(evaluation.Status, clock.UtcNow);
             }
-            if (!allowed || (delivery.Channel == "Email" && preference?.EmailEnabled == false)) delivery.Cancelled = true;
+            if (!allowed || (delivery.Channel == "Email" && (preference?.EmailEnabled == false || !await HasExternalMailbox(notification.RecipientUserId, ct)))) delivery.Cancelled = true;
             else if (preference?.SnoozedUntilUtc > clock.UtcNow) delivery.NextAttemptAtUtc = preference.SnoozedUntilUtc.Value;
             else
             {

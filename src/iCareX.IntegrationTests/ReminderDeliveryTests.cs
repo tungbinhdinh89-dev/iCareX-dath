@@ -23,25 +23,80 @@ public sealed partial class DatabaseTests
     {
         public int Sent;
         public bool Fail;
+        public System.Collections.Concurrent.ConcurrentBag<string> Recipients { get; } = new();
         public void EnsureConfigured() { }
         public Task SendAsync(string recipient, string subject, string text, CancellationToken ct)
         {
             if (Fail) throw new EmailDeliveryUnavailableException("test_failure");
+            Recipients.Add(recipient);
             Interlocked.Increment(ref Sent); return Task.CompletedTask;
         }
     }
-    private static ReminderService Reminders(GarageDbContext db, ReminderClock clock, ReminderEmail email) => new(db, clock, email,
-        Options.Create(new AccountEmailOptions { PublicBaseUrl = "http://localhost:8443" }), Options.Create(new MaintenanceDeliveryOptions()), NullLogger<ReminderService>.Instance);
+    private static ReminderService Reminders(GarageDbContext db, ReminderClock clock, ReminderEmail email, MaintenanceDeliveryOptions? config = null) => new(db, clock, email,
+        Options.Create(new AccountEmailOptions { PublicBaseUrl = "http://localhost:8443" }), Options.Create(config ?? new MaintenanceDeliveryOptions()), NullLogger<ReminderService>.Instance);
     private async Task<(Guid Owner, Guid Contributor, Guid Plan, Guid Reading, Guid Vehicle)> ReminderFixture(ReminderClock clock)
     {
         var (owner, contributor, car, _) = await CostFixture();
         await using var db = Context();
-        var user = await db.Users.SingleAsync(u => u.Id == owner); user.Email = "owner@example.test";
+        var user = await db.Users.SingleAsync(u => u.Id == owner); user.Email = "owner@customer-mail.com";
         var plan = new MaintenancePlan { AccountId = owner, VehicleId = car.Id, Title = "Thay dầu", Mode = "Distance", BaselineMeaning = "TrackingStart", BaselineOdo = 10000, CycleKm = 5000, ThresholdKm = 500, DueDate = DateOnly.MinValue, DueOdo = 15000, IntervalKm = 5000, IntervalMonths = 6 };
         var reading = new OdometerReading { AccountId = owner, VehicleId = car.Id, CreatedByUserId = owner, Date = clock.Today, Odo = 14500 };
         db.Plans.Add(plan); db.OdometerReadings.Add(reading); await db.SaveChangesAsync();
         return (owner, contributor, plan.Id, reading.Id, car.Id);
     }
+    [Fact]
+    public async Task ReservedMailboxChangeCancelsQueuedSmtpDelivery()
+    {
+        var clock = new ReminderClock(); var email = new ReminderEmail { Fail = true }; var f = await ReminderFixture(clock);
+        await using (var db = Context()) await Reminders(db, clock, email).SweepAsync(default);
+        await using (var db = Context())
+        {
+            Assert.Equal(1, (await db.ReminderDeliveries.SingleAsync()).Attempts);
+            (await db.Users.SingleAsync(u => u.Id == f.Owner)).Email = "owner@demo.icarex.test";
+            await db.SaveChangesAsync();
+        }
+        clock.UtcNow = clock.UtcNow.AddMinutes(3); email.Fail = false;
+        await using (var db = Context()) await Reminders(db, clock, email).SweepAsync(default);
+        Assert.Equal(0, email.Sent);
+        await using (var db = Context()) Assert.True((await db.ReminderDeliveries.SingleAsync()).Cancelled);
+    }
+
+    [Fact]
+    public async Task DueVehiclesNotifyTheirOwnAccountsWithoutGlobalRecipientSelection()
+    {
+        var clock = new ReminderClock(); var email = new ReminderEmail();
+        var a = await ReminderFixture(clock); var b = await ReminderFixture(clock); var demo = await ReminderFixture(clock);
+        await using (var db = Context())
+        {
+            (await db.Users.SingleAsync(u => u.Id == a.Owner)).Email = "owner-a@customer-mail.com";
+            (await db.Users.SingleAsync(u => u.Id == b.Owner)).Email = "owner-b@customer-mail.com";
+            (await db.Users.SingleAsync(u => u.Id == a.Contributor)).Email = "manager-b@customer-mail.com";
+            (await db.Users.SingleAsync(u => u.Id == demo.Owner)).Email = "owner@demo.icarex.test";
+            db.VehicleMembers.Add(new VehicleMember { VehicleId = b.Vehicle, UserId = a.Contributor, Role = VehicleMemberRole.Manager });
+            (await db.Plans.SingleAsync(p => p.Id == b.Plan)).CycleKm = 10000;
+            await db.SaveChangesAsync();
+            await Reminders(db, clock, email).SweepAsync(default);
+            Assert.Single(email.Recipients); Assert.Contains("owner-a@customer-mail.com", email.Recipients);
+            Assert.Single(await Reminders(db, clock, email).InboxAsync(a.Owner, default));
+            Assert.Empty(await Reminders(db, clock, email).InboxAsync(b.Owner, default));
+            Assert.Single(await Reminders(db, clock, email).InboxAsync(demo.Owner, default));
+            Assert.False(await db.ReminderDeliveries.Join(db.Notifications, d => d.NotificationId, n => n.Id, (d,n) => new {d.Channel,n.RecipientUserId}).AnyAsync(x => x.Channel == "Email" && x.RecipientUserId == demo.Owner));
+        }
+        await using (var db = Context()) { (await db.OdometerReadings.SingleAsync(r => r.Id == b.Reading)).Odo = 19500; await db.SaveChangesAsync(); await Reminders(db, clock, email).SweepAsync(default); }
+        Assert.Equal(3, email.Sent);
+        Assert.Contains("owner-b@customer-mail.com", email.Recipients); Assert.Contains("manager-b@customer-mail.com", email.Recipients);
+        await using (var db = Context())
+        {
+            Assert.False(await db.Notifications.AnyAsync(n => n.ReferenceId == a.Plan && (n.RecipientUserId == b.Owner || n.RecipientUserId == a.Contributor)));
+            Assert.False(await db.Notifications.AnyAsync(n => n.ReferenceId == b.Plan && n.RecipientUserId == a.Owner));
+            (await db.VehicleMembers.SingleAsync(m => m.VehicleId == b.Vehicle && m.UserId == a.Contributor)).RevokedAtUtc = clock.UtcNow;
+            (await db.OdometerReadings.SingleAsync(r => r.Id == b.Reading)).Odo = 20000; await db.SaveChangesAsync(); await Reminders(db, clock, email).SweepAsync(default);
+        }
+        Assert.Equal(4, email.Sent);
+        Assert.Equal(2, email.Recipients.Count(r => r == "owner-b@customer-mail.com"));
+        Assert.Equal(1, email.Recipients.Count(r => r == "manager-b@customer-mail.com"));
+    }
+
     [Fact]
     public async Task ExplicitSnoozeRepeatsAlreadySentSoonOnceWithoutRepeatingNewStatus()
     {
@@ -97,7 +152,7 @@ public sealed partial class DatabaseTests
         {
             var member = await db.VehicleMembers.SingleAsync(m => m.VehicleId == f.Vehicle && m.UserId == f.Contributor);
             member.Role = VehicleMemberRole.Manager;
-            (await db.Users.SingleAsync(u => u.Id == f.Contributor)).Email = "manager@example.test";
+            (await db.Users.SingleAsync(u => u.Id == f.Contributor)).Email = "manager@customer-mail.com";
             await db.SaveChangesAsync();
             await Reminders(db, clock, email).SweepAsync(default);
         }
