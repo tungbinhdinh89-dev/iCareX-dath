@@ -39,3 +39,18 @@ public sealed record ResetPasswordRequest(string Email, string Token, string New
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 public sealed record AccountActionAcceptedResponse(string Message);
+
+public sealed record UserSettingsResponse(
+    bool RemindersEnabled,
+    int StaleOdoDays,
+    int ThresholdDays,
+    decimal ThresholdKm,
+    long Version);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record UpdateUserSettingsRequest(
+    bool RemindersEnabled,
+    int StaleOdoDays,
+    int ThresholdDays,
+    decimal ThresholdKm,
+    long Version);

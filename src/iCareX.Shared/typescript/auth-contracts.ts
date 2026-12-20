@@ -70,3 +70,19 @@ export type ChangePasswordRequest = {
 export type AccountActionAcceptedResponse = {
   message: string
 }
+
+export type UserSettingsResponse = {
+  remindersEnabled: boolean
+  staleOdoDays: number
+  thresholdDays: number
+  thresholdKm: number
+  version: number
+}
+
+export type UpdateUserSettingsRequest = {
+  remindersEnabled: boolean
+  staleOdoDays: number
+  thresholdDays: number
+  thresholdKm: number
+  version: number
+}

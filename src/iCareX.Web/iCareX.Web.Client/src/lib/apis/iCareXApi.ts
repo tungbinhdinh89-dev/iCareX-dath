@@ -10,6 +10,8 @@ import type {
   ChangePasswordRequest,
   UpdateProfileRequest,
   AvatarResponse,
+  UserSettingsResponse,
+  UpdateUserSettingsRequest,
 } from "@shared/auth-contracts"
 import type { PlanResponse, PlanWriteRequest, PlanEvaluationResponse } from "@shared/maintenance-contracts"
 import { canPermission } from "../models/access.ts"
@@ -450,6 +452,21 @@ export const api = {
       body: JSON.stringify({ name: request.name, phone: request.phone } satisfies UpdateProfileRequest),
     })
     return apiRequest<Account>("/auth/me")
+  },
+  async settings(signal?: AbortSignal) {
+    return apiRequest<UserSettingsResponse>("/settings", { signal })
+  },
+  async updateSettings(request: UpdateUserSettingsRequest) {
+    return apiRequest<UserSettingsResponse>("/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        remindersEnabled: request.remindersEnabled,
+        staleOdoDays: request.staleOdoDays,
+        thresholdDays: request.thresholdDays,
+        thresholdKm: request.thresholdKm,
+        version: request.version,
+      } satisfies UpdateUserSettingsRequest),
+    })
   },
   async logout() {
     await authMutation<void>("/logout")

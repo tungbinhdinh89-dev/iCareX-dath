@@ -784,6 +784,11 @@ namespace iCareX.Infrastructure.Migrations
                     b.Property<bool>("Reminders")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("StaleOdoDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(30);
+
                     b.Property<int>("ThresholdDays")
                         .HasColumnType("integer");
 
@@ -795,12 +800,15 @@ namespace iCareX.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<long>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
                     b.HasKey("AccountId");
 
                     b.ToTable("user_settings", null, t =>
                         {
+                            t.HasCheckConstraint("ck_settings_stale_odo_days", "\"StaleOdoDays\" BETWEEN 1 AND 365");
+
                             t.HasCheckConstraint("ck_settings_thresholds", "\"ThresholdKm\" BETWEEN 1 AND 100000 AND \"ThresholdDays\" BETWEEN 1 AND 365");
                         });
                 });
