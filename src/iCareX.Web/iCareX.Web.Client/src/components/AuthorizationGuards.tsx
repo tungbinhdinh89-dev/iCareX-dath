@@ -80,6 +80,58 @@ export function RequirePermission({
   )
 }
 
+export function RequireGlobalRole({
+  roles,
+  children,
+}: {
+  roles: string[]
+  children: ReactNode
+}) {
+  const {
+    permissionsLoading,
+    permissionsError,
+    refreshPermissions,
+    globalRoles,
+  } = useGarage()
+  const { t, locale } = usePreferences()
+  const isEn = locale === "en"
+  if (permissionsLoading)
+    return (
+      <Box role="status" aria-label="Đang kiểm tra quyền truy cập">
+        <CircularProgress size={24} />
+      </Box>
+    )
+  if (permissionsError)
+    return (
+      <Alert
+        severity="error"
+        action={
+          <Button onClick={() => void refreshPermissions()}>
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        {isEn
+          ? "Could not check permissions."
+          : "Không thể kiểm tra quyền truy cập."}
+      </Alert>
+    )
+  if (!globalRoles.some((role) => roles.includes(role)))
+    return (
+      <Box className="panel">
+        <Alert severity="info">
+          {isEn
+            ? "This section is restricted to system administrators."
+            : "Mục này chỉ dành cho quản trị viên hệ thống."}
+        </Alert>
+        <Button component={Link} to="/" sx={{ mt: 2 }}>
+          {t("nav.overview")}
+        </Button>
+      </Box>
+    )
+  return <>{children}</>
+}
+
 export default function Permission({
   permission,
   vehicleId,

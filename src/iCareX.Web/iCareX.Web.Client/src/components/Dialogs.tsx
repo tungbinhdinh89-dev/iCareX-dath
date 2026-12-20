@@ -461,7 +461,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       .vehicleModels(selectedBrandId)
       .then((items) => {
         if (vehicle && selectedBrandId === vehicle.vehicleBrandId && !items.some((x) => x.id === vehicle.vehicleModelId))
-          items = [...items, { id: vehicle.vehicleModelId, vehicleBrandId: vehicle.vehicleBrandId, name: `${vehicle.vehicleModelName} (ngừng sử dụng)` }]
+          items = [...items, { id: vehicle.vehicleModelId, vehicleBrandId: vehicle.vehicleBrandId, name: `${vehicle.vehicleModelName} (ngừng sử dụng)`, isActive: false, version: 0 }]
         setModels(items)
         if (!items.some((item) => item.id === watch("vehicleModelId")))
           setValue("vehicleModelId", "")

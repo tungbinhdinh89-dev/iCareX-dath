@@ -56,6 +56,7 @@ const routeTitleKey = (pathname: string): TranslationKey | null => {
   if (pathname.startsWith("/reports")) return "nav.reports"
   if (pathname.startsWith("/history")) return "nav.history"
   if (pathname.startsWith("/sharing")) return "nav.sharing"
+  if (pathname.startsWith("/admin/catalog")) return "nav.catalog"
   if (pathname.startsWith("/help")) return "nav.help"
   if (pathname.startsWith("/settings")) return "nav.settings"
   if (pathname.startsWith("/profile/change-password")) return "nav.changePassword"

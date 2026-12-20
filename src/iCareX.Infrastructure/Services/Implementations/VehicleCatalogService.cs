@@ -14,16 +14,16 @@ public sealed class VehicleCatalogService(GarageDbContext db) : IVehicleCatalogS
         Task.FromResult<IReadOnlyCollection<VehicleTypeResponse>>(Enum.GetValues<VehicleType>()
             .Select(x => new VehicleTypeResponse(x.ToString(), x.ToString(), TypeLabel(x))).ToArray());
 
-    public async Task<IReadOnlyCollection<VehicleBrandResponse>> ListBrandsAsync(string vehicleType, CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<VehicleBrandResponse>> ListBrandsAsync(string vehicleType, CancellationToken cancellationToken, bool includeInactive = false)
     {
         var type = ParseEnum<VehicleType>(vehicleType);
-        return await db.VehicleBrands.AsNoTracking().Where(x => x.VehicleType == type && x.IsActive)
+        return await db.VehicleBrands.AsNoTracking().Where(x => x.VehicleType == type && (includeInactive || x.IsActive))
             .OrderBy(x => x.Name).Select(x => new VehicleBrandResponse(x.Id, x.VehicleType.ToString(), x.Name, x.IsActive, x.Version))
             .ToArrayAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyCollection<VehicleModelResponse>> ListModelsAsync(Guid vehicleBrandId, CancellationToken cancellationToken) =>
-        await db.VehicleModels.AsNoTracking().Where(x => x.VehicleBrandId == vehicleBrandId && x.IsActive && x.VehicleBrand!.IsActive)
+    public async Task<IReadOnlyCollection<VehicleModelResponse>> ListModelsAsync(Guid vehicleBrandId, CancellationToken cancellationToken, bool includeInactive = false) =>
+        await db.VehicleModels.AsNoTracking().Where(x => x.VehicleBrandId == vehicleBrandId && (includeInactive || (x.IsActive && x.VehicleBrand!.IsActive)))
             .OrderBy(x => x.Name).Select(x => new VehicleModelResponse(x.Id, x.VehicleBrandId, x.Name, x.IsActive, x.Version))
             .ToArrayAsync(cancellationToken);
 
