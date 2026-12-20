@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<AccountEmailOptions>().BindConfiguration("AccountEmail");
         services.AddScoped<IAccountEmailSender, AccountEmailSender>();
         services.AddScoped<IAccountSecurityService, AccountSecurityService>();
+        services.AddScoped<IUserSettingsService, UserSettingsService>();
         services.AddScoped<VehicleRepository>();
         services.AddScoped<IVehicleMembershipResolver, VehicleMembershipResolver>();
         services.AddScoped<IVehicleAccessService, VehicleAccessService>();

@@ -985,3 +985,52 @@ test("English locale switches distance, volume, date, and number formats to US u
   assert.equal(f.localizeMessage("Xin chào Jon Do!", "en"), "Welcome back, Jon Do!")
   assert.equal(f.localizeMessage("Email không hợp lệ.", "en"), "Please enter a valid email address.")
 })
+
+test("user settings API reads and updates remindersEnabled, staleOdoDays, thresholds, and version with CSRF", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const calls: Array<{ url: string; init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith("/csrf")) return Response.json({ token: "settings-csrf" })
+      calls.push({ url, init })
+      return Response.json({
+        remindersEnabled: false,
+        staleOdoDays: 45,
+        thresholdDays: 14,
+        thresholdKm: 1000,
+        version: 2,
+      })
+    }
+    const current = await api.settings()
+    assert.equal(current.staleOdoDays, 45)
+    const updated = await api.updateSettings({
+      remindersEnabled: false,
+      staleOdoDays: 45,
+      thresholdDays: 14,
+      thresholdKm: 1000,
+      version: 1,
+    })
+    assert.equal(updated.version, 2)
+    assert.deepEqual(
+      calls.map((c) => `${c.init?.method ?? "GET"} ${c.url}`),
+      ["GET /api/v1/settings", "PUT /api/v1/settings"],
+    )
+    assert.equal(calls[1].init?.credentials, "include")
+    assert.equal(
+      (calls[1].init?.headers as Record<string, string>)["X-CSRF-TOKEN"],
+      "settings-csrf",
+    )
+    assert.deepEqual(JSON.parse(String(calls[1].init?.body)), {
+      remindersEnabled: false,
+      staleOdoDays: 45,
+      thresholdDays: 14,
+      thresholdKm: 1000,
+      version: 1,
+    })
+  } finally {
+    globalThis.fetch = originalFetch
+    resetSessionRequests()
+  }
+})

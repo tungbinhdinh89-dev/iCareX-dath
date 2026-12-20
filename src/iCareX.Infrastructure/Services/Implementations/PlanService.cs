@@ -33,8 +33,10 @@ public sealed class PlanService(GarageDbContext db, IVehicleMembershipResolver m
         // Vehicle baseline has no measurement date. Do not use edit/create timestamps to freshen it.
         var odo = new MaintenanceOdometer(current, last?.Date, vehicle.OdometerUnit, last?.UpdatedAtUtc);
         var completions = await MaintenanceHistory.LoadAsync(db, vehicleId, id, today, ct);
-        // Persistent staleOdoDays settings are a separate feature; do not reuse reminder ThresholdDays.
-        const int staleOdoDays = 30;
+        var staleOdoDays = await db.Settings.AsNoTracking()
+            .Where(s => s.AccountId == actor)
+            .Select(s => (int?)s.StaleOdoDays)
+            .SingleOrDefaultAsync(ct) ?? 30;
         var result = MaintenanceEvaluator.Evaluate(plan, completions, odo, evaluatedAt, staleOdoDays, member.IsArchived);
         await tx.CommitAsync(ct);
         return new(plan.Id, result.Status.ToString(), result.TimeStatus?.ToString(), result.DistanceStatus?.ToString(),

@@ -11,6 +11,7 @@ import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
 import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
 import { useEffect, useState, type ReactNode } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Alert,
   Box,
@@ -1618,7 +1619,8 @@ export function Profile() {
 }
 
 export function Settings() {
-  const { data, session, save, pending, open } = useGarage()
+  const client = useQueryClient()
+  const { session, notify, open, refetch } = useGarage()
   const {
     t,
     locale,
@@ -1628,19 +1630,64 @@ export function Settings() {
     unitSystem,
     kmValue,
     toStorageKm,
+    localizeText,
   } = usePreferences()
-  const [days, setDays] = useState(data?.settings.thresholdDays ?? 30)
-  const [km, setKm] = useState(data?.settings.thresholdKm ?? 500)
-  const [reminders, setReminders] = useState(data?.settings.reminders ?? true)
+  const isEn = locale === "en"
+  const settingsQuery = useQuery({
+    queryKey: ["user-settings", session?.id],
+    queryFn: ({ signal }) => api.settings(signal),
+    enabled: !!session,
+  })
+  const [days, setDays] = useState(30)
+  const [km, setKm] = useState(500)
+  const [staleOdoDays, setStaleOdoDays] = useState(30)
+  const [reminders, setReminders] = useState(true)
+  const [version, setVersion] = useState(0)
   const [error, setError] = useState("")
+
   useEffect(() => {
-    if (data) {
-      setDays(data.settings.thresholdDays)
-      setKm(data.settings.thresholdKm)
-      setReminders(data.settings.reminders)
-    }
-  }, [data])
+    if (!settingsQuery.data) return
+    setDays(settingsQuery.data.thresholdDays)
+    setKm(settingsQuery.data.thresholdKm)
+    setStaleOdoDays(settingsQuery.data.staleOdoDays)
+    setReminders(settingsQuery.data.remindersEnabled)
+    setVersion(settingsQuery.data.version)
+    setError("")
+  }, [settingsQuery.data])
+
+  const updateMutation = useMutation({
+    mutationFn: () =>
+      api.updateSettings({
+        remindersEnabled: reminders,
+        staleOdoDays,
+        thresholdDays: days,
+        thresholdKm: km,
+        version,
+      }),
+    onSuccess: (updated) => {
+      client.setQueryData(["user-settings", session?.id], updated)
+      setVersion(updated.version)
+      setError("")
+      notify(
+        isEn
+          ? "Reminder & ODO settings saved."
+          : "Đã lưu cài đặt nhắc bảo dưỡng và ngưỡng ODO cũ.",
+      )
+      void refetch()
+    },
+    onError: (err) => {
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Could not save settings. Please try again."
+            : "Không thể lưu cài đặt. Vui lòng thử lại.",
+      )
+    },
+  })
+
   const distUnit = unitSystem === "us" ? "mi" : "km"
+  const saving = updateMutation.isPending
   return (
     <Box className="route-fade">
       <Heading title={t("settings.title")} subtitle={t("settings.subtitle")} />
@@ -1678,10 +1725,13 @@ export function Settings() {
             className="panel"
             component="form"
             noValidate
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault()
               setError("")
               if (
+                !Number.isInteger(staleOdoDays) ||
+                staleOdoDays < 1 ||
+                staleOdoDays > 365 ||
                 !Number.isInteger(days) ||
                 days < 1 ||
                 days > 365 ||
@@ -1689,12 +1739,14 @@ export function Settings() {
                 km < 1 ||
                 km > 100000
               ) {
-                setError("Số ngày từ 1–365 và số km từ 1–100.000.")
+                setError(
+                  isEn
+                    ? "Stale ODO days and reminder days must be 1–365; distance threshold must be 1–100,000 km."
+                    : "Ngưỡng ODO cũ và số ngày nhắc phải từ 1–365; số km từ 1–100.000.",
+                )
                 return
               }
-              await save((d) => {
-                d.settings = { reminders, thresholdDays: days, thresholdKm: km }
-              }, locale === "en" ? "Reminder settings saved." : "Đã lưu cài đặt nhắc bảo dưỡng.")
+              updateMutation.mutate()
             }}
           >
             <Box className="section-heading">
@@ -1706,18 +1758,35 @@ export function Settings() {
                   {t("settings.remindersTitle")}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {t("settings.remindersCaption")}
+                  {t("settings.syncCaption")}
                 </Typography>
               </Box>
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
               {t("settings.remindersDesc")}
             </Typography>
+            {settingsQuery.isError && (
+              <Alert
+                severity="error"
+                sx={{ mt: 2 }}
+                action={
+                  <Button
+                    size="small"
+                    onClick={() => void settingsQuery.refetch()}
+                  >
+                    {t("common.retry")}
+                  </Button>
+                }
+              >
+                {t("settings.loadError")}
+              </Alert>
+            )}
             <FormControlLabel
               sx={{ my: 2 }}
               control={
                 <Switch
                   checked={reminders}
+                  disabled={settingsQuery.isLoading || saving}
                   onChange={(_, value) => setReminders(value)}
                 />
               }
@@ -1728,16 +1797,36 @@ export function Settings() {
               }
             />
             {error && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
+              <Alert
+                severity="error"
+                sx={{ mb: 2 }}
+                action={
+                  <Button
+                    size="small"
+                    onClick={() => void settingsQuery.refetch()}
+                  >
+                    {t("common.reload")}
+                  </Button>
+                }
+              >
+                {localizeText(error)}
               </Alert>
             )}
             <Box className="form-grid">
               <TextField
                 type="number"
+                label={t("settings.staleOdoDays")}
+                helperText={t("settings.staleOdoHelper")}
+                value={staleOdoDays}
+                disabled={settingsQuery.isLoading || saving}
+                onChange={(e) => setStaleOdoDays(Number(e.target.value))}
+              />
+              <TextField
+                type="number"
                 label={t("settings.remindDays")}
                 helperText="1–365"
                 value={days}
+                disabled={settingsQuery.isLoading || saving}
                 onChange={(e) => setDays(Number(e.target.value))}
               />
               <TextField
@@ -1745,16 +1834,19 @@ export function Settings() {
                 label={t("settings.remindDistance", { unit: distUnit })}
                 helperText={unitSystem === "us" ? "Miles (US)" : "1–100.000 km"}
                 value={Math.round(kmValue(km))}
-                onChange={(e) => setKm(Math.round(toStorageKm(Number(e.target.value))))}
+                disabled={settingsQuery.isLoading || saving}
+                onChange={(e) =>
+                  setKm(Math.round(toStorageKm(Number(e.target.value))))
+                }
               />
             </Box>
             <Button
               type="submit"
               variant="contained"
-              disabled={pending}
+              disabled={!session || settingsQuery.isLoading || saving}
               sx={{ mt: 3 }}
             >
-              {pending ? t("common.saving") : t("settings.save")}
+              {saving ? t("common.saving") : t("settings.save")}
             </Button>
           </Box>
           <Box className="panel">

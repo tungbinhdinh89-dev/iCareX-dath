@@ -78,9 +78,16 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
         b.Entity<ApplicationUser>().HasIndex(x => x.NormalizedEmail).IsUnique();
         b.Entity<UserSettings>(e =>
         {
-            e.ToTable("user_settings", t => t.HasCheckConstraint("ck_settings_thresholds",
-                "\"ThresholdKm\" BETWEEN 1 AND 100000 AND \"ThresholdDays\" BETWEEN 1 AND 365"));
+            e.ToTable("user_settings", t =>
+            {
+                t.HasCheckConstraint("ck_settings_thresholds",
+                    "\"ThresholdKm\" BETWEEN 1 AND 100000 AND \"ThresholdDays\" BETWEEN 1 AND 365");
+                t.HasCheckConstraint("ck_settings_stale_odo_days",
+                    "\"StaleOdoDays\" BETWEEN 1 AND 365");
+            });
             e.HasKey(x => x.AccountId);
+            e.Property(x => x.StaleOdoDays).HasDefaultValue(30);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.HasOne<Account>().WithOne().HasForeignKey<UserSettings>(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
         b.ApplyConfiguration(new Configurations.VehicleConfiguration());

@@ -137,6 +137,7 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     client.removeQueries({ queryKey: ["vehicle-members"] })
     client.removeQueries({ queryKey: ["vehicle-invitations"] })
     client.removeQueries({ queryKey: ["invitations"] })
+    client.removeQueries({ queryKey: ["user-settings"] })
     client.removeQueries({ queryKey: ["garage"] })
     client.removeQueries({ queryKey: ["maintenance-plan"] })
     client.getMutationCache().clear()
