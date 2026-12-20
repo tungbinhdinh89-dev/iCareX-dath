@@ -986,6 +986,55 @@ test("English locale switches distance, volume, date, and number formats to US u
   assert.equal(f.localizeMessage("Email không hợp lệ.", "en"), "Please enter a valid email address.")
 })
 
+test("admin catalog navigation is visible only for SystemAdmin or Admin global roles", async () => {
+  const { visibleNavigation } = await import("../src/lib/models/appNavigation.ts")
+  const allPerms = () => true
+  const regular = visibleNavigation(allPerms, [])
+  assert.equal(regular.some((g) => g.id === "admin"), false)
+  const sysAdmin = visibleNavigation(allPerms, ["SystemAdmin"])
+  assert.equal(sysAdmin.some((g) => g.id === "admin" && g.items.some((i) => i.to === "/admin/catalog")), true)
+  const admin = visibleNavigation(allPerms, ["Admin"])
+  assert.equal(admin.some((g) => g.id === "admin"), true)
+})
+
+test("admin catalog API supports includeInactive reads and CSRF-protected brand/model mutations", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const calls: Array<{ url: string; init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith("/csrf")) return Response.json({ token: "catalog-csrf" })
+      calls.push({ url, init })
+      return Response.json({ id: "b1", vehicleType: "Car", vehicleBrandId: "b1", name: "VinFast", isActive: true, version: 1 })
+    }
+    await api.vehicleBrands("Car", true)
+    await api.vehicleModels("b1", true)
+    await api.createVehicleBrand({ vehicleType: "Car", name: "VinFast" })
+    await api.updateVehicleBrand("b1", { vehicleType: "Car", name: "VinFast", isActive: false, version: 0 })
+    await api.createVehicleModel({ vehicleBrandId: "b1", name: "VF 8" })
+    await api.updateVehicleModel("m1", { vehicleBrandId: "b1", name: "VF 8", isActive: false, version: 0 })
+    assert.deepEqual(
+      calls.map((c) => `${c.init?.method ?? "GET"} ${c.url}`),
+      [
+        "GET /api/v1/vehicle-catalog/types/Car/brands?includeInactive=true",
+        "GET /api/v1/vehicle-catalog/brands/b1/models?includeInactive=true",
+        "POST /api/v1/vehicle-catalog/brands",
+        "PUT /api/v1/vehicle-catalog/brands/b1",
+        "POST /api/v1/vehicle-catalog/models",
+        "PUT /api/v1/vehicle-catalog/models/m1",
+      ],
+    )
+    for (const call of calls.slice(2)) {
+      assert.equal(call.init?.credentials, "include")
+      assert.equal((call.init?.headers as Record<string, string>)["X-CSRF-TOKEN"], "catalog-csrf")
+    }
+  } finally {
+    globalThis.fetch = originalFetch
+    resetSessionRequests()
+  }
+})
+
 test("user settings API reads and updates remindersEnabled, staleOdoDays, thresholds, and version with CSRF", async () => {
   const originalFetch = globalThis.fetch
   resetSessionRequests()

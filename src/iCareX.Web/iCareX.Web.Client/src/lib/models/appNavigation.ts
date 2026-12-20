@@ -6,6 +6,7 @@ export type NavigationItem = {
   icon: string
   to?: string
   permission?: string
+  globalRoles?: string[]
   children?: NavigationItem[]
 }
 export type NavigationGroup = {
@@ -92,6 +93,19 @@ export const navigationGroups: NavigationGroup[] = [
       },
     ],
   },
+  {
+    id: "admin",
+    label: "Quản trị",
+    items: [
+      {
+        id: "catalog",
+        label: "Danh mục xe",
+        icon: "catalog",
+        to: "/admin/catalog",
+        globalRoles: ["SystemAdmin", "Admin"],
+      },
+    ],
+  },
 ]
 export const systemNavigation: NavigationItem[] = [
   { id: "help", label: "Trợ giúp", icon: "help", to: "/help" },
@@ -99,18 +113,21 @@ export const systemNavigation: NavigationItem[] = [
 ]
 export function visibleNavigation(
   can: (permission: string) => boolean,
+  globalRoles: string[] = [],
 ): NavigationGroup[] {
+  const allowed = (item: NavigationItem) =>
+    (!item.permission || can(item.permission)) &&
+    (!item.globalRoles ||
+      item.globalRoles.some((role) => globalRoles.includes(role)))
   return navigationGroups
     .map((group) => ({
       ...group,
       items: group.items.flatMap((item) => {
         if (item.children) {
-          const children = item.children.filter(
-            (child) => !child.permission || can(child.permission),
-          )
+          const children = item.children.filter(allowed)
           return children.length ? [{ ...item, children }] : []
         }
-        return !item.permission || can(item.permission) ? [item] : []
+        return allowed(item) ? [item] : []
       }),
     }))
     .filter((group) => group.items.length > 0)

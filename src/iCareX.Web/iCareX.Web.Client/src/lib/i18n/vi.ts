@@ -42,6 +42,8 @@ export const vi = {
   "nav.history": "Lịch sử hoạt động",
   "nav.group.sharing": "Chia sẻ",
   "nav.sharing": "Chia sẻ phương tiện",
+  "nav.group.admin": "Quản trị",
+  "nav.catalog": "Danh mục xe",
   "nav.help": "Trợ giúp",
   "nav.settings": "Cài đặt",
   "nav.profile": "Hồ sơ cá nhân",

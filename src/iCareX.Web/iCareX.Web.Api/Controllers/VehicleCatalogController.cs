@@ -18,13 +18,23 @@ public sealed class VehicleCatalogController(IVehicleCatalogService catalog) : C
 
     [HttpGet("types/{vehicleType}/brands")]
     [AllowAnonymous]
-    public Task<IReadOnlyCollection<VehicleBrandResponse>> Brands(string vehicleType, CancellationToken cancellationToken) =>
-        catalog.ListBrandsAsync(vehicleType, cancellationToken);
+    public Task<IReadOnlyCollection<VehicleBrandResponse>> Brands(
+        string vehicleType,
+        [FromQuery] bool includeInactive = false,
+        CancellationToken cancellationToken = default) =>
+        catalog.ListBrandsAsync(vehicleType, cancellationToken, includeInactive && IsCatalogAdmin());
 
     [HttpGet("brands/{vehicleBrandId:guid}/models")]
     [AllowAnonymous]
-    public Task<IReadOnlyCollection<VehicleModelResponse>> Models(Guid vehicleBrandId, CancellationToken cancellationToken) =>
-        catalog.ListModelsAsync(vehicleBrandId, cancellationToken);
+    public Task<IReadOnlyCollection<VehicleModelResponse>> Models(
+        Guid vehicleBrandId,
+        [FromQuery] bool includeInactive = false,
+        CancellationToken cancellationToken = default) =>
+        catalog.ListModelsAsync(vehicleBrandId, cancellationToken, includeInactive && IsCatalogAdmin());
+
+    private bool IsCatalogAdmin() =>
+        User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole("SystemAdmin") || User.IsInRole("Admin"));
 
     [HttpPost("brands")]
     [Authorize(Roles = "SystemAdmin,Admin", Policy = "VerifiedAccount")]

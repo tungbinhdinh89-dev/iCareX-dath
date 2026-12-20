@@ -11,6 +11,7 @@ import AuthenticationPage, {
 } from "@/components/AuthenticationPage"
 
 import {
+  RequireGlobalRole,
   RequirePermission,
   RequireVehicleAccess,
 } from "@/components/AuthorizationGuards"
@@ -28,6 +29,8 @@ import InvitationPage from "@/features/access/InvitationPages"
 import SharingPage from "@/features/access/SharingPage"
 
 import HelpPage from "@/features/garage/HelpPage"
+
+import AdminCatalogPage from "@/features/admin/AdminCatalogPage"
 
 import Dashboard, {
   NotFound,
@@ -135,6 +138,15 @@ export const router = createBrowserRouter([
           { path: "profile/change-password", Component: ChangePasswordPage },
 
           { path: "sharing", Component: SharingPage },
+
+          {
+            path: "admin/catalog",
+            element: (
+              <RequireGlobalRole roles={["SystemAdmin", "Admin"]}>
+                <AdminCatalogPage />
+              </RequireGlobalRole>
+            ),
+          },
 
           { path: "help", Component: HelpPage },
 
