@@ -44,6 +44,8 @@ export const en: Record<TranslationKey, string> = {
   "nav.history": "Activity History",
   "nav.group.sharing": "Sharing",
   "nav.sharing": "Vehicle Sharing",
+  "nav.group.admin": "Administration",
+  "nav.catalog": "Vehicle Catalog",
   "nav.help": "Help",
   "nav.settings": "Settings",
   "nav.profile": "Profile",

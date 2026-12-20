@@ -19,8 +19,8 @@ public interface IVehicleService
 public interface IVehicleCatalogService
 {
     Task<IReadOnlyCollection<VehicleTypeResponse>> ListTypesAsync(CancellationToken cancellationToken);
-    Task<IReadOnlyCollection<VehicleBrandResponse>> ListBrandsAsync(string vehicleType, CancellationToken cancellationToken);
-    Task<IReadOnlyCollection<VehicleModelResponse>> ListModelsAsync(Guid vehicleBrandId, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<VehicleBrandResponse>> ListBrandsAsync(string vehicleType, CancellationToken cancellationToken, bool includeInactive = false);
+    Task<IReadOnlyCollection<VehicleModelResponse>> ListModelsAsync(Guid vehicleBrandId, CancellationToken cancellationToken, bool includeInactive = false);
     Task<VehicleBrandResponse> CreateBrandAsync(CreateVehicleBrandRequest request, CancellationToken cancellationToken);
     Task<VehicleBrandResponse> UpdateBrandAsync(Guid id, UpdateVehicleBrandRequest request, CancellationToken cancellationToken);
     Task<VehicleModelResponse> CreateModelAsync(CreateVehicleModelRequest request, CancellationToken cancellationToken);

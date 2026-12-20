@@ -19,6 +19,7 @@ import EventNoteOutlined from "@mui/icons-material/EventNoteOutlined"
 import HistoryOutlined from "@mui/icons-material/HistoryOutlined"
 import InsertChartOutlined from "@mui/icons-material/InsertChartOutlined"
 import PeopleOutlineRounded from "@mui/icons-material/PeopleOutlineRounded"
+import CategoryOutlined from "@mui/icons-material/CategoryOutlined"
 import HelpOutlineRounded from "@mui/icons-material/HelpOutlineRounded"
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined"
 import ChevronLeftRounded from "@mui/icons-material/ChevronLeftRounded"
@@ -48,6 +49,7 @@ const navItemKeys: Record<string, TranslationKey> = {
   reports: "nav.reports",
   history: "nav.history",
   sharing: "nav.sharing",
+  catalog: "nav.catalog",
   help: "nav.help",
   settings: "nav.settings",
 }
@@ -55,6 +57,7 @@ const navGroupKeys: Record<string, TranslationKey> = {
   vehicles: "nav.group.vehicles",
   analysis: "nav.group.analysis",
   sharing: "nav.group.sharing",
+  admin: "nav.group.admin",
 }
 
 const icons = {
@@ -66,6 +69,7 @@ const icons = {
   history: <HistoryOutlined />,
   reports: <InsertChartOutlined />,
   sharing: <PeopleOutlineRounded />,
+  catalog: <CategoryOutlined />,
   help: <HelpOutlineRounded />,
   settings: <SettingsOutlined />,
 }
@@ -80,12 +84,12 @@ export default function AppSidebar({
   onToggle?: () => void
   onClose?: () => void
 }) {
-  const { can } = useGarage()
+  const { can, globalRoles } = useGarage()
   const { t, themeMode } = usePreferences()
   const invitations = useInvitationInbox()
   const location = useLocation()
   const navigate = useNavigate()
-  const groups = visibleNavigation(can)
+  const groups = visibleNavigation(can, globalRoles)
   const children =
     groups.flatMap((g) => g.items).find((i) => i.id === "maintenance")
       ?.children ?? []

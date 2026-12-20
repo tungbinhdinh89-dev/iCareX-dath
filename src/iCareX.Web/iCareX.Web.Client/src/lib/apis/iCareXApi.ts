@@ -17,6 +17,7 @@ import type {
   CreateVehicleRequest,
   UpdateVehicleRequest,
   VehicleBrandResponse,
+  VehicleModelResponse,
   VehicleInvitationResponse,
   CreateVehicleInvitationRequest,
   InvitationTokenRequest,
@@ -38,11 +39,7 @@ import {
 export type { Account, Entry, Garage, Plan, Vehicle } from "../models/garage.ts"
 export type VehicleTypeOption = { id: string; code: string; name: string }
 export type VehicleBrandOption = VehicleBrandResponse
-export type VehicleModelOption = {
-  id: string
-  vehicleBrandId: string
-  name: string
-}
+export type VehicleModelOption = VehicleModelResponse
 let csrfToken = ""
 let csrfRequest: Promise<string> | null = null
 let sessionGeneration = 0
@@ -380,14 +377,54 @@ export const api = {
   async vehicleTypes() {
     return apiRequest<VehicleTypeOption[]>("/vehicle-catalog/types")
   },
-  async vehicleBrands(vehicleTypeId: string) {
+  async vehicleBrands(vehicleTypeId: string, includeInactive = false) {
     return apiRequest<VehicleBrandOption[]>(
-      `/vehicle-catalog/types/${vehicleTypeId}/brands`,
+      `/vehicle-catalog/types/${encodeURIComponent(vehicleTypeId)}/brands${includeInactive ? "?includeInactive=true" : ""}`,
     )
   },
-  async vehicleModels(vehicleBrandId: string) {
+  async vehicleModels(vehicleBrandId: string, includeInactive = false) {
     return apiRequest<VehicleModelOption[]>(
-      `/vehicle-catalog/brands/${vehicleBrandId}/models`,
+      `/vehicle-catalog/brands/${encodeURIComponent(vehicleBrandId)}/models${includeInactive ? "?includeInactive=true" : ""}`,
+    )
+  },
+  async createVehicleBrand(
+    request: import("@shared/vehicle-contracts").CreateVehicleBrandRequest,
+  ) {
+    return apiRequest<VehicleBrandOption>("/vehicle-catalog/brands", {
+      method: "POST",
+      body: JSON.stringify(request),
+    })
+  },
+  async updateVehicleBrand(
+    id: string,
+    request: import("@shared/vehicle-contracts").UpdateVehicleBrandRequest,
+  ) {
+    return apiRequest<VehicleBrandOption>(
+      `/vehicle-catalog/brands/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(request),
+      },
+    )
+  },
+  async createVehicleModel(
+    request: import("@shared/vehicle-contracts").CreateVehicleModelRequest,
+  ) {
+    return apiRequest<VehicleModelOption>("/vehicle-catalog/models", {
+      method: "POST",
+      body: JSON.stringify(request),
+    })
+  },
+  async updateVehicleModel(
+    id: string,
+    request: import("@shared/vehicle-contracts").UpdateVehicleModelRequest,
+  ) {
+    return apiRequest<VehicleModelOption>(
+      `/vehicle-catalog/models/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(request),
+      },
     )
   },
   async login(email: string, password: string) {
