@@ -12,4 +12,5 @@ public sealed class FuelEntry : AuditedEntity
     public decimal Cost { get; set; }
     public decimal Liters { get; set; }
     public string Note { get; set; } = "";
+    public Guid? ReceiptRevision { get; set; }
 }

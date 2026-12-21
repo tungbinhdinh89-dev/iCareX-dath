@@ -12,6 +12,7 @@ using iCareX.Domain.Exceptions;
 using iCareX.Infrastructure.Persistence;
 using iCareX.Shared.Contracts.Records;
 using Microsoft.EntityFrameworkCore;
+using SkiaSharp;
 
 namespace iCareX.Infrastructure.Services.Implementations;
 
@@ -135,6 +136,124 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
         await tx.CommitAsync(ct);
     }
 
+    public async Task<byte[]?> ReadReceiptAsync(Guid actor, Guid vehicleId, Guid id, bool fuel, CancellationToken ct)
+    {
+        await Require(actor, vehicleId, fuel ? VehiclePermissions.FuelRead : VehiclePermissions.MaintenanceRead, null, ct);
+        return await db.RecordReceipts.AsNoTracking()
+            .Where(r => r.VehicleId == vehicleId && (fuel ? r.FuelEntryId == id : r.MaintenanceRecordId == id))
+            .Select(r => r.ImageData)
+            .SingleOrDefaultAsync(ct);
+    }
+
+    public async Task<ReceiptResponse> ReplaceReceiptAsync(Guid actor, Guid vehicleId, Guid id, bool fuel, long version, byte[]? data, string? contentType, CancellationToken ct)
+    {
+        var normalized = data is null ? null : NormalizeReceipt(data, contentType, ct);
+        await using var tx = await VehicleWriteLock.BeginAsync(db, vehicleId, ct);
+        await Require(actor, vehicleId, fuel ? VehiclePermissions.FuelRead : VehiclePermissions.MaintenanceRead, null, ct);
+        AuditedEntity record;
+        Guid creator;
+        FuelEntry? fuelRecord = null;
+        MaintenanceRecord? serviceRecord = null;
+        if (fuel)
+        {
+            fuelRecord = await db.FuelEntries.SingleOrDefaultAsync(x => x.Id == id && x.VehicleId == vehicleId, ct) ?? throw new VehicleNotFoundException();
+            record = fuelRecord; creator = fuelRecord.CreatedByUserId;
+        }
+        else
+        {
+            serviceRecord = await db.MaintenanceRecords.SingleOrDefaultAsync(x => x.Id == id && x.VehicleId == vehicleId, ct) ?? throw new VehicleNotFoundException();
+            record = serviceRecord; creator = serviceRecord.CreatedByUserId;
+        }
+        await Require(actor, vehicleId, fuel ? VehiclePermissions.FuelUpdate : VehiclePermissions.MaintenanceUpdate, creator, ct);
+        Version(record, version);
+        var existing = await db.RecordReceipts.SingleOrDefaultAsync(r => r.VehicleId == vehicleId && (fuel ? r.FuelEntryId == id : r.MaintenanceRecordId == id), ct);
+        Guid? nextRevision = null;
+        if (normalized is null)
+        {
+            if (existing is not null) db.RecordReceipts.Remove(existing);
+        }
+        else
+        {
+            if (existing is null)
+            {
+                existing = new RecordReceipt
+                {
+                    VehicleId = vehicleId,
+                    FuelEntryId = fuel ? id : null,
+                    MaintenanceRecordId = fuel ? null : id,
+                };
+                db.RecordReceipts.Add(existing);
+            }
+            existing.ImageData = normalized;
+            existing.UploadedByUserId = actor;
+            existing.UploadedAtUtc = clock.UtcNow;
+            nextRevision = Guid.NewGuid();
+        }
+        if (fuelRecord is not null) fuelRecord.ReceiptRevision = nextRevision;
+        if (serviceRecord is not null) serviceRecord.ReceiptRevision = nextRevision;
+        record.Version++;
+        record.UpdatedAtUtc = clock.UtcNow;
+        Audit(actor, vehicleId, id, normalized is null
+            ? (fuel ? "fuel.receipt.deleted" : "service.receipt.deleted")
+            : (fuel ? "fuel.receipt.updated" : "service.receipt.updated"));
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new(ReceiptUrl(vehicleId, id, fuel, nextRevision), record.Version);
+    }
+
+    private static byte[] NormalizeReceipt(byte[] data, string? contentType, CancellationToken ct)
+    {
+        if (data.Length is 0 or > IRecordService.MaximumReceiptUploadBytes)
+            Invalid("Ảnh hóa đơn phải lớn hơn 0 và không vượt 5 MB.");
+        if (contentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            Invalid("Chỉ nhận ảnh hóa đơn JPEG, PNG hoặc WebP.");
+        ct.ThrowIfCancellationRequested();
+        using var encoded = SKData.CreateCopy(data);
+        using var codec = SKCodec.Create(encoded);
+        if (codec is null) Invalid("File không phải ảnh được hỗ trợ.");
+        var expected = codec!.EncodedFormat switch { SKEncodedImageFormat.Jpeg => "image/jpeg", SKEncodedImageFormat.Png => "image/png", SKEncodedImageFormat.Webp => "image/webp", _ => null };
+        if (expected != contentType) Invalid("Nội dung ảnh không khớp định dạng đã gửi.");
+        var info = codec.Info;
+        if (info.Width <= 0 || info.Height <= 0 || info.Width > 8192 || info.Height > 8192 || (long)info.Width * info.Height > 16_000_000)
+            Invalid("Ảnh tối đa 16 triệu điểm ảnh, mỗi chiều không quá 8192 px.");
+        using var bitmap = new SKBitmap(new SKImageInfo(info.Width, info.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
+            Invalid("Ảnh bị hỏng hoặc không thể đọc.");
+        var swapped = codec.EncodedOrigin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var orientedW = swapped ? info.Height : info.Width;
+        var orientedH = swapped ? info.Width : info.Height;
+        const int maxSide = 1600;
+        var scale = Math.Min(1f, (float)maxSide / Math.Max(orientedW, orientedH));
+        var outW = Math.Max(1, (int)Math.Round(orientedW * scale));
+        var outH = Math.Max(1, (int)Math.Round(orientedH * scale));
+        using var output = new SKBitmap(outW, outH);
+        using (var canvas = new SKCanvas(output))
+        {
+            canvas.Clear(SKColors.White);
+            canvas.Translate(outW / 2f, outH / 2f);
+            switch (codec.EncodedOrigin)
+            {
+                case SKEncodedOrigin.TopRight: canvas.Scale(-1, 1); break;
+                case SKEncodedOrigin.BottomRight: canvas.RotateDegrees(180); break;
+                case SKEncodedOrigin.BottomLeft: canvas.Scale(1, -1); break;
+                case SKEncodedOrigin.LeftTop: canvas.RotateDegrees(90); canvas.Scale(-1, 1); break;
+                case SKEncodedOrigin.RightTop: canvas.RotateDegrees(90); break;
+                case SKEncodedOrigin.RightBottom: canvas.RotateDegrees(90); canvas.Scale(1, -1); break;
+                case SKEncodedOrigin.LeftBottom: canvas.RotateDegrees(270); break;
+            }
+            var drawW = swapped ? outH : outW;
+            var drawH = swapped ? outW : outH;
+            using var image = SKImage.FromBitmap(bitmap);
+            canvas.DrawImage(image, new SKRect(0, 0, info.Width, info.Height), new SKRect(-drawW / 2f, -drawH / 2f, drawW / 2f, drawH / 2f), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        }
+        using var normalized = SKImage.FromBitmap(output);
+        using var jpeg = normalized.Encode(SKEncodedImageFormat.Jpeg, 85);
+        ct.ThrowIfCancellationRequested();
+        var bytes = jpeg.ToArray();
+        if (bytes.Length is 0 or > 2_097_152) Invalid("Ảnh hóa đơn sau nén vượt quá giới hạn 2 MB.");
+        return bytes;
+    }
+
     private async Task<VehicleMembership> Require(Guid actor, Guid vehicleId, string permission, Guid? creator, CancellationToken ct)
     {
         var member = await memberships.ResolveAsync(actor, vehicleId, ct) ?? throw new VehicleNotFoundException();
@@ -240,7 +359,9 @@ public sealed class RecordService(GarageDbContext db, IVehicleMembershipResolver
     }
     [System.Diagnostics.CodeAnalysis.DoesNotReturn]
     private static void Invalid(string message) => throw new VehicleValidationException([message]);
-    private static FuelResponse Fuel(FuelEntry x) => new(x.Id, x.VehicleId, x.CreatedByUserId, x.Date, x.Odo, x.Cost, x.Liters, x.Note, x.Version);
+    private static string? ReceiptUrl(Guid vehicleId, Guid id, bool fuel, Guid? revision) =>
+        revision is { } rev ? $"/api/v1/vehicles/{vehicleId}/{(fuel ? "fuel-records" : "service-records")}/{id}/receipt?v={rev:N}" : null;
+    private static FuelResponse Fuel(FuelEntry x) => new(x.Id, x.VehicleId, x.CreatedByUserId, x.Date, x.Odo, x.Cost, x.Liters, x.Note, x.Version, ReceiptUrl(x.VehicleId, x.Id, true, x.ReceiptRevision));
     private static ServiceResponse Service(MaintenanceRecord x) => new(x.Id, x.VehicleId, x.CreatedByUserId, x.Date, x.Odo, x.Cost, x.Note,
-        x.Items.OrderBy(i => i.Id).Select(i => new ServiceItemRequest(i.Type, i.Title, i.Cost, i.PlanId)).ToArray(), x.Version);
+        x.Items.OrderBy(i => i.Id).Select(i => new ServiceItemRequest(i.Type, i.Title, i.Cost, i.PlanId)).ToArray(), x.Version, ReceiptUrl(x.VehicleId, x.Id, false, x.ReceiptRevision));
 }
