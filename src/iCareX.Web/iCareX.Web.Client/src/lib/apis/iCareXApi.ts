@@ -39,6 +39,9 @@ import type {
   VehiclePermissionsResponse,
   VehicleMemberResponse,
   UpdateVehicleMemberRequest,
+  VehicleOwnershipTransferResponse,
+  CreateOwnershipTransferRequest,
+  RespondOwnershipTransferRequest,
   VehicleListResponse,
   VehicleResponse,
   OdometerReadingResponse as ReadingResponse,
@@ -389,6 +392,55 @@ export const api = {
     return apiRequest<void>(
       `/vehicles/${encodeURIComponent(vehicleId)}/members/${encodeURIComponent(userId)}?version=${version}`,
       { method: "DELETE" },
+    )
+  },
+  vehicleOwnershipTransfers(vehicleId: string, signal?: AbortSignal) {
+    return apiRequest<VehicleOwnershipTransferResponse[]>(
+      `/vehicles/${encodeURIComponent(vehicleId)}/ownership-transfers`,
+      { signal },
+    )
+  },
+  initiateOwnershipTransfer(
+    vehicleId: string,
+    request: CreateOwnershipTransferRequest,
+  ) {
+    return apiRequest<VehicleOwnershipTransferResponse>(
+      `/vehicles/${encodeURIComponent(vehicleId)}/ownership-transfers`,
+      { method: "POST", body: JSON.stringify(request) },
+    )
+  },
+  cancelOwnershipTransfer(
+    vehicleId: string,
+    transferId: string,
+    version: number,
+  ) {
+    return apiRequest<void>(
+      `/vehicles/${encodeURIComponent(vehicleId)}/ownership-transfers/${encodeURIComponent(transferId)}?version=${version}`,
+      { method: "DELETE" },
+    )
+  },
+  ownershipTransferInbox(signal?: AbortSignal) {
+    return apiRequest<VehicleOwnershipTransferResponse[]>(
+      "/ownership-transfers/inbox",
+      { signal },
+    )
+  },
+  acceptOwnershipTransfer(transferId: string, version: number) {
+    return apiRequest<void>(
+      `/ownership-transfers/${encodeURIComponent(transferId)}/accept`,
+      {
+        method: "POST",
+        body: JSON.stringify({ version } satisfies RespondOwnershipTransferRequest),
+      },
+    )
+  },
+  rejectOwnershipTransfer(transferId: string, version: number) {
+    return apiRequest<void>(
+      `/ownership-transfers/${encodeURIComponent(transferId)}/reject`,
+      {
+        method: "POST",
+        body: JSON.stringify({ version } satisfies RespondOwnershipTransferRequest),
+      },
     )
   },
   async vehicleTypes() {

@@ -205,3 +205,27 @@ export type UpdateVehicleModelRequest = {
 export type VersionRequest = {
   version: number
 }
+
+export type VehicleOwnershipTransferResponse = {
+  id: string
+  vehicleId: string
+  vehicleName: string
+  vehiclePlate?: string | null
+  fromUserId: string
+  fromUserName: string
+  toUserId: string
+  toUserName: string
+  status: string
+  expiresAtUtc: string
+  createdAtUtc: string
+  respondedAtUtc?: string | null
+  version: number
+}
+
+export type CreateOwnershipTransferRequest = {
+  toUserId: string
+}
+
+export type RespondOwnershipTransferRequest = {
+  version: number
+}

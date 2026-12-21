@@ -1183,3 +1183,45 @@ test("reminder delivery status and test-send APIs use scoped URLs, credentials, 
     resetSessionRequests()
   }
 })
+
+test("ownership transfer APIs use scoped URLs, versions, cookie credentials, and CSRF", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const calls: Array<{ url: string; init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith("/csrf")) return Response.json({ token: "transfer-csrf" })
+      calls.push({ url, init })
+      return init?.method === "DELETE" || url.endsWith("/accept") || url.endsWith("/reject")
+        ? new Response(null, { status: 204 })
+        : Response.json([])
+    }
+    await api.vehicleOwnershipTransfers("v1")
+    await api.initiateOwnershipTransfer("v1", { toUserId: "u2" })
+    await api.cancelOwnershipTransfer("v1", "t1", 0)
+    await api.ownershipTransferInbox()
+    await api.acceptOwnershipTransfer("t1", 0)
+    await api.rejectOwnershipTransfer("t2", 1)
+    assert.deepEqual(
+      calls.map((c) => `${c.init?.method ?? "GET"} ${c.url}`),
+      [
+        "GET /api/v1/vehicles/v1/ownership-transfers",
+        "POST /api/v1/vehicles/v1/ownership-transfers",
+        "DELETE /api/v1/vehicles/v1/ownership-transfers/t1?version=0",
+        "GET /api/v1/ownership-transfers/inbox",
+        "POST /api/v1/ownership-transfers/t1/accept",
+        "POST /api/v1/ownership-transfers/t2/reject",
+      ],
+    )
+    for (const call of [calls[1], calls[2], calls[4], calls[5]]) {
+      assert.equal(call.init?.credentials, "include")
+      assert.equal((call.init?.headers as Record<string, string>)["X-CSRF-TOKEN"], "transfer-csrf")
+    }
+    assert.deepEqual(JSON.parse(String(calls[1].init?.body)), { toUserId: "u2" })
+    assert.deepEqual(JSON.parse(String(calls[4].init?.body)), { version: 0 })
+  } finally {
+    globalThis.fetch = originalFetch
+    resetSessionRequests()
+  }
+})

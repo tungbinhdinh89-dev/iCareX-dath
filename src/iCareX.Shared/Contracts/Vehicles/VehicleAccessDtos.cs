@@ -29,3 +29,24 @@ public sealed record ResendVehicleInvitationRequest(long Version);
 public sealed record CreateVehicleInvitationRequest(string Email, string Role);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record InvitationTokenRequest(string Token);
+
+public sealed record VehicleOwnershipTransferResponse(
+    Guid Id,
+    Guid VehicleId,
+    string VehicleName,
+    string? VehiclePlate,
+    Guid FromUserId,
+    string FromUserName,
+    Guid ToUserId,
+    string ToUserName,
+    string Status,
+    DateTimeOffset ExpiresAtUtc,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? RespondedAtUtc,
+    long Version);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CreateOwnershipTransferRequest(Guid ToUserId);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RespondOwnershipTransferRequest(long Version);
