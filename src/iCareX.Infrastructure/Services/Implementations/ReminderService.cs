@@ -242,4 +242,97 @@ public sealed class ReminderService(GarageDbContext db, IBusinessClock clock, IA
         try { return value.Length <= 128 && Convert.FromBase64String(value.Replace('-', '+').Replace('_', '/').PadRight((value.Length + 3) / 4 * 4, '=')).Length == size; } catch { return false; }
     }
     public Task UnsubscribeAsync(Guid actor, Guid sessionId, CancellationToken ct) => db.PushSubscriptions.Where(s => s.UserId == actor && s.SessionId == sessionId).ExecuteDeleteAsync(ct);
+
+    public async Task<ReminderDeliveryStatusResponse> DeliveryStatusAsync(Guid actor, Guid sessionId, CancellationToken ct)
+    {
+        var config = options.Value;
+        var smtpConfigured = false;
+        try { email.EnsureConfigured(); smtpConfigured = true; } catch { smtpConfigured = false; }
+        var webPushConfigured = !string.IsNullOrWhiteSpace(config.PublicKey)
+            && !string.IsNullOrWhiteSpace(config.PrivateKey)
+            && !string.IsNullOrWhiteSpace(config.Subject);
+        var hasExternalEmail = await HasExternalMailbox(actor, ct);
+        var remindersEnabled = await Enabled(actor, ct);
+        var hasSub = await db.PushSubscriptions.AsNoTracking()
+            .AnyAsync(s => s.UserId == actor && s.SessionId == sessionId, ct);
+        var userNotificationIds = db.Notifications.AsNoTracking()
+            .Where(n => n.RecipientUserId == actor && n.ReferenceType == "MaintenancePlan")
+            .Select(n => n.Id);
+        var pending = await db.ReminderDeliveries.AsNoTracking()
+            .CountAsync(d => userNotificationIds.Contains(d.NotificationId) && !d.Cancelled && d.SentAtUtc == null, ct);
+        var sent = await db.ReminderDeliveries.AsNoTracking()
+            .CountAsync(d => userNotificationIds.Contains(d.NotificationId) && d.SentAtUtc != null, ct);
+        return new ReminderDeliveryStatusResponse(
+            config.Enabled,
+            config.PollSeconds,
+            smtpConfigured,
+            webPushConfigured,
+            hasExternalEmail,
+            remindersEnabled,
+            hasSub,
+            pending,
+            sent);
+    }
+
+    public async Task<ReminderTestDeliveryResponse> SendTestEmailAsync(Guid actor, CancellationToken ct)
+    {
+        var user = await db.Users.AsNoTracking()
+            .Where(u => u.Id == actor && u.EmailConfirmed && (!u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd <= clock.UtcNow))
+            .Select(u => new { u.Email })
+            .SingleOrDefaultAsync(ct) ?? throw new VehicleAccessDeniedException();
+        if (!ReminderEmailRules.IsExternalMailbox(user.Email))
+            throw new VehicleValidationException(["Email tài khoản thuộc tên miền demo/nội bộ nên hệ thống không gửi SMTP ra ngoài. Hãy dùng tài khoản có email thật."]);
+        try { email.EnsureConfigured(); }
+        catch (EmailDeliveryUnavailableException)
+        {
+            throw new VehicleValidationException(["Máy chủ chưa cấu hình SMTP. Hãy chạy scripts/configure-gmail.ps1 và khởi động lại API."]);
+        }
+        var link = emailOptions.Value.Link("reminders", "");
+        await email.SendAsync(
+            user.Email!,
+            "iCareX - Kiểm tra gửi email nhắc bảo dưỡng",
+            $"Đây là email kiểm tra từ iCareX. Kênh SMTP đã sẵn sàng gửi nhắc lịch bảo dưỡng. Mở danh sách nhắc bảo dưỡng: {link}",
+            ct);
+        return new("Email", true, "SMTP đã chấp nhận email kiểm tra. Hãy kiểm tra hộp thư của bạn.");
+    }
+
+    public async Task<ReminderTestDeliveryResponse> SendTestPushAsync(Guid actor, Guid sessionId, CancellationToken ct)
+    {
+        var config = options.Value;
+        if (string.IsNullOrWhiteSpace(config.PublicKey) || string.IsNullOrWhiteSpace(config.PrivateKey) || string.IsNullOrWhiteSpace(config.Subject))
+            throw new VehicleValidationException(["Máy chủ chưa cấu hình khóa VAPID cho Web Push. Hãy chạy scripts/configure-delivery.ps1."]);
+        var sub = await db.PushSubscriptions.SingleOrDefaultAsync(s => s.UserId == actor && s.SessionId == sessionId, ct);
+        if (sub is null || !await ActiveSession(sub, ct))
+            throw new VehicleValidationException(["Phiên trình duyệt hiện tại chưa bật thông báo Web Push. Hãy bật thông báo trong biểu tượng chuông trước."]);
+        try
+        {
+            using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(10) };
+            using var client = new WebPushClient(http);
+            await client.SendNotificationAsync(
+                new PushSubscription(sub.Endpoint, sub.P256dh, sub.Auth),
+                JsonSerializer.Serialize(new
+                {
+                    title = "iCareX - Kiểm tra Web Push",
+                    body = "Thông báo đẩy trên trình duyệt đã hoạt động. Bấm để mở danh sách nhắc bảo dưỡng.",
+                    url = "/reminders",
+                    tag = $"icarex-test-{clock.UtcNow.ToUnixTimeSeconds()}",
+                }),
+                new Dictionary<string, object>
+                {
+                    ["vapidDetails"] = new VapidDetails(config.Subject, config.PublicKey, config.PrivateKey),
+                    ["TTL"] = 60,
+                },
+                ct);
+            return new("Push", true, "Nhà cung cấp Web Push đã chấp nhận thông báo kiểm tra.");
+        }
+        catch (WebPushException e) when (e.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound)
+        {
+            await db.PushSubscriptions.Where(s => s.Id == sub.Id).ExecuteDeleteAsync(ct);
+            throw new VehicleValidationException(["Đăng ký Web Push của trình duyệt đã hết hạn và vừa được xóa. Hãy bật lại thông báo trình duyệt."]);
+        }
+        catch (WebPushException)
+        {
+            throw new VehicleValidationException(["Không thể gửi Web Push tới nhà cung cấp trình duyệt. Vui lòng thử lại sau."]);
+        }
+    }
 }

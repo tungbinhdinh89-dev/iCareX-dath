@@ -9,3 +9,14 @@ public sealed record ReminderPreferenceResponse(DateTimeOffset? SnoozedUntilUtc,
 public sealed record PushConfigurationResponse(string? PublicKey);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PushSubscriptionRequest(string Endpoint, string P256dh, string Auth);
+public sealed record ReminderDeliveryStatusResponse(
+    bool WorkerEnabled,
+    int PollSeconds,
+    bool SmtpConfigured,
+    bool WebPushConfigured,
+    bool AccountHasExternalEmail,
+    bool AccountRemindersEnabled,
+    bool SessionHasPushSubscription,
+    int PendingDeliveries,
+    int SentDeliveries);
+public sealed record ReminderTestDeliveryResponse(string Channel, bool Delivered, string Message);

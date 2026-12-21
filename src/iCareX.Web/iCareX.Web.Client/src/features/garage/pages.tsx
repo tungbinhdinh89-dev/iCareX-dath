@@ -1877,6 +1877,53 @@ export function Settings() {
     queryFn: ({ signal }) => api.settings(signal),
     enabled: !!session,
   })
+  const deliveryStatusQuery = useQuery({
+    queryKey: ["delivery-status", session?.id],
+    queryFn: ({ signal }) => api.deliveryStatus(signal),
+    enabled: !!session,
+  })
+  const [deliveryFeedback, setDeliveryFeedback] = useState<{
+    severity: "success" | "error"
+    text: string
+  } | null>(null)
+  const testEmailMutation = useMutation({
+    mutationFn: () => api.sendTestEmail(),
+    onSuccess: (res) => {
+      setDeliveryFeedback({ severity: "success", text: res.message })
+      notify(res.message)
+      void deliveryStatusQuery.refetch()
+    },
+    onError: (err) => {
+      setDeliveryFeedback({
+        severity: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? "Failed to send test email."
+              : "Không thể gửi email kiểm tra.",
+      })
+    },
+  })
+  const testPushMutation = useMutation({
+    mutationFn: () => api.sendTestPush(),
+    onSuccess: (res) => {
+      setDeliveryFeedback({ severity: "success", text: res.message })
+      notify(res.message)
+      void deliveryStatusQuery.refetch()
+    },
+    onError: (err) => {
+      setDeliveryFeedback({
+        severity: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? "Failed to send test Web Push."
+              : "Không thể gửi thông báo Web Push kiểm tra.",
+      })
+    },
+  })
   const [days, setDays] = useState(30)
   const [km, setKm] = useState(500)
   const [staleOdoDays, setStaleOdoDays] = useState(30)
@@ -2088,6 +2135,138 @@ export function Settings() {
               {saving ? t("common.saving") : t("settings.save")}
             </Button>
           </Box>
+          {session && (
+            <Box className="panel">
+              <Typography variant="h6" component="h2">
+                {t("settings.deliveryTitle")}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mt: 0.5, mb: 2 }}
+              >
+                {t("settings.deliverySubtitle")}
+              </Typography>
+              {deliveryFeedback && (
+                <Alert
+                  severity={deliveryFeedback.severity}
+                  sx={{ mb: 2 }}
+                  onClose={() => setDeliveryFeedback(null)}
+                >
+                  {localizeText(deliveryFeedback.text)}
+                </Alert>
+              )}
+              {deliveryStatusQuery.data && (
+                <Box sx={{ mb: 2 }}>
+                  {[
+                    {
+                      label: t("settings.deliveryWorker"),
+                      ok: deliveryStatusQuery.data.workerEnabled,
+                      text: deliveryStatusQuery.data.workerEnabled
+                        ? isEn
+                          ? `Enabled (${deliveryStatusQuery.data.pollSeconds}s)`
+                          : `Đang bật (${deliveryStatusQuery.data.pollSeconds}s)`
+                        : isEn
+                          ? "Disabled (run scripts/configure-delivery.ps1)"
+                          : "Đang tắt (chạy scripts/configure-delivery.ps1)",
+                    },
+                    {
+                      label: t("settings.deliverySmtp"),
+                      ok: deliveryStatusQuery.data.smtpConfigured,
+                      text: deliveryStatusQuery.data.smtpConfigured
+                        ? isEn
+                          ? "Configured"
+                          : "Đã cấu hình"
+                        : isEn
+                          ? "Not configured (run scripts/configure-gmail.ps1)"
+                          : "Chưa cấu hình (chạy scripts/configure-gmail.ps1)",
+                    },
+                    {
+                      label: t("settings.deliveryAccountEmail"),
+                      ok: deliveryStatusQuery.data.accountHasExternalEmail,
+                      text: deliveryStatusQuery.data.accountHasExternalEmail
+                        ? isEn
+                          ? "External mailbox (SMTP allowed)"
+                          : "Email thật (cho phép gửi SMTP)"
+                        : isEn
+                          ? "Demo/reserved domain (in-app only)"
+                          : "Tên miền demo (chỉ thông báo trong app)",
+                    },
+                    {
+                      label: t("settings.deliveryPush"),
+                      ok:
+                        deliveryStatusQuery.data.webPushConfigured &&
+                        deliveryStatusQuery.data.sessionHasPushSubscription,
+                      text: !deliveryStatusQuery.data.webPushConfigured
+                        ? isEn
+                          ? "VAPID not configured"
+                          : "Chưa cấu hình VAPID"
+                        : deliveryStatusQuery.data.sessionHasPushSubscription
+                          ? isEn
+                            ? "Active on this browser"
+                            : "Đã bật trên trình duyệt này"
+                          : isEn
+                            ? "Ready (enable from the notification bell)"
+                            : "Sẵn sàng (bật từ biểu tượng chuông)",
+                    },
+                    {
+                      label: t("settings.deliveryOutbox"),
+                      ok: deliveryStatusQuery.data.pendingDeliveries === 0,
+                      text: isEn
+                        ? `${deliveryStatusQuery.data.sentDeliveries} sent · ${deliveryStatusQuery.data.pendingDeliveries} pending`
+                        : `${deliveryStatusQuery.data.sentDeliveries} đã gửi · ${deliveryStatusQuery.data.pendingDeliveries} đang chờ`,
+                    },
+                  ].map((row) => (
+                    <Box className="preference-row" key={row.label}>
+                      <Typography variant="body2" color="text.secondary">
+                        {row.label}
+                      </Typography>
+                      <Chip
+                        size="small"
+                        label={row.text}
+                        color={row.ok ? "success" : "default"}
+                        variant={row.ok ? "filled" : "outlined"}
+                      />
+                    </Box>
+                  ))}
+                </Box>
+              )}
+              <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+                <Button
+                  variant="outlined"
+                  disabled={
+                    testEmailMutation.isPending ||
+                    !deliveryStatusQuery.data?.smtpConfigured ||
+                    !deliveryStatusQuery.data?.accountHasExternalEmail
+                  }
+                  onClick={() => {
+                    setDeliveryFeedback(null)
+                    testEmailMutation.mutate()
+                  }}
+                >
+                  {testEmailMutation.isPending
+                    ? t("common.processing")
+                    : t("settings.testEmail")}
+                </Button>
+                <Button
+                  variant="outlined"
+                  disabled={
+                    testPushMutation.isPending ||
+                    !deliveryStatusQuery.data?.webPushConfigured ||
+                    !deliveryStatusQuery.data?.sessionHasPushSubscription
+                  }
+                  onClick={() => {
+                    setDeliveryFeedback(null)
+                    testPushMutation.mutate()
+                  }}
+                >
+                  {testPushMutation.isPending
+                    ? t("common.processing")
+                    : t("settings.testPush")}
+                </Button>
+              </Box>
+            </Box>
+          )}
           <Box className="panel">
             <Typography variant="h6" sx={{ mb: 2 }}>
               {t("settings.formatTitle")}
