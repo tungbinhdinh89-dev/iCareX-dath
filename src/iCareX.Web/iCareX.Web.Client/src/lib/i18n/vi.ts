@@ -257,6 +257,13 @@ export const vi = {
   "reports.costByVehicle": "Chi phí theo phương tiện",
   "reports.percentTotal": "{value}% tổng chi phí",
   "reports.disclaimer": "Số liệu được tính từ các bản ghi thủ công. Chi phí theo quãng đường bao gồm nhiên liệu và dịch vụ; không phải chỉ số tiêu hao nhiên liệu thực tế.",
+  "reports.loadError": "Không thể tải dữ liệu tổng hợp báo cáo từ máy chủ.",
+  "records.loadError": "Không thể tải danh sách hoạt động từ máy chủ.",
+  "filter.fromDate": "Từ ngày",
+  "filter.toDate": "Đến ngày",
+  "filter.includeArchived": "Bao gồm xe đã lưu trữ",
+  "filter.clearDates": "Xóa khoảng ngày",
+  "filter.invalidRange": "Ngày bắt đầu không được sau ngày kết thúc.",
 
   // Maintenance Plans
   "plans.title": "Kế hoạch bảo dưỡng",

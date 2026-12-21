@@ -138,6 +138,8 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
     client.removeQueries({ queryKey: ["vehicle-invitations"] })
     client.removeQueries({ queryKey: ["invitations"] })
     client.removeQueries({ queryKey: ["user-settings"] })
+    client.removeQueries({ queryKey: ["activities"] })
+    client.removeQueries({ queryKey: ["reports-summary"] })
     client.removeQueries({ queryKey: ["garage"] })
     client.removeQueries({ queryKey: ["maintenance-plan"] })
     client.getMutationCache().clear()
@@ -525,6 +527,9 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
           client.removeQueries({ queryKey: ["vehicle-members"] })
           client.removeQueries({ queryKey: ["vehicle-invitations"] })
           client.removeQueries({ queryKey: ["invitations"] })
+          client.removeQueries({ queryKey: ["user-settings"] })
+          client.removeQueries({ queryKey: ["activities"] })
+          client.removeQueries({ queryKey: ["reports-summary"] })
           client.removeQueries({ queryKey: ["garage"] })
           client.removeQueries({ queryKey: ["maintenance-plan"] })
           client.getMutationCache().clear()
@@ -564,6 +569,10 @@ export default function GarageProvider({ children }: { children: ReactNode }) {
             const result = await query.refetch()
             if (currentAccount.current !== actor) throw new ApiError("Phiên đăng nhập đã thay đổi.", 401)
             if (result.error) throw result.error
+            await Promise.all([
+              client.invalidateQueries({ queryKey: ["activities"] }),
+              client.invalidateQueries({ queryKey: ["reports-summary"] }),
+            ])
           }
         },
         month,

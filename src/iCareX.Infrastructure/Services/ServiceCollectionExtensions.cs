@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVehicleService, VehicleService>();
         services.AddScoped<iCareX.Application.Features.Records.IRecordService, RecordService>();
         services.AddScoped<iCareX.Application.Features.Maintenance.IPlanService, PlanService>();
+        services.AddScoped<iCareX.Application.Features.Reports.IReportService, ReportService>();
         services.AddScoped<IVehicleCatalogService, VehicleCatalogService>();
         return services;
     }

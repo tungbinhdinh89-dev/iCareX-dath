@@ -259,6 +259,13 @@ export const en: Record<TranslationKey, string> = {
   "reports.costByVehicle": "Cost by Vehicle",
   "reports.percentTotal": "{value}% of total",
   "reports.disclaimer": "Figures are calculated from manual entries. Cost per distance includes fuel and service, not real-time fuel economy.",
+  "reports.loadError": "Could not load report summary from the server.",
+  "records.loadError": "Could not load activity records from the server.",
+  "filter.fromDate": "From date",
+  "filter.toDate": "To date",
+  "filter.includeArchived": "Include archived vehicles",
+  "filter.clearDates": "Clear dates",
+  "filter.invalidRange": "Start date cannot be after end date.",
 
   // Maintenance Plans
   "plans.title": "Maintenance Plans",
