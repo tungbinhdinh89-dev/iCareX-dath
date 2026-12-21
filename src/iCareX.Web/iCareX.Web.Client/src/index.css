@@ -924,8 +924,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.report-table .center {
+  text-align: center;
+}
 .report-table .nowrap {
   white-space: nowrap;
+}
+.report-receipt-print {
+  display: none;
 }
 .report-note {
   color: #64748b;
@@ -996,5 +1002,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
   }
   body.printing-report .report-table tr {
     break-inside: avoid;
+  }
+  body.printing-report .report-receipt-screen {
+    display: none !important;
+  }
+  body.printing-report .report-receipt-print {
+    display: inline !important;
+    color: #256b4e;
+    text-decoration: underline;
+    font-weight: 600;
   }
 }

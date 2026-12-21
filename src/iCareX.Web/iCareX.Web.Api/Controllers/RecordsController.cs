@@ -43,4 +43,42 @@ public sealed class RecordsController(IRecordService records) : ControllerBase
     {
         await records.DeleteAsync(Actor, vehicleId, id, false, version, ct); return NoContent();
     }
+    [HttpGet("fuel-records/{id:guid}/receipt")]
+    public Task<IActionResult> FuelReceipt(Guid vehicleId, Guid id, CancellationToken ct) => ReadReceipt(vehicleId, id, true, ct);
+    [HttpGet("service-records/{id:guid}/receipt")]
+    public Task<IActionResult> ServiceReceipt(Guid vehicleId, Guid id, CancellationToken ct) => ReadReceipt(vehicleId, id, false, ct);
+    [HttpPost("fuel-records/{id:guid}/receipt")]
+    [RequestSizeLimit(IRecordService.MaximumReceiptUploadBytes + 65536)]
+    [RequestFormLimits(MultipartBodyLengthLimit = IRecordService.MaximumReceiptUploadBytes + 65536)]
+    public Task<IActionResult> UploadFuelReceipt(Guid vehicleId, Guid id, [FromForm] IFormFile file, [FromForm] long version, CancellationToken ct) => UploadReceipt(vehicleId, id, true, file, version, ct);
+    [HttpPost("service-records/{id:guid}/receipt")]
+    [RequestSizeLimit(IRecordService.MaximumReceiptUploadBytes + 65536)]
+    [RequestFormLimits(MultipartBodyLengthLimit = IRecordService.MaximumReceiptUploadBytes + 65536)]
+    public Task<IActionResult> UploadServiceReceipt(Guid vehicleId, Guid id, [FromForm] IFormFile file, [FromForm] long version, CancellationToken ct) => UploadReceipt(vehicleId, id, false, file, version, ct);
+    [HttpDelete("fuel-records/{id:guid}/receipt")]
+    public async Task<ActionResult<ReceiptResponse>> DeleteFuelReceipt(Guid vehicleId, Guid id, [FromQuery] long version, CancellationToken ct) =>
+        Ok(await records.ReplaceReceiptAsync(Actor, vehicleId, id, true, version, null, null, ct));
+    [HttpDelete("service-records/{id:guid}/receipt")]
+    public async Task<ActionResult<ReceiptResponse>> DeleteServiceReceipt(Guid vehicleId, Guid id, [FromQuery] long version, CancellationToken ct) =>
+        Ok(await records.ReplaceReceiptAsync(Actor, vehicleId, id, false, version, null, null, ct));
+
+    private async Task<IActionResult> ReadReceipt(Guid vehicleId, Guid id, bool fuel, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        var data = await records.ReadReceiptAsync(Actor, vehicleId, id, fuel, ct);
+        return data is null ? NotFound() : File(data, "image/jpeg");
+    }
+
+    private async Task<IActionResult> UploadReceipt(Guid vehicleId, Guid id, bool fuel, IFormFile? file, long version, CancellationToken ct)
+    {
+        if (file is null || Request.Form.Files.Count != 1)
+            return BadRequest(new ProblemDetails { Title = "Chỉ gửi một ảnh hóa đơn trong trường file." });
+        if (file.Length > IRecordService.MaximumReceiptUploadBytes)
+            return StatusCode(413, new ProblemDetails { Title = "Ảnh hóa đơn không được vượt 5 MB.", Status = 413 });
+        using var stream = new MemoryStream();
+        await file.CopyToAsync(stream, ct);
+        var result = await records.ReplaceReceiptAsync(Actor, vehicleId, id, fuel, version, stream.ToArray(), file.ContentType, ct);
+        return Ok(result);
+    }
 }

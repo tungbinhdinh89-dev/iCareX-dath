@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Alert,
   Box,
@@ -9,6 +9,8 @@ import {
   TextField,
   Typography,
 } from "@mui/material"
+import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined"
+import DeleteOutline from "@mui/icons-material/DeleteOutline"
 import { Controller, useFieldArray, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -87,8 +89,22 @@ export default function CostRecordForm({
     localizeText,
   } = usePreferences()
   const fuel = modal.kind === "fuel"
+  const isEn = locale === "en"
   const [error, setError] = useState("")
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(
+    modal.entry?.receiptUrl ?? null,
+  )
+  const [removeExistingReceipt, setRemoveExistingReceipt] = useState(false)
+  const [receiptError, setReceiptError] = useState("")
+  const receiptInputRef = useRef<HTMLInputElement>(null)
   const command = useRef<RecordCommand | null>(null)
+  useEffect(() => {
+    if (!receiptFile) return
+    const url = URL.createObjectURL(receiptFile)
+    setReceiptPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [receiptFile])
   const permission = `${fuel ? "fuel" : "maintenance"}.${
     modal.entry ? "update" : "create"
   }`
@@ -182,19 +198,50 @@ export default function CostRecordForm({
     })
     onPendingChange(true)
     try {
-      if ("liters" in body)
-        await api.saveFuel(values.vehicleId, modal.entry?.id, {
-          ...body,
-          requestId: command.current.key,
-        })
-      else
-        await api.saveService(values.vehicleId, modal.entry?.id, {
-          ...body,
-          requestId: command.current.key,
-        })
+      const saved =
+        "liters" in body
+          ? await api.saveFuel(values.vehicleId, modal.entry?.id, {
+              ...body,
+              requestId: command.current.key,
+            })
+          : await api.saveService(values.vehicleId, modal.entry?.id, {
+              ...body,
+              requestId: command.current.key,
+            })
+      const recordKind: "fuel" | "service" = fuel ? "fuel" : "service"
+      let receiptFailed = false
+      try {
+        if (receiptFile) {
+          await api.uploadReceipt(
+            values.vehicleId,
+            recordKind,
+            saved.id,
+            receiptFile,
+            saved.version,
+          )
+        } else if (removeExistingReceipt && modal.entry?.receiptUrl) {
+          await api.deleteReceipt(
+            values.vehicleId,
+            recordKind,
+            saved.id,
+            saved.version,
+          )
+        }
+      } catch (uploadErr) {
+        receiptFailed = true
+        setError(
+          uploadErr instanceof Error
+            ? uploadErr.message
+            : isEn
+              ? "Record was saved, but uploading the receipt failed. You can edit the record to retry."
+              : "Đã lưu bản ghi chi phí nhưng chưa tải được ảnh hóa đơn. Bạn có thể mở sửa để thử lại.",
+        )
+      }
       await refetch()
-      notify("Đã lưu bản ghi và cập nhật chi phí, ODO.")
-      setModal(null)
+      if (!receiptFailed) {
+        notify("Đã lưu bản ghi và cập nhật chi phí, ODO.")
+        setModal(null)
+      }
     } catch (e) {
       setError(
         e instanceof Error
@@ -384,6 +431,105 @@ export default function CostRecordForm({
               error={!!errors.note}
               helperText={errors.note?.message}
             />
+            <Box
+              className="full"
+              sx={{
+                border: 1,
+                borderColor: "divider",
+                borderRadius: "var(--corner-md)",
+                p: 2,
+                bgcolor: "var(--bg-faint)",
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                {isEn ? "Receipt photo (optional)" : "Hóa đơn đính kèm (tùy chọn)"}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1.5 }}>
+                {isEn
+                  ? "JPEG, PNG, or WebP up to 5 MB."
+                  : "Ảnh JPEG, PNG hoặc WebP, tối đa 5 MB."}
+              </Typography>
+              {receiptError && (
+                <Alert severity="warning" sx={{ mb: 1.5 }}>
+                  {receiptError}
+                </Alert>
+              )}
+              {receiptPreview && (
+                <Box sx={{ mb: 1.5 }}>
+                  <Box
+                    component="img"
+                    src={receiptPreview}
+                    alt={isEn ? "Receipt preview" : "Xem trước hóa đơn"}
+                    sx={{
+                      maxHeight: 160,
+                      maxWidth: "100%",
+                      objectFit: "contain",
+                      borderRadius: "var(--corner-sm)",
+                      border: 1,
+                      borderColor: "divider",
+                      bgcolor: "#ffffff",
+                      display: "block",
+                    }}
+                  />
+                </Box>
+              )}
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                <Button
+                  component="label"
+                  size="small"
+                  variant="outlined"
+                  startIcon={<ReceiptLongOutlined />}
+                  disabled={isSubmitting}
+                >
+                  {receiptPreview
+                    ? isEn ? "Replace receipt" : "Thay ảnh hóa đơn"
+                    : isEn ? "Upload receipt" : "Chọn ảnh hóa đơn"}
+                  <input
+                    ref={receiptInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                    disabled={isSubmitting}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      setReceiptError("")
+                      if (!file) return
+                      if (
+                        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+                        file.size === 0 ||
+                        file.size > 5 * 1024 * 1024
+                      ) {
+                        setReceiptError(
+                          isEn
+                            ? "Select a JPEG, PNG, or WebP image under 5 MB."
+                            : "Chọn ảnh JPEG, PNG hoặc WebP tối đa 5 MB.",
+                        )
+                        e.target.value = ""
+                        return
+                      }
+                      setReceiptFile(file)
+                      setRemoveExistingReceipt(false)
+                    }}
+                  />
+                </Button>
+                {receiptPreview && (
+                  <Button
+                    size="small"
+                    color="error"
+                    startIcon={<DeleteOutline />}
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setReceiptFile(null)
+                      setReceiptPreview(null)
+                      setRemoveExistingReceipt(true)
+                      if (receiptInputRef.current) receiptInputRef.current.value = ""
+                    }}
+                  >
+                    {isEn ? "Remove receipt" : "Xóa hóa đơn"}
+                  </Button>
+                )}
+              </Box>
+            </Box>
           </Box>
         </Box>
       </DialogContent>
