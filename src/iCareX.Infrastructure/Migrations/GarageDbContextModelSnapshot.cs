@@ -1170,6 +1170,60 @@ namespace iCareX.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("iCareX.Domain.Entities.VehicleOwnershipTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FromUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RespondedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("ToUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromUserId");
+
+                    b.HasIndex("VehicleId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.HasIndex("ToUserId", "Status", "ExpiresAtUtc");
+
+                    b.ToTable("vehicle_ownership_transfers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ownership_transfer_status", "\"Status\" IN ('Pending', 'Accepted', 'Rejected', 'Cancelled', 'Expired')");
+
+                            t.HasCheckConstraint("ck_ownership_transfer_users", "\"FromUserId\" <> \"ToUserId\"");
+                        });
+                });
+
             modelBuilder.Entity("iCareX.Domain.Entities.WebPushSubscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1678,6 +1732,27 @@ namespace iCareX.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("VehicleBrand");
+                });
+
+            modelBuilder.Entity("iCareX.Domain.Entities.VehicleOwnershipTransfer", b =>
+                {
+                    b.HasOne("iCareX.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("FromUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iCareX.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ToUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iCareX.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("iCareX.Domain.Entities.WebPushSubscription", b =>

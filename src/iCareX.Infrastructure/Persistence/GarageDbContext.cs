@@ -19,6 +19,7 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
     public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
     public DbSet<VehicleMember> VehicleMembers => Set<VehicleMember>();
     public DbSet<VehicleInvitation> VehicleInvitations => Set<VehicleInvitation>();
+    public DbSet<VehicleOwnershipTransfer> OwnershipTransfers => Set<VehicleOwnershipTransfer>();
     public DbSet<Reminder> Reminders => Set<Reminder>();
     public DbSet<ReminderDelivery> ReminderDeliveries => Set<ReminderDelivery>();
     public DbSet<ReminderPreference> ReminderPreferences => Set<ReminderPreference>();
@@ -190,6 +191,23 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
             e.HasIndex(x => x.VehicleId).HasFilter("\"RevokedAtUtc\" IS NULL AND \"Role\" = 'Owner'").IsUnique();
             e.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<VehicleOwnershipTransfer>(e =>
+        {
+            e.ToTable("vehicle_ownership_transfers", t =>
+            {
+                t.HasCheckConstraint("ck_ownership_transfer_users", "\"FromUserId\" <> \"ToUserId\"");
+                t.HasCheckConstraint("ck_ownership_transfer_status",
+                    "\"Status\" IN ('Pending', 'Accepted', 'Rejected', 'Cancelled', 'Expired')");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => x.VehicleId).HasFilter("\"Status\" = 'Pending'").IsUnique();
+            e.HasIndex(x => new { x.ToUserId, x.Status, x.ExpiresAtUtc });
+            e.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.FromUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ToUserId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<VehicleInvitation>(e =>
         {

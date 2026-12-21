@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVehicleAccessService, VehicleAccessService>();
         services.AddScoped<IVehicleMemberService, VehicleMemberService>();
         services.AddScoped<IVehicleInvitationService, VehicleInvitationService>();
+        services.AddScoped<IVehicleOwnershipTransferService, VehicleOwnershipTransferService>();
         services.AddScoped<IVehicleService, VehicleService>();
         services.AddScoped<iCareX.Application.Features.Records.IRecordService, RecordService>();
         services.AddScoped<iCareX.Application.Features.Maintenance.IPlanService, PlanService>();

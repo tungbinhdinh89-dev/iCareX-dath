@@ -337,6 +337,228 @@ function InvitationsSection({ vehicleId }: { vehicleId: string }) {
   )
 }
 
+function OwnershipTransferSection({
+  vehicleId,
+  members,
+}: {
+  vehicleId: string
+  members: VehicleMemberResponse[]
+}) {
+  const { session, notify, can, refreshPermissions, refetch } = useGarage()
+  const { t, locale, localizeText } = usePreferences()
+  const isEn = locale === "en"
+  const client = useQueryClient()
+  const [selectedUserId, setSelectedUserId] = useState("")
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [error, setError] = useState("")
+
+  const transfersQuery = useQuery({
+    queryKey: ["ownership-transfers", "vehicle", session?.id, vehicleId],
+    queryFn: ({ signal }) => api.vehicleOwnershipTransfers(vehicleId, signal),
+    enabled: !!session && can("vehicle.member.read", vehicleId),
+  })
+
+  const canTransfer = can("vehicle.ownership.transfer", vehicleId)
+  const eligibleMembers = members.filter((m) => m.role !== "Owner")
+  const pendingTransfer = (transfersQuery.data ?? []).find(
+    (item) =>
+      item.status === "Pending" &&
+      new Date(item.expiresAtUtc).getTime() > Date.now(),
+  )
+  const selectedMember = eligibleMembers.find(
+    (m) => m.userId === selectedUserId,
+  )
+
+  const refreshAll = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["ownership-transfers"] }),
+      client.invalidateQueries({ queryKey: ["vehicle-members"] }),
+      refreshPermissions(),
+    ])
+  }
+
+  const initiateMutation = useMutation({
+    mutationFn: () =>
+      api.initiateOwnershipTransfer(vehicleId, { toUserId: selectedUserId }),
+    onSuccess: async () => {
+      setConfirmOpen(false)
+      setSelectedUserId("")
+      setError("")
+      await refreshAll()
+      notify(
+        isEn
+          ? "Ownership transfer request sent. Waiting for recipient confirmation."
+          : "Đã gửi yêu cầu chuyển quyền sở hữu. Đang chờ người nhận xác nhận.",
+      )
+    },
+    onError: (err) => setError(errorMessage(err)),
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: () => {
+      if (!pendingTransfer) throw new Error("No pending transfer")
+      return api.cancelOwnershipTransfer(
+        vehicleId,
+        pendingTransfer.id,
+        pendingTransfer.version,
+      )
+    },
+    onSuccess: async () => {
+      setError("")
+      await refreshAll()
+      void refetch()
+      notify(
+        isEn
+          ? "Ownership transfer request cancelled."
+          : "Đã hủy yêu cầu chuyển quyền sở hữu.",
+      )
+    },
+    onError: (err) => setError(errorMessage(err)),
+  })
+
+  if (!canTransfer && !pendingTransfer) return null
+
+  return (
+    <Box className="panel">
+      <Stack spacing={2}>
+        <Box>
+          <Typography variant="h6" component="h2">
+            {isEn ? "Transfer Vehicle Ownership" : "Chuyển quyền sở hữu phương tiện"}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            {isEn
+              ? "Transfer ownership to an existing active member. The recipient must confirm before ownership changes; you will become a Manager and all history stays intact."
+              : "Chuyển quyền sở hữu cho một thành viên đang hoạt động của xe. Người nhận phải xác nhận trước khi quyền có hiệu lực; bạn sẽ chuyển sang vai trò Quản lý và toàn bộ lịch sử được giữ nguyên."}
+          </Typography>
+        </Box>
+
+        {error && (
+          <Alert severity="error" role="alert">
+            {localizeText(error)}
+          </Alert>
+        )}
+
+        {pendingTransfer ? (
+          <Alert
+            severity="warning"
+            action={
+              canTransfer ? (
+                <Button
+                  size="small"
+                  color="inherit"
+                  disabled={cancelMutation.isPending}
+                  onClick={() => cancelMutation.mutate()}
+                >
+                  {cancelMutation.isPending
+                    ? t("common.processing")
+                    : isEn
+                      ? "Cancel request"
+                      : "Hủy yêu cầu"}
+                </Button>
+              ) : undefined
+            }
+          >
+            {isEn
+              ? `Pending ownership transfer to ${pendingTransfer.toUserName} (expires ${new Date(pendingTransfer.expiresAtUtc).toLocaleDateString("en-US")}).`
+              : `Đang chờ ${pendingTransfer.toUserName} xác nhận nhận quyền sở hữu (hết hạn ${new Date(pendingTransfer.expiresAtUtc).toLocaleDateString("vi-VN")}).`}
+          </Alert>
+        ) : canTransfer ? (
+          eligibleMembers.length === 0 ? (
+            <Alert severity="info">
+              {isEn
+                ? "Invite and add another active member to this vehicle before transferring ownership."
+                : "Hãy mời thêm ít nhất một thành viên đang hoạt động vào xe trước khi chuyển quyền sở hữu."}
+            </Alert>
+          ) : (
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1.5,
+                flexWrap: "wrap",
+                alignItems: "center",
+              }}
+            >
+              <TextField
+                select
+                size="small"
+                label={isEn ? "New owner" : "Chọn chủ sở hữu mới"}
+                value={selectedUserId}
+                onChange={(e) => {
+                  setError("")
+                  setSelectedUserId(e.target.value)
+                }}
+                sx={{ minWidth: 260 }}
+              >
+                {eligibleMembers.map((member) => (
+                  <MenuItem key={member.userId} value={member.userId}>
+                    {member.name} ({t(`role.${member.role}` as Parameters<typeof t>[0]) || member.role})
+                  </MenuItem>
+                ))}
+              </TextField>
+              <Button
+                variant="outlined"
+                color="warning"
+                disabled={!selectedUserId || initiateMutation.isPending}
+                onClick={() => setConfirmOpen(true)}
+              >
+                {isEn ? "Transfer Ownership" : "Chuyển quyền sở hữu"}
+              </Button>
+            </Box>
+          )
+        ) : null}
+
+        <Dialog
+          open={confirmOpen}
+          onClose={() => !initiateMutation.isPending && setConfirmOpen(false)}
+          fullWidth
+          maxWidth="xs"
+          aria-labelledby="confirm-transfer-title"
+        >
+          <DialogTitle id="confirm-transfer-title">
+            {isEn
+              ? "Confirm ownership transfer request?"
+              : "Xác nhận gửi yêu cầu chuyển quyền sở hữu?"}
+          </DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography variant="body2">
+                {isEn
+                  ? `You are requesting to transfer ownership of this vehicle to ${selectedMember?.name ?? ""}.`
+                  : `Bạn đang yêu cầu chuyển quyền sở hữu phương tiện này cho ${selectedMember?.name ?? ""}.`}
+              </Typography>
+              <Alert severity="info">
+                {isEn
+                  ? "Ownership only changes once the recipient accepts in Vehicle Sharing. After acceptance, your role will become Manager."
+                  : "Quyền sở hữu chỉ thay đổi sau khi người nhận bấm xác nhận tại mục Chia sẻ phương tiện. Khi đó vai trò của bạn sẽ chuyển thành Quản lý."}
+              </Alert>
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              disabled={initiateMutation.isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="contained"
+              color="warning"
+              disabled={initiateMutation.isPending}
+              onClick={() => initiateMutation.mutate()}
+            >
+              {initiateMutation.isPending
+                ? t("common.processing")
+                : isEn
+                  ? "Send request"
+                  : "Gửi yêu cầu"}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Stack>
+    </Box>
+  )
+}
+
 export default function MembersPage() {
   const { id = "" } = useParams()
   const { session, data, can, notify, refreshPermissions } = useGarage()
@@ -469,6 +691,7 @@ export default function MembersPage() {
           </Stack>
         </Box>
         <InvitationsSection vehicleId={id} />
+        <OwnershipTransferSection vehicleId={id} members={query.data ?? []} />
         {editing && can("vehicle.member.update", id) && (
           <EditMember
             vehicleId={id}
