@@ -1,4 +1,12 @@
-import type { ReminderNotificationResponse, ReminderPreferenceRequest, ReminderPreferenceResponse, PushConfigurationResponse, PushSubscriptionRequest } from "@shared/maintenance-contracts"
+import type {
+  ReminderNotificationResponse,
+  ReminderPreferenceRequest,
+  ReminderPreferenceResponse,
+  PushConfigurationResponse,
+  PushSubscriptionRequest,
+  ReminderDeliveryStatusResponse,
+  ReminderTestDeliveryResponse,
+} from "@shared/maintenance-contracts"
 import type {
   ActivityPageResponse,
   ReportSummaryResponse,
@@ -243,6 +251,9 @@ export const api = {
   pushConfiguration: () => apiRequest<PushConfigurationResponse>("/reminder-notifications/push"),
   subscribePush: (request: PushSubscriptionRequest) => apiRequest<void>("/reminder-notifications/push", { method: "PUT", body: JSON.stringify(request) }),
   unsubscribePush: () => apiRequest<void>("/reminder-notifications/push", { method: "DELETE" }),
+  deliveryStatus: (signal?: AbortSignal) => apiRequest<ReminderDeliveryStatusResponse>("/reminder-notifications/delivery-status", { signal }),
+  sendTestEmail: () => apiRequest<ReminderTestDeliveryResponse>("/reminder-notifications/test-email", { method: "POST" }),
+  sendTestPush: () => apiRequest<ReminderTestDeliveryResponse>("/reminder-notifications/test-push", { method: "POST" }),
   plans(vehicleId: string, signal?: AbortSignal) {
     return apiRequest<PlanResponse[]>(`/vehicles/${vehicleId}/maintenance-plans`, { signal })
   },

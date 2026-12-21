@@ -1137,3 +1137,49 @@ test("activities and reportSummary APIs serialize date range, includeArchived, a
     resetSessionRequests()
   }
 })
+
+test("reminder delivery status and test-send APIs use scoped URLs, credentials, and CSRF", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const calls: Array<{ url: string; init?: RequestInit }> = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith("/csrf")) return Response.json({ token: "delivery-csrf" })
+      calls.push({ url, init })
+      return Response.json({
+        workerEnabled: true,
+        pollSeconds: 60,
+        smtpConfigured: true,
+        webPushConfigured: true,
+        accountHasExternalEmail: true,
+        accountRemindersEnabled: true,
+        sessionHasPushSubscription: true,
+        pendingDeliveries: 0,
+        sentDeliveries: 2,
+        channel: "Email",
+        delivered: true,
+        message: "OK",
+      })
+    }
+    const status = await api.deliveryStatus()
+    assert.equal(status.workerEnabled, true)
+    await api.sendTestEmail()
+    await api.sendTestPush()
+    assert.deepEqual(
+      calls.map((c) => `${c.init?.method ?? "GET"} ${c.url}`),
+      [
+        "GET /api/v1/reminder-notifications/delivery-status",
+        "POST /api/v1/reminder-notifications/test-email",
+        "POST /api/v1/reminder-notifications/test-push",
+      ],
+    )
+    for (const call of calls.slice(1)) {
+      assert.equal(call.init?.credentials, "include")
+      assert.equal((call.init?.headers as Record<string, string>)["X-CSRF-TOKEN"], "delivery-csrf")
+    }
+  } finally {
+    globalThis.fetch = originalFetch
+    resetSessionRequests()
+  }
+})

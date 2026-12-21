@@ -90,3 +90,21 @@ export type PushSubscriptionRequest = {
   p256dh: string
   auth: string
 }
+
+export type ReminderDeliveryStatusResponse = {
+  workerEnabled: boolean
+  pollSeconds: number
+  smtpConfigured: boolean
+  webPushConfigured: boolean
+  accountHasExternalEmail: boolean
+  accountRemindersEnabled: boolean
+  sessionHasPushSubscription: boolean
+  pendingDeliveries: number
+  sentDeliveries: number
+}
+
+export type ReminderTestDeliveryResponse = {
+  channel: string
+  delivered: boolean
+  message: string
+}
