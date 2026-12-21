@@ -25,6 +25,7 @@ export type ActivityItemResponse = {
   version: number
   createdByUserId: string
   items?: Array<ActivityServiceItemResponse> | null
+  receiptUrl?: string | null
 }
 
 export type ActivityPageResponse = {

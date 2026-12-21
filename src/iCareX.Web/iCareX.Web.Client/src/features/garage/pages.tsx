@@ -914,6 +914,7 @@ function mapActivityToEntry(item: ActivityItemResponse): Entry {
     note: item.note,
     version: item.version,
     createdByUserId: item.createdByUserId,
+    receiptUrl: item.receiptUrl ?? null,
     items: item.items?.map((x) => ({
       id: x.id,
       type: x.type === "Repair" ? "Repair" : "Maintenance",

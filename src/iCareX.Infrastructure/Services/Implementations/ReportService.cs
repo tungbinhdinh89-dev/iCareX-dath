@@ -29,7 +29,8 @@ public sealed class ReportService(GarageDbContext db) : IReportService
         decimal Liters,
         string Note,
         long Version,
-        Guid CreatedByUserId);
+        Guid CreatedByUserId,
+        string? ReceiptUrl);
 
     public async Task<ActivityPageResponse> ActivitiesAsync(Guid actor, ActivityQuery query, CancellationToken ct)
     {
@@ -64,7 +65,8 @@ public sealed class ReportService(GarageDbContext db) : IReportService
             if (query.To.HasValue) fuelQuery = fuelQuery.Where(f => f.Date <= query.To.Value);
             var fuels = await fuelQuery
                 .Select(f => new ActivityProjection(
-                    f.Id, f.VehicleId, "fuel", "Nhiên liệu", f.Date, f.Odo, f.Cost, f.Liters, f.Note, f.Version, f.CreatedByUserId))
+                    f.Id, f.VehicleId, "fuel", "Nhiên liệu", f.Date, f.Odo, f.Cost, f.Liters, f.Note, f.Version, f.CreatedByUserId,
+                    f.ReceiptRevision != null ? $"/api/v1/vehicles/{f.VehicleId}/fuel-records/{f.Id}/receipt?v={f.ReceiptRevision}" : null))
                 .ToListAsync(ct);
             allRows.AddRange(fuels);
         }
@@ -86,7 +88,8 @@ public sealed class ReportService(GarageDbContext db) : IReportService
                     0m,
                     m.Note,
                     m.Version,
-                    m.CreatedByUserId))
+                    m.CreatedByUserId,
+                    m.ReceiptRevision != null ? $"/api/v1/vehicles/{m.VehicleId}/service-records/{m.Id}/receipt?v={m.ReceiptRevision}" : null))
                 .ToListAsync(ct);
             allRows.AddRange(services);
         }
@@ -99,7 +102,7 @@ public sealed class ReportService(GarageDbContext db) : IReportService
             if (query.To.HasValue) odoQuery = odoQuery.Where(o => o.Date <= query.To.Value);
             var odos = await odoQuery
                 .Select(o => new ActivityProjection(
-                    o.Id, o.VehicleId, "odo", "Cập nhật ODO", o.Date, o.Odo, 0m, 0m, o.Note, o.Version, o.CreatedByUserId))
+                    o.Id, o.VehicleId, "odo", "Cập nhật ODO", o.Date, o.Odo, 0m, 0m, o.Note, o.Version, o.CreatedByUserId, null))
                 .ToListAsync(ct);
             allRows.AddRange(odos);
         }
@@ -158,7 +161,8 @@ public sealed class ReportService(GarageDbContext db) : IReportService
                 r.Note,
                 r.Version,
                 r.CreatedByUserId,
-                svcItems);
+                svcItems,
+                r.ReceiptUrl);
         }).ToArray();
 
         return new ActivityPageResponse(resultItems, query.Page, query.PageSize, totalCount, totalPages, totalCost, totalLiters);

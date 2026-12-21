@@ -986,7 +986,6 @@ test("English locale switches distance, volume, date, and number formats to US u
   assert.equal(f.localizeMessage("Email không hợp lệ.", "en"), "Please enter a valid email address.")
 })
 
-<<<<<<< HEAD
 test("admin catalog navigation is visible only for SystemAdmin or Admin global roles", async () => {
   const { visibleNavigation } = await import("../src/lib/models/appNavigation.ts")
   const allPerms = () => true

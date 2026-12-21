@@ -23,7 +23,8 @@ public sealed record ActivityItemResponse(
     string Note,
     long Version,
     Guid CreatedByUserId,
-    IReadOnlyList<ActivityServiceItemResponse>? Items = null);
+    IReadOnlyList<ActivityServiceItemResponse>? Items = null,
+    string? ReceiptUrl = null);
 
 public sealed record ActivityPageResponse(
     IReadOnlyList<ActivityItemResponse> Items,

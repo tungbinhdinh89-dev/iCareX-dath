@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   Box,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
+  FormControlLabel,
   IconButton,
+  Switch,
   Tooltip,
   Typography,
 } from "@mui/material"
@@ -65,13 +68,72 @@ export default function ReportExportPreview({
   } = usePreferences()
   const isEn = locale === "en"
   const [receiptEntry, setReceiptEntry] = useState<Entry | null>(null)
+  const [includeAppendix, setIncludeAppendix] = useState(true)
+  const [embeddedReceipts, setEmbeddedReceipts] = useState<
+    Record<string, { dataUrl?: string; failed?: boolean }>
+  >({})
+  const [loadingReceipts, setLoadingReceipts] = useState(false)
   const totalCost = fuelCost + serviceCost
   const displayDist = kmValue(distanceKm)
   const distUnit = unitSystem === "us" ? "mi" : "km"
-  const sortedEntries = [...entries].sort(
-    (a, b) => b.date.localeCompare(a.date) || b.odo - a.odo,
+  const sortedEntries = useMemo(
+    () =>
+      [...entries].sort(
+        (a, b) => b.date.localeCompare(a.date) || b.odo - a.odo,
+      ),
+    [entries],
   )
-  const receiptCount = sortedEntries.filter((entry) => !!entry.receiptUrl).length
+  const receiptEntries = useMemo(
+    () => sortedEntries.filter((entry) => !!entry.receiptUrl),
+    [sortedEntries],
+  )
+  const receiptCount = receiptEntries.length
+  const receiptIndexMap = useMemo(
+    () => new Map(receiptEntries.map((entry, idx) => [entry.id, idx + 1])),
+    [receiptEntries],
+  )
+
+  useEffect(() => {
+    if (!open || !includeAppendix || receiptEntries.length === 0) return
+    let cancelled = false
+    const toLoad = receiptEntries.filter(
+      (entry) => entry.receiptUrl && !embeddedReceipts[entry.receiptUrl],
+    )
+    if (toLoad.length === 0) return
+    setLoadingReceipts(true)
+    const blobToDataUrl = (blob: Blob) =>
+      new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onloadend = () => resolve(String(reader.result ?? ""))
+        reader.onerror = () => reject(new Error("read_failed"))
+        reader.readAsDataURL(blob)
+      })
+    Promise.all(
+      toLoad.map(async (entry) => {
+        const url = entry.receiptUrl!
+        try {
+          const response = await fetch(url, { credentials: "include" })
+          if (!response.ok) return [url, { failed: true }] as const
+          const blob = await response.blob()
+          const dataUrl = await blobToDataUrl(blob)
+          return [url, { dataUrl }] as const
+        } catch {
+          return [url, { failed: true }] as const
+        }
+      }),
+    ).then((results) => {
+      if (cancelled) return
+      setEmbeddedReceipts((prev) => {
+        const next = { ...prev }
+        for (const [url, state] of results) next[url] = state
+        return next
+      })
+      setLoadingReceipts(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, includeAppendix, receiptEntries, embeddedReceipts])
 
   useEffect(() => {
     const cleanup = () => document.body.classList.remove("printing-report")
@@ -112,6 +174,25 @@ export default function ReportExportPreview({
           />
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+          {receiptCount > 0 && (
+            <FormControlLabel
+              sx={{ mr: 0.5 }}
+              control={
+                <Switch
+                  size="small"
+                  checked={includeAppendix}
+                  onChange={(_, checked) => setIncludeAppendix(checked)}
+                />
+              }
+              label={
+                <Typography variant="caption">
+                  {isEn
+                    ? `Embed receipt appendix (${receiptCount})`
+                    : `Đính kèm phụ lục ảnh hóa đơn (${receiptCount})`}
+                </Typography>
+              }
+            />
+          )}
           <Button
             variant="outlined"
             size="small"
@@ -124,10 +205,23 @@ export default function ReportExportPreview({
           <Button
             variant="contained"
             size="small"
-            startIcon={<PictureAsPdfOutlined />}
+            startIcon={
+              loadingReceipts ? (
+                <CircularProgress size={14} color="inherit" />
+              ) : (
+                <PictureAsPdfOutlined />
+              )
+            }
+            disabled={loadingReceipts}
             onClick={handlePrintPdf}
           >
-            {isEn ? "Export PDF" : "Xuất PDF"}
+            {loadingReceipts
+              ? isEn
+                ? "Loading receipts…"
+                : "Đang tải hóa đơn…"
+              : isEn
+                ? "Export PDF"
+                : "Xuất PDF"}
           </Button>
           <IconButton
             size="small"
@@ -346,14 +440,20 @@ export default function ReportExportPreview({
                                   </IconButton>
                                 </Tooltip>
                               </span>
-                              <a
-                                className="report-receipt-print"
-                                href={receiptAbsoluteUrl ?? entry.receiptUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {isEn ? "View" : "Xem"}
-                              </a>
+                              {includeAppendix ? (
+                                <span className="report-receipt-print report-receipt-ref">
+                                  #{receiptIndexMap.get(entry.id)}
+                                </span>
+                              ) : (
+                                <a
+                                  className="report-receipt-print"
+                                  href={receiptAbsoluteUrl ?? entry.receiptUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {isEn ? "View" : "Xem"}
+                                </a>
+                              )}
                             </>
                           ) : (
                             "—"
@@ -392,6 +492,67 @@ export default function ReportExportPreview({
               </Typography>
             )}
           </Box>
+
+          {/* Section 3: Embedded Offline Receipt Image Appendix */}
+          {includeAppendix && receiptEntries.length > 0 && (
+            <Box className="report-paper-section report-receipt-appendix">
+              <div className="report-section-title">
+                3.{" "}
+                {isEn
+                  ? `Attached Receipts Appendix (${receiptEntries.length})`
+                  : `Phụ lục ảnh hóa đơn (${receiptEntries.length})`}
+              </div>
+              <div className="report-receipt-grid">
+                {receiptEntries.map((entry, idx) => {
+                  const v = vehicles.find((item) => item.id === entry.vehicleId)
+                  const embedded = entry.receiptUrl
+                    ? embeddedReceipts[entry.receiptUrl]
+                    : undefined
+                  const imgSrc = embedded?.dataUrl || entry.receiptUrl || ""
+                  return (
+                    <div className="report-receipt-card" key={entry.id}>
+                      <div className="report-receipt-card-head">
+                        <div className="report-receipt-card-title">
+                          <strong>#{idx + 1}</strong> ·{" "}
+                          {entryTitleLabel(entry.kind, entry.title)}
+                        </div>
+                        <div className="report-receipt-card-meta">
+                          <span>{fmtDate(entry.date)}</span>
+                          <span>·</span>
+                          <span>
+                            {v?.name ?? "—"}
+                            {v?.plate ? ` (${v.plate})` : ""}
+                          </span>
+                          <span>·</span>
+                          <strong>{fmtMoney(entry.cost)}</strong>
+                        </div>
+                      </div>
+                      <div className="report-receipt-card-body">
+                        {embedded?.failed ? (
+                          <div className="report-receipt-fallback">
+                            {isEn
+                              ? "Could not load receipt image."
+                              : "Không tải được ảnh hóa đơn."}
+                          </div>
+                        ) : imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={`${isEn ? "Receipt" : "Hóa đơn"} #${idx + 1}`}
+                            className="report-receipt-img"
+                            onClick={() => setReceiptEntry(entry)}
+                          />
+                        ) : (
+                          <div className="report-receipt-fallback">
+                            {isEn ? "Loading image…" : "Đang tải ảnh…"}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </Box>
+          )}
 
           {/* Document Footer */}
           <Box className="report-paper-footer">

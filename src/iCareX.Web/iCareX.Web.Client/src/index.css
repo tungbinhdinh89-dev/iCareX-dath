@@ -933,6 +933,63 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
 .report-receipt-print {
   display: none;
 }
+.report-receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.report-receipt-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.report-receipt-card-head {
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  color: #0f172a;
+}
+.report-receipt-card-title {
+  font-weight: 600;
+  color: #0f172a;
+}
+.report-receipt-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #475569;
+}
+.report-receipt-card-body {
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 160px;
+  background: #ffffff;
+}
+.report-receipt-img {
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  display: block;
+  cursor: zoom-in;
+}
+.report-receipt-fallback {
+  font-size: 11.5px;
+  color: #64748b;
+  padding: 20px 8px;
+  text-align: center;
+}
+.report-receipt-ref {
+  text-decoration: none !important;
+}
 .report-note {
   color: #64748b;
 }
@@ -1011,5 +1068,17 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand-primary);
     color: #256b4e;
     text-decoration: underline;
     font-weight: 600;
+  }
+  body.printing-report .report-receipt-appendix {
+    break-before: page;
+    page-break-before: always;
+  }
+  body.printing-report .report-receipt-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body.printing-report .report-receipt-img {
+    max-height: 290px;
+    cursor: default;
   }
 }
