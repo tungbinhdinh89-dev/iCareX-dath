@@ -1,5 +1,9 @@
 import type { ReminderNotificationResponse, ReminderPreferenceRequest, ReminderPreferenceResponse, PushConfigurationResponse, PushSubscriptionRequest } from "@shared/maintenance-contracts"
 import type {
+  ActivityPageResponse,
+  ReportSummaryResponse,
+} from "@shared/report-contracts"
+import type {
   CsrfResponse,
   LoginRequest,
   RegisterRequest,
@@ -467,6 +471,57 @@ export const api = {
         version: request.version,
       } satisfies UpdateUserSettingsRequest),
     })
+  },
+  async activities(
+    params: {
+      vehicleId?: string
+      from?: string
+      to?: string
+      kind?: string
+      q?: string
+      includeArchived?: boolean
+      order?: string
+      page?: number
+      pageSize?: number
+    },
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams()
+    if (params.vehicleId && params.vehicleId !== "all")
+      query.set("vehicleId", params.vehicleId)
+    if (params.from) query.set("from", params.from)
+    if (params.to) query.set("to", params.to)
+    if (params.kind && params.kind !== "all") query.set("kind", params.kind)
+    if (params.q?.trim()) query.set("q", params.q.trim())
+    if (params.includeArchived) query.set("includeArchived", "true")
+    if (params.order) query.set("order", params.order)
+    if (params.page) query.set("page", String(params.page))
+    if (params.pageSize) query.set("pageSize", String(params.pageSize))
+    const qs = query.toString()
+    return apiRequest<ActivityPageResponse>(`/activities${qs ? `?${qs}` : ""}`, {
+      signal,
+    })
+  },
+  async reportSummary(
+    params: {
+      vehicleId?: string
+      from?: string
+      to?: string
+      includeArchived?: boolean
+    },
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams()
+    if (params.vehicleId && params.vehicleId !== "all")
+      query.set("vehicleId", params.vehicleId)
+    if (params.from) query.set("from", params.from)
+    if (params.to) query.set("to", params.to)
+    if (params.includeArchived) query.set("includeArchived", "true")
+    const qs = query.toString()
+    return apiRequest<ReportSummaryResponse>(
+      `/reports/summary${qs ? `?${qs}` : ""}`,
+      { signal },
+    )
   },
   async logout() {
     await authMutation<void>("/logout")

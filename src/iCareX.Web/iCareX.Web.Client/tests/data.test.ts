@@ -1083,3 +1083,57 @@ test("user settings API reads and updates remindersEnabled, staleOdoDays, thresh
     resetSessionRequests()
   }
 })
+
+test("activities and reportSummary APIs serialize date range, includeArchived, and paging query params", async () => {
+  const originalFetch = globalThis.fetch
+  resetSessionRequests()
+  const urls: string[] = []
+  try {
+    globalThis.fetch = async (input, init) => {
+      urls.push(String(input))
+      assert.equal(init?.credentials, "include")
+      return Response.json({
+        items: [],
+        page: 2,
+        pageSize: 20,
+        totalCount: 0,
+        totalPages: 0,
+        totalCost: 0,
+        totalLiters: 0,
+        fuelCost: 0,
+        serviceCost: 0,
+        distanceKm: 0,
+        fuelCount: 0,
+        serviceCount: 0,
+        transactionCount: 0,
+        odoCount: 0,
+        byVehicle: [],
+        byMonth: [],
+      })
+    }
+    await api.activities({
+      vehicleId: "v1",
+      from: "2026-01-01",
+      to: "2026-12-31",
+      kind: "fuel",
+      q: "ron95",
+      includeArchived: true,
+      order: "asc",
+      page: 2,
+      pageSize: 20,
+    })
+    await api.reportSummary({
+      vehicleId: "all",
+      from: "2026-06-01",
+      to: "2026-06-30",
+      includeArchived: true,
+    })
+    assert.deepEqual(urls, [
+      "/api/v1/activities?vehicleId=v1&from=2026-01-01&to=2026-12-31&kind=fuel&q=ron95&includeArchived=true&order=asc&page=2&pageSize=20",
+      "/api/v1/reports/summary?from=2026-06-01&to=2026-06-30&includeArchived=true",
+    ])
+  } finally {
+    globalThis.fetch = originalFetch
+    resetSessionRequests()
+  }
+})

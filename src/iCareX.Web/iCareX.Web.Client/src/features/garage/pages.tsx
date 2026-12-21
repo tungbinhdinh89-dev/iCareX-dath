@@ -11,7 +11,8 @@ import MaintenancePlansPage from "@/features/maintenance/MaintenancePlansPage"
 import PlanCard from "@/features/maintenance/PlanCard"
 import { matchesVehicleTab, fuelTypeLabels, type VehicleTab } from "@/lib/models/vehiclePresentation"
 import { useEffect, useState, type ReactNode } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { ActivityItemResponse } from "@shared/report-contracts"
 import {
   Alert,
   Box,
@@ -890,42 +891,111 @@ export function VehicleDetail() {
   )
 }
 
+function monthDateBounds(month: string): { from?: string; to?: string } {
+  if (!month || month === "all" || !/^\d{4}-\d{2}$/.test(month)) return {}
+  const [y, m] = month.split("-").map(Number)
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return {
+    from: `${month}-01`,
+    to: `${month}-${String(lastDay).padStart(2, "0")}`,
+  }
+}
+
+function mapActivityToEntry(item: ActivityItemResponse): Entry {
+  return {
+    id: item.id,
+    vehicleId: item.vehicleId,
+    kind: (item.kind as Entry["kind"]) || "odo",
+    title: item.title,
+    date: item.date,
+    odo: item.odo,
+    cost: item.cost,
+    liters: item.liters,
+    note: item.note,
+    version: item.version,
+    createdByUserId: item.createdByUserId,
+    items: item.items?.map((x) => ({
+      id: x.id,
+      type: x.type === "Repair" ? "Repair" : "Maintenance",
+      title: x.title,
+      cost: x.cost,
+      planId: x.planId ?? null,
+    })),
+  }
+}
+
 export function Records({ kind }: { kind?: Entry["kind"] }) {
-  const { data, month, selectedVehicle, open, setMonth, can } = useGarage()
-  const { t, fmtMoney, fmtVolume, fmtMonth, fmtNumber, volValue, volUnit, locale } =
+  const { data, session, month, selectedVehicle, open, setMonth, can } = useGarage()
+  const { t, fmtMoney, fmtVolume, fmtMonth, fmtDate, fmtNumber, volValue, volUnit, locale } =
     usePreferences()
   const [params] = useSearchParams()
   const [search, setSearch] = useState(params.get("q") ?? "")
   const [kindFilter, setKindFilter] = useState("all")
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
+  const [includeArchived, setIncludeArchived] = useState(false)
   const [page, setPage] = useState(0)
-  const [rows, setRows] = useState(10)
+  const [rows, setRows] = useState(20)
   const [order, setOrder] = useState("desc")
   useEffect(() => {
     setSearch(params.get("q") ?? "")
   }, [params])
   useEffect(() => {
     setPage(0)
-  }, [search, month, selectedVehicle, kind, kindFilter, rows, order])
+  }, [search, month, selectedVehicle, kind, kindFilter, fromDate, toDate, includeArchived, rows, order])
+
+  const monthBounds = monthDateBounds(month)
+  const effectiveFrom = fromDate || monthBounds.from
+  const effectiveTo = toDate || monthBounds.to
+  const dateRangeInvalid = !!(effectiveFrom && effectiveTo && effectiveFrom > effectiveTo)
+  const effectiveKind = kind ?? kindFilter
+
+  const activitiesQuery = useQuery({
+    queryKey: [
+      "activities",
+      session?.id,
+      selectedVehicle,
+      effectiveFrom ?? "",
+      effectiveTo ?? "",
+      effectiveKind,
+      search.trim(),
+      includeArchived,
+      order,
+      page + 1,
+      rows,
+    ],
+    queryFn: ({ signal }) =>
+      api.activities(
+        {
+          vehicleId: selectedVehicle === "all" ? undefined : selectedVehicle,
+          from: effectiveFrom,
+          to: effectiveTo,
+          kind: effectiveKind,
+          q: search,
+          includeArchived,
+          order,
+          page: page + 1,
+          pageSize: rows,
+        },
+        signal,
+      ),
+    enabled: !!session && !dateRangeInvalid,
+    placeholderData: keepPreviousData,
+  })
+
   if (!data) return null
-  const base = currentEntries(data, selectedVehicle, month).filter(
-    (e) => !kind || e.kind === kind,
-  )
-  const entries = base
-    .filter(
-      (e) =>
-        (kindFilter === "all" || e.kind === kindFilter) &&
-        `${e.title} ${e.note} ${data.vehicles.find((v) => v.id === e.vehicleId)?.name} ${data.vehicles.find((v) => v.id === e.vehicleId)?.plate}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        (order === "desc" ? -1 : 1) *
-        (a.date.localeCompare(b.date) || a.odo - b.odo),
-    )
-  const liters = base.reduce((s, e) => s + e.liters, 0),
-    cost = base.reduce((s, e) => s + e.cost, 0)
+  const pageData = activitiesQuery.data
+  const entries = (pageData?.items ?? []).map(mapActivityToEntry)
+  const totalCount = pageData?.totalCount ?? 0
+  const liters = pageData?.totalLiters ?? 0
+  const cost = pageData?.totalCost ?? 0
   const displayVolTotal = volValue(liters)
+  const periodFoot =
+    fromDate || toDate
+      ? `${fromDate ? fmtDate(fromDate) : "…"} → ${toDate ? fmtDate(toDate) : "…"}`
+      : month === "all"
+        ? t("records.allTime")
+        : fmtMonth(month)
   return (
     <Box className="route-fade">
       <Heading
@@ -951,7 +1021,7 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
           {kind === 'fuel' ? t("records.addFuel") : t("records.addService")}
         </Button>
       )}
-      {kind && (
+      {kind && !activitiesQuery.isError && (
         <Box className="detail-metrics" sx={{ mb: 3 }}>
           <Stat
             title={
@@ -963,7 +1033,7 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
             icon={
               kind === "fuel" ? <LocalGasStationOutlined /> : <BuildOutlined />
             }
-            foot={month === "all" ? t("records.allTime") : fmtMonth(month)}
+            foot={periodFoot}
           />
           <Stat
             title={
@@ -972,13 +1042,13 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
                 : t("records.serviceCount")
             }
             value={
-              kind === "fuel" ? fmtVolume(liters) : fmtNumber(base.length, 0)
+              kind === "fuel" ? fmtVolume(liters) : fmtNumber(totalCount, 0)
             }
             icon={kind === "fuel" ? <SpeedOutlined /> : <CheckCircleOutline />}
             tone="green"
             foot={
               kind === "fuel"
-                ? t("records.fuelEntriesCount", { count: base.length })
+                ? t("records.fuelEntriesCount", { count: totalCount })
                 : t("records.validServicesOnly")
             }
           />
@@ -993,8 +1063,8 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
                 ? displayVolTotal
                   ? cost / displayVolTotal
                   : 0
-                : base.length
-                  ? cost / base.length
+                : totalCount
+                  ? cost / totalCount
                   : 0,
             )}
             icon={<AccountBalanceWalletOutlined />}
@@ -1026,11 +1096,38 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
               {t("records.panelDesc")}
             </Typography>
           </Box>
-          <Chip label={t("records.count", { count: entries.length })} size="small" />
+          <Chip label={t("records.count", { count: totalCount })} size="small" />
         </Box>
         <Box className="filters records-filters">
           <VehicleFilter />
           <MonthFilter />
+          <TextField
+            type="date"
+            label={t("filter.fromDate")}
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
+            sx={{ minWidth: 155 }}
+          />
+          <TextField
+            type="date"
+            label={t("filter.toDate")}
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
+            sx={{ minWidth: 155 }}
+          />
+          {(fromDate || toDate) && (
+            <Button
+              size="small"
+              onClick={() => {
+                setFromDate("")
+                setToDate("")
+              }}
+            >
+              {t("filter.clearDates")}
+            </Button>
+          )}
           <TextField
             label={t("records.search")}
             value={search}
@@ -1068,20 +1165,46 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
             <MenuItem value="desc">{t("records.newestFirst")}</MenuItem>
             <MenuItem value="asc">{t("records.oldestFirst")}</MenuItem>
           </TextField>
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                checked={includeArchived}
+                onChange={(_, checked) => setIncludeArchived(checked)}
+              />
+            }
+            label={<Typography variant="body2">{t("filter.includeArchived")}</Typography>}
+          />
         </Box>
-        <HistoryTable
-          entries={entries.slice(page * rows, page * rows + rows)}
-        />
+        {dateRangeInvalid && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {t("filter.invalidRange")}
+          </Alert>
+        )}
+        {activitiesQuery.isError && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              <Button size="small" onClick={() => void activitiesQuery.refetch()}>
+                {t("common.retry")}
+              </Button>
+            }
+          >
+            {t("records.loadError")}
+          </Alert>
+        )}
+        <HistoryTable entries={entries} />
         <TablePagination
           component="div"
-          count={entries.length}
+          count={totalCount}
           page={Math.min(
             page,
-            Math.max(0, Math.ceil(entries.length / rows) - 1),
+            Math.max(0, Math.ceil(totalCount / rows) - 1),
           )}
           onPageChange={(_, p) => setPage(p)}
           rowsPerPage={rows}
-          rowsPerPageOptions={[5, 10, 25]}
+          rowsPerPageOptions={[10, 20, 50, 100]}
           onRowsPerPageChange={(e) => setRows(Number(e.target.value))}
           labelRowsPerPage={t("records.rowsPerPage")}
           labelDisplayedRows={({ from, to, count }) =>
@@ -1096,8 +1219,15 @@ export function Records({ kind }: { kind?: Entry["kind"] }) {
             : "Muốn hoàn tất một kế hoạch? Chọn “Thực hiện” tại màn hình Kế hoạch bảo dưỡng. Bản ghi dịch vụ được liên kết và chi phí không bị tính trùng."}
         </Alert>
       )}
-      {month !== "all" && !entries.length && (
-        <Button onClick={() => setMonth("all")} sx={{ mt: 2 }}>
+      {(month !== "all" || fromDate || toDate) && !totalCount && !activitiesQuery.isLoading && !activitiesQuery.isError && (
+        <Button
+          onClick={() => {
+            setMonth("all")
+            setFromDate("")
+            setToDate("")
+          }}
+          sx={{ mt: 2 }}
+        >
           {t("records.viewAllTime")}
         </Button>
       )}
@@ -1128,22 +1258,69 @@ export function Reports() {
     locale,
   } = usePreferences()
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
+  const [includeArchived, setIncludeArchived] = useState(false)
+
+  const monthBounds = monthDateBounds(month)
+  const effectiveFrom = fromDate || monthBounds.from
+  const effectiveTo = toDate || monthBounds.to
+  const dateRangeInvalid = !!(effectiveFrom && effectiveTo && effectiveFrom > effectiveTo)
+
+  const summaryQuery = useQuery({
+    queryKey: [
+      "reports-summary",
+      session?.id,
+      selectedVehicle,
+      effectiveFrom ?? "",
+      effectiveTo ?? "",
+      includeArchived,
+    ],
+    queryFn: ({ signal }) =>
+      api.reportSummary(
+        {
+          vehicleId: selectedVehicle === "all" ? undefined : selectedVehicle,
+          from: effectiveFrom,
+          to: effectiveTo,
+          includeArchived,
+        },
+        signal,
+      ),
+    enabled: !!session && !dateRangeInvalid,
+    placeholderData: keepPreviousData,
+  })
+
   if (!data) return null
   const isEn = locale === "en"
-  const entries = currentEntries(data, selectedVehicle, month)
   const filteredVehicles = data.vehicles.filter(
-    (v) => selectedVehicle === "all" || v.id === selectedVehicle,
+    (v) =>
+      (selectedVehicle === "all" || v.id === selectedVehicle) &&
+      (includeArchived || !v.isArchived),
   )
-  const fuel = entries
-      .filter((e) => e.kind === "fuel")
-      .reduce((s, e) => s + e.cost, 0),
-    service = entries
-      .filter((e) => e.kind === "service")
-      .reduce((s, e) => s + e.cost, 0)
-  const totalLiters = entries.reduce((s, e) => s + e.liters, 0)
-  const km = driven(data, selectedVehicle, month)
+  const allowedVehicleIds = new Set(filteredVehicles.map((v) => v.id))
+  const entries = data.entries.filter((e) => {
+    if (!allowedVehicleIds.has(e.vehicleId)) return false
+    if (effectiveFrom && e.date < effectiveFrom) return false
+    if (effectiveTo && e.date > effectiveTo) return false
+    return true
+  })
+
+  const summary = summaryQuery.data
+  const fuel = summary?.fuelCost ?? 0
+  const service = summary?.serviceCost ?? 0
+  const totalCost = summary?.totalCost ?? 0
+  const totalLiters = summary?.totalLiters ?? 0
+  const km = summary?.distanceKm ?? 0
+  const transactionCount = summary?.transactionCount ?? 0
+  const serviceCount = summary?.serviceCount ?? 0
   const displayDist = kmValue(km)
   const distUnitLabel = unitSystem === "us" ? "mi" : "km"
+  const periodLabel =
+    fromDate || toDate
+      ? `${fromDate ? fmtDate(fromDate) : "…"} → ${toDate ? fmtDate(toDate) : "…"}`
+      : month === "all"
+        ? t("filter.allTime")
+        : fmtMonth(month)
   const exportCsv = () => {
     const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
     const lines = [
@@ -1198,7 +1375,7 @@ export function Reports() {
     )
     const link = document.createElement("a")
     link.href = url
-    link.download = `iCareX-${month === "all" ? "all" : month}.csv`
+    link.download = `iCareX-${effectiveFrom || effectiveTo ? `${effectiveFrom ?? "start"}_${effectiveTo ?? "end"}` : month === "all" ? "all" : month}.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify(`Đã xuất ${entries.length} bản ghi theo bộ lọc hiện tại.`)
@@ -1212,6 +1389,7 @@ export function Reports() {
         <Button
           variant="contained"
           startIcon={<FileDownloadOutlined />}
+          disabled={dateRangeInvalid || summaryQuery.isError}
           onClick={() => setPreviewOpen(true)}
         >
           {isEn ? "Export Report" : "Xuất báo cáo"}
@@ -1220,19 +1398,76 @@ export function Reports() {
       <Box className="filters filter-panel">
         <VehicleFilter />
         <MonthFilter />
+        <TextField
+          type="date"
+          label={t("filter.fromDate")}
+          value={fromDate}
+          onChange={(e) => setFromDate(e.target.value)}
+          slotProps={{ inputLabel: { shrink: true } }}
+          sx={{ minWidth: 155 }}
+        />
+        <TextField
+          type="date"
+          label={t("filter.toDate")}
+          value={toDate}
+          onChange={(e) => setToDate(e.target.value)}
+          slotProps={{ inputLabel: { shrink: true } }}
+          sx={{ minWidth: 155 }}
+        />
+        {(fromDate || toDate) && (
+          <Button
+            size="small"
+            onClick={() => {
+              setFromDate("")
+              setToDate("")
+            }}
+          >
+            {t("filter.clearDates")}
+          </Button>
+        )}
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              checked={includeArchived}
+              onChange={(_, checked) => setIncludeArchived(checked)}
+            />
+          }
+          label={<Typography variant="body2">{t("filter.includeArchived")}</Typography>}
+        />
         <Typography variant="caption" color="text.secondary">
           {t("reports.unitsLabel", {
             units: `${locale === "en" ? "VND" : "VNĐ"} · ${distUnitLabel} · ${volUnit}`,
           })}
         </Typography>
       </Box>
+      {dateRangeInvalid && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {t("filter.invalidRange")}
+        </Alert>
+      )}
+      {summaryQuery.isError && (
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          action={
+            <Button size="small" onClick={() => void summaryQuery.refetch()}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {t("reports.loadError")}
+        </Alert>
+      )}
+      {!summaryQuery.isError && (
+      <>
       <Box className="stats-grid">
         <Stat
           title={t("reports.totalCost")}
-          value={fmtMoney(fuel + service)}
+          value={fmtMoney(totalCost)}
           icon={<AccountBalanceWalletOutlined />}
           foot={t("reports.transactions", {
-            count: entries.filter((e) => e.kind !== "odo").length,
+            count: transactionCount,
           })}
         />
         <Stat
@@ -1240,7 +1475,7 @@ export function Reports() {
           value={fmtMoney(fuel)}
           icon={<LocalGasStationOutlined />}
           tone="green"
-          foot={fmtVolume(entries.reduce((s, e) => s + e.liters, 0))}
+          foot={fmtVolume(totalLiters)}
         />
         <Stat
           title={t("reports.service")}
@@ -1248,14 +1483,14 @@ export function Reports() {
           icon={<BuildOutlined />}
           tone="amber"
           foot={t("reports.services", {
-            count: entries.filter((e) => e.kind === "service").length,
+            count: serviceCount,
           })}
         />
         <Stat
           title={t("reports.costPerDistance", { unit: distUnitLabel })}
           value={
             displayDist > 0
-              ? fmtMoney(Math.round((fuel + service) / displayDist))
+              ? fmtMoney(Math.round(totalCost / displayDist))
               : "—"
           }
           icon={<SpeedOutlined />}
@@ -1384,34 +1619,38 @@ export function Reports() {
         <Typography variant="h6" sx={{ mb: 2 }}>
           {t("reports.costByVehicle")}
         </Typography>
-        {data.vehicles
-          .filter((v) => selectedVehicle === "all" || v.id === selectedVehicle)
-          .map((v) => {
-            const cost = entries
-              .filter((e) => e.vehicleId === v.id)
-              .reduce((s, e) => s + e.cost, 0)
-            return (
-              <Box className="preference-row" key={v.id}>
-                <Box>
-                  <Typography variant="subtitle2">{v.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {v.plate}
-                  </Typography>
-                </Box>
-                <Box sx={{ textAlign: "right" }}>
-                  <Typography variant="subtitle2">{fmtMoney(cost)}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {t("reports.percentTotal", {
-                      value: fuel + service
-                        ? fmtNumber((cost / (fuel + service)) * 100, 1)
-                        : "0",
-                    })}
-                  </Typography>
-                </Box>
-              </Box>
-            )
-          })}
+        {(summary?.byVehicle ?? []).map((v) => (
+          <Box className="preference-row" key={v.vehicleId}>
+            <Box>
+              <Typography variant="subtitle2">
+                {v.vehicleName}
+                {v.isArchived ? (
+                  <Chip
+                    size="small"
+                    label={isEn ? "Archived" : "Lưu trữ"}
+                    sx={{ ml: 1 }}
+                  />
+                ) : null}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {v.vehiclePlate}
+              </Typography>
+            </Box>
+            <Box sx={{ textAlign: "right" }}>
+              <Typography variant="subtitle2">{fmtMoney(v.totalCost)}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {t("reports.percentTotal", {
+                  value: totalCost
+                    ? fmtNumber((v.totalCost / totalCost) * 100, 1)
+                    : "0",
+                })}
+              </Typography>
+            </Box>
+          </Box>
+        ))}
       </Box>
+      </>
+      )}
       <Alert severity="info" sx={{ mt: 3 }}>
         {t("reports.disclaimer")}
       </Alert>
@@ -1424,7 +1663,7 @@ export function Reports() {
             ? t("dashboard.allVehicles")
             : (filteredVehicles[0]?.name ?? t("dashboard.selectedVehicle"))
         }
-        periodLabel={month === "all" ? t("filter.allTime") : fmtMonth(month)}
+        periodLabel={periodLabel}
         vehicles={filteredVehicles}
         entries={entries}
         fuelCost={fuel}
